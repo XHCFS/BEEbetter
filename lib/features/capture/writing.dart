@@ -6,10 +6,17 @@ import '../../app/ports.dart';
 import '../../design/entry_route.dart';
 
 class Writing extends StatefulWidget {
-  const Writing({super.key, required this.store, this.entry, this.prompt});
+  const Writing({
+    super.key,
+    required this.store,
+    this.entry,
+    this.prompt,
+    this.step,
+  });
   final JournalStore store;
   final EntrySummary? entry;
   final String? prompt;
+  final SetStep? step;
   @override
   State<Writing> createState() => _WritingState();
 }
@@ -53,6 +60,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
           title: title.text,
           body: body.text,
           prompt: widget.prompt,
+          step: widget.step,
         ));
         stored = version;
       }

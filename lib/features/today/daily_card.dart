@@ -14,7 +14,7 @@ class DailyCard extends ConsumerStatefulWidget {
     required this.write,
   });
   final JournalId id;
-  final Set<String> answered;
+  final Set<SetStep> answered;
   final void Function(BuildContext, DailyPrompt) write;
   @override
   ConsumerState<DailyCard> createState() => _DailyCardState();
@@ -58,8 +58,7 @@ class _DailyCardState extends ConsumerState<DailyCard> {
           data: (set) {
             if (set.isEmpty) return const SizedBox.shrink();
             final pos = set.indexWhere(
-              (p) =>
-                  !widget.answered.contains((replacements[p.id] ?? p).content),
+              (p) => !widget.answered.contains(p.step),
             );
             if (pos < 0) {
               return const Card(
@@ -81,6 +80,11 @@ class _DailyCardState extends ConsumerState<DailyCard> {
                     Text(
                       'Daily set  ·  ${pos + 1} of ${set.length}',
                       style: type.labelLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: pos / set.length,
+                      semanticsLabel: 'Daily set progress',
                     ),
                     const SizedBox(height: 16),
                     AnimatedSwitcher(

@@ -10,6 +10,7 @@ import '../features/browser/browser.dart';
 import '../features/capture/writing.dart';
 import '../features/setup/setup.dart';
 import '../features/today/daily_card.dart';
+import '../habit/streaks.dart';
 import 'ports.dart';
 
 class JournalGate extends ConsumerStatefulWidget {
@@ -294,6 +295,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         store: store,
         entry: entry,
         prompt: prompt?.content ?? entry?.prompt,
+        step: prompt?.step ?? entry?.step,
       ),
     );
     final changed = await Navigator.push(source, route);
@@ -393,13 +395,19 @@ class _ShellState extends ConsumerState<JournalShell> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    if (!settings.plain) ...[
+                    if (!settings.plain)
+                      StreakPanel(
+                        settings: settings,
+                        entries: rows,
+                        today: now,
+                      ),
+                    if (settings.enabled(Habit.daily)) ...[
                       DailyCard(
                         key: ValueKey((id, now.day, settings)),
                         id: id,
                         answered: today
-                            .map((e) => e.prompt)
-                            .whereType<String>()
+                            .map((e) => e.step)
+                            .whereType<SetStep>()
                             .toSet(),
                         write: (source, prompt) =>
                             write(source, prompt: prompt),
@@ -407,7 +415,7 @@ class _ShellState extends ConsumerState<JournalShell> {
                       const SizedBox(height: 16),
                     ],
                     Press(
-                      builder: (source) => settings.plain
+                      builder: (source) => !settings.enabled(Habit.daily)
                           ? FilledButton.icon(
                               onPressed: () => write(source),
                               icon: const Icon(Icons.edit_outlined),

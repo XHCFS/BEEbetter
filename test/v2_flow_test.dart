@@ -84,7 +84,7 @@ void main() {
       await tap(t, 'Reflect');
       await t.enterText(find.byType(TextField).last, 'Morning walk');
       await tap(t, 'Done');
-      expect(find.textContaining('2 of 3'), findsOneWidget);
+      expect(find.textContaining('2 of 5'), findsOneWidget);
       await stop(t);
     },
   );
@@ -169,6 +169,7 @@ void main() {
       title: 'At the lake',
       body: 'Still water',
       prompt: null,
+      step: null,
     ));
     await start(t);
     await tap(t, 'Journal');

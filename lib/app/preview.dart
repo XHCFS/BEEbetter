@@ -11,6 +11,9 @@ class Preview implements AppPorts, Journals, Guide {
   final _stores = <JournalId, PreviewStore>{};
   final _updates = StreamController<void>.broadcast();
   final _choices = <JournalId, List<int>>{};
+  final _days = <JournalId, DateTime>{};
+  final _setIds = <JournalId, String>{};
+  int _revision = 0;
   int _next = 0;
   @override
   bool get temporary => true;
@@ -73,12 +76,20 @@ class Preview implements AppPorts, Journals, Guide {
     'What would you like to remember about today?',
     'What took more energy than you expected?',
     'What would make tomorrow a little easier?',
+    'What are you ready to leave here on the page?',
+    'Which detail would you like to revisit?',
   ];
   DailyPrompt _prompt(JournalId id, int offset) {
     final i = offset % examples.length;
+    final picks = _choices[id]!;
     final minutes = _journals[id]!.answers.minutes;
     return (
       id: 'sample-$i',
+      step: (
+        setId: _setIds[id]!,
+        slot: picks.indexOf(offset),
+        total: picks.length,
+      ),
       content: examples[i],
       reason: 'Fits your $minutes-minute routine.',
       exercise: 'Free writing',
@@ -89,10 +100,20 @@ class Preview implements AppPorts, Journals, Guide {
   @override
   Future<DailySet> today(JournalId journal) async {
     final settings = _journals[journal]!;
-    if (settings.plain) return [];
+    if (!settings.enabled(Habit.daily)) return [];
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day);
+    if (_days[journal] != day) {
+      _choices.remove(journal);
+      _days[journal] = day;
+    }
+    if (!_choices.containsKey(journal)) {
+      _setIds[journal] = '${day.toIso8601String()}-${++_revision}';
+    }
     final count = switch (settings.answers.minutes) {
       1 => 1,
-      15 => 3,
+      15 => 5,
+      10 => 3,
       _ => 2,
     };
     final picks = _choices.putIfAbsent(
@@ -148,6 +169,7 @@ class PreviewStore implements JournalStore {
       title: draft.title,
       body: draft.body,
       prompt: draft.prompt,
+      step: draft.step,
       chosenMood: old?.chosenMood,
       textMood: old?.textMood,
       voiceMood: old?.voiceMood,

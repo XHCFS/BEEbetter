@@ -36,10 +36,51 @@ class Examination {
   int? get wellBeing => baseline?.fold<int>(0, (sum, item) => sum + item * 4);
 }
 
+enum Habit {
+  daily('Daily sets', 'Offer one to five prompts each day.'),
+  journal('Journal streak', 'Count days with any entry.'),
+  prompts('Prompt streak', 'Count days with a finished set.'),
+  reminders('Reminders', 'Invite me to write at a time I choose.'),
+  milestones('Milestones', 'Mark writing milestones on Today.'),
+  celebrations('Celebrations', 'Show a little extra joy at milestones.');
+
+  const Habit(this.title, this.description);
+  final String title, description;
+}
+
 class JournalSettings {
+  final Set<Habit> habits;
+  final Set<String> packIds;
+  bool enabled(Habit h) =>
+      !plain &&
+      habits.contains(h) &&
+      (h != Habit.prompts || habits.contains(Habit.daily)) &&
+      (h != Habit.celebrations || habits.contains(Habit.milestones));
+
+  JournalSettings copyWith({
+    bool? plain,
+    Set<Habit>? habits,
+    Set<String>? packIds,
+  }) => JournalSettings(
+    name,
+    plain: plain ?? this.plain,
+    locked: locked,
+    answers: answers,
+    habits: habits ?? this.habits,
+    packIds: packIds ?? this.packIds,
+  );
+
   const JournalSettings(
     this.name, {
     this.plain = false,
+    this.habits = const {
+      Habit.daily,
+      Habit.journal,
+      Habit.prompts,
+      Habit.milestones,
+      Habit.celebrations,
+    },
+    this.packIds = const {},
     this.locked = false,
     this.answers = const Examination(),
   });
@@ -50,7 +91,9 @@ class JournalSettings {
 }
 
 typedef JournalInfo = ({JournalId id, JournalSettings settings});
+typedef SetStep = ({String setId, int slot, int total});
 typedef DailyPrompt = ({
+  SetStep step,
   PromptId id,
   String content,
   String reason,
@@ -68,6 +111,7 @@ class EntrySummary {
     required this.title,
     required this.body,
     this.prompt,
+    this.step,
     this.chosenMood,
     this.voiceMood,
     this.textMood,
@@ -76,10 +120,17 @@ class EntrySummary {
   final EntryId id;
   final DateTime createdAt;
   final String title, body, type;
+  final SetStep? step;
   final String? prompt, chosenMood, voiceMood, textMood;
 }
 
-typedef EntryDraft = ({EntryId? id, String title, String body, String? prompt});
+typedef EntryDraft = ({
+  EntryId? id,
+  String title,
+  String body,
+  String? prompt,
+  SetStep? step,
+});
 
 abstract interface class Journals {
   Stream<List<JournalInfo>> watch();
