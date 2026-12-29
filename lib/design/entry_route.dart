@@ -148,15 +148,12 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
     final rect = Rect.lerp(origin, Offset.zero & size, t)!;
     final content = Opacity(opacity: t, child: child);
     final radius = 24 * (1 - t);
-    final color = DefaultTextStyle.of(context).style.color;
     return Stack(
       fit: StackFit.expand,
       children: [
         IgnorePointer(
           child: ColoredBox(
-            color: (color ?? const Color(0xff2d1e3e)).withValues(
-              alpha: .09 * t,
-            ),
+            color: const Color(0xff000000).withValues(alpha: .09 * t),
           ),
         ),
         Transform.translate(
