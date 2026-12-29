@@ -1,4 +1,5 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -588,20 +589,30 @@ class DayEntries extends StatelessWidget {
           const SizedBox(height: 16),
           if (entries.isEmpty) const Text('No entries on this day.'),
           for (final e in entries)
-            Press(
-              builder: (source) => Card.filled(
-                child: ListTile(
-                  title: Text(e.title),
-                  subtitle: Text(
-                    [
-                      DateFormat.jm().format(e.createdAt.toLocal()),
-                      if (e.label != null) e.label!,
-                    ].join(' · '),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Press(
+                builder: (source) => Card.filled(
+                  child: ListTile(
+                    leading: e.label == null
+                        ? null
+                        : CircleAvatar(
+                            radius: 6,
+                            backgroundColor: moodTint(e.label!),
+                          ),
+                    minLeadingWidth: 12,
+                    title: Text(e.title),
+                    subtitle: Text(
+                      [
+                        DateFormat.jm().format(e.createdAt.toLocal()),
+                        if (e.label != null) e.label!,
+                      ].join(' · '),
+                    ),
+                    onTap: () async {
+                      final changed = await open(source, e.id);
+                      if (changed && context.mounted) Navigator.pop(context);
+                    },
                   ),
-                  onTap: () async {
-                    final changed = await open(source, e.id);
-                    if (changed && context.mounted) Navigator.pop(context);
-                  },
                 ),
               ),
             ),
