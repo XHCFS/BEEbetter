@@ -11,6 +11,7 @@ import '../../design/appearance.dart';
 import '../packs/browser.dart';
 import 'session_notes.dart';
 import 'speech.dart';
+import '../../guide/safety.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key, required this.id, required this.configure});
@@ -205,6 +206,12 @@ class _SettingsState extends ConsumerState<SettingsPage> {
         },
       );
     }
+    add(
+      'Support',
+      'Get support now',
+      'Help lines if you’re struggling or in crisis.',
+      open: () => showSupport(context),
+    );
     add(
       'Privacy',
       'Local journal',

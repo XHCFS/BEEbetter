@@ -18,6 +18,7 @@ import '../habit/streaks.dart';
 import '../features/settings/settings.dart';
 import 'ports.dart';
 import 'reminders.dart';
+import '../guide/safety.dart';
 
 class JournalGate extends ConsumerStatefulWidget {
   const JournalGate({super.key});
@@ -317,6 +318,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         readMood: ports.readMood,
         readVoiceMood: ports.readVoiceMood,
         transcribe: ports.speech?.transcribe,
+        concern: () => showSupport(source, afterEntry: true),
       ),
     );
     final changed = await Navigator.push(source, route);

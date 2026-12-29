@@ -27,6 +27,7 @@ dependencies:
   whisper_ggml: ^2.14.1
   timezone: ^0.10.1
   archive: ^4.8.3
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

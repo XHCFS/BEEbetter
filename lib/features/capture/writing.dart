@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/ports.dart';
 import '../../design/entry_route.dart';
 import '../honeycomb/comb_index.dart';
+import '../../guide/safety.dart';
 import 'voice.dart';
 
 const feelings = ['happy', 'calm', 'neutral', 'sad', 'anxious', 'angry'];
@@ -20,11 +21,15 @@ class Writing extends StatefulWidget {
     this.readMood,
     this.readVoiceMood,
     this.transcribe,
+    this.concern,
   });
   final JournalStore store;
   final Future<String?> Function(String text)? readMood;
   final Future<String?> Function(File wav)? readVoiceMood;
   final Future<String?> Function(File wav)? transcribe;
+
+  /// Called after closing when the entry's words suggest the writer may be in crisis.
+  final VoidCallback? concern;
   final EntrySummary? entry;
   final String? prompt;
   final SetStep? step;
@@ -130,6 +135,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
       final id = this.id;
       if (id != null) unawaited(moods(id));
       Navigator.pop(context, stored > 0 || mood != widget.entry?.chosenMood);
+      if (soundsLikeCrisis('${title.text}\n${body.text}')) widget.concern?.call();
     }
     closing = false;
   }
