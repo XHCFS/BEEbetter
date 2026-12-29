@@ -1,6 +1,6 @@
 import 'profile.dart';
 import 'setup.dart';
-import '../widgets/BackgroundGradient.dart';
+import '../widgets/background_gradient.dart';
 
 import 'dart:async';
 
@@ -118,7 +118,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         await widget.journal.interact(skip.id, completed: false);
       }
       final next = await widget.journal.prompts();
-      if (next.length > 1 && next.first.id == (skip ?? prompts.firstOrNull)?.id) {
+      if (next.length > 1 &&
+          next.first.id == (skip ?? prompts.firstOrNull)?.id) {
         next.add(next.removeAt(0));
       }
       if (mounted) setState(() => prompts = next);

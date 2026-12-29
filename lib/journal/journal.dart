@@ -1,6 +1,5 @@
 import 'profile.dart';
 
-
 import 'package:drift/drift.dart';
 
 import '../data/database/app_database.dart' as data;

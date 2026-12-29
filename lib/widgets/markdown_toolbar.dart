@@ -168,12 +168,13 @@ class MarkdownToolbar extends StatelessWidget {
 
     // Detect current level
     int level = 0;
-    if (line.startsWith('### '))
+    if (line.startsWith('### ')) {
       level = 3;
-    else if (line.startsWith('## '))
+    } else if (line.startsWith('## ')) {
       level = 2;
-    else if (line.startsWith('# '))
+    } else if (line.startsWith('# ')) {
       level = 1;
+    }
 
     // Compute next level (0 -> 1 -> 2 -> 3 -> 0)
     final nextLevel = (level + 1) % 4;

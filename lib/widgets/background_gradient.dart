@@ -94,8 +94,8 @@ class HoneycombPainter extends CustomPainter {
   final double removeProbability; // chance a hexagon is missing
   final Random random = Random(42);
 
-  // Precomputed hexagons
-  final List<_HexagonInfo> hexagons;
+  // Precomputed _hexagons
+  final List<_HexagonInfo> _hexagons;
 
   HoneycombPainter({
     required Size size,
@@ -103,7 +103,7 @@ class HoneycombPainter extends CustomPainter {
     this.hexagonRadius = 30,
     this.fillProbability = 0.15,
     this.removeProbability = 0.1,
-  }) : hexagons = [] {
+  }) : _hexagons = [] {
     // Compute pattern only once
     final double radius = hexagonRadius;
     final double hexWidth = 2 * radius;
@@ -124,7 +124,7 @@ class HoneycombPainter extends CustomPainter {
         bool isRemoved = random.nextDouble() < removeProbability;
         bool isFilled = !isRemoved && (random.nextDouble() < fillProbability);
 
-        hexagons.add(
+        _hexagons.add(
           _HexagonInfo(
             center: Offset(dx, dy),
             filled: isFilled,
@@ -146,7 +146,7 @@ class HoneycombPainter extends CustomPainter {
       ..color = color.withAlpha(10)
       ..style = PaintingStyle.fill;
 
-    for (var hex in hexagons) {
+    for (var hex in _hexagons) {
       if (hex.removed) continue;
       final path = _hexagonPath(hex.center, hexagonRadius);
       if (hex.filled) canvas.drawPath(path, fillPaint);

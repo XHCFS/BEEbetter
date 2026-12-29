@@ -1,5 +1,5 @@
-import '../widgets/Cards/EmotionWheel/EmotionWheel.dart';
-import '../widgets/Cards/MarkdownToolbar.dart';
+import '../widgets/emotion_wheel.dart';
+import '../widgets/markdown_toolbar.dart';
 
 import 'dart:async';
 import 'dart:io';
@@ -107,10 +107,11 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
   }
 
   void notify(String message) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
+    }
   }
 
   Future<bool> confirm(String action, String detail) async =>
@@ -139,8 +140,12 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
   Future<void> close() async {
     if (busy) return;
     if ((dirty || recording) &&
-        !await confirm('Discard changes', 'Your unsaved changes will be lost.'))
+        !await confirm(
+          'Discard changes',
+          'Your unsaved changes will be lost.',
+        )) {
       return;
+    }
     if (mounted) Navigator.pop(context);
   }
 
@@ -150,8 +155,9 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
         !await confirm(
           'Delete entry',
           'This removes the entry, mood and any recording.',
-        ))
+        )) {
       return;
+    }
     if (!mounted) return;
     setState(() => busy = true);
     try {
@@ -168,8 +174,9 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
           suggested: suggested,
         );
       }
-      if (mounted)
+      if (mounted) {
         Navigator.pop(context, delete ? 'Entry deleted' : 'Entry saved');
+      }
     } catch (_) {
       notify('Couldn’t update your journal. Your changes are still here.');
       if (mounted) setState(() => busy = false);
@@ -274,12 +281,13 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
           ],
         ),
       );
-      if (accept == true && mounted)
+      if (accept == true && mounted) {
         setState(() {
           mood = value;
           suggested = true;
           dirty = true;
         });
+      }
     } catch (_) {
       notify('Suggestions unavailable. You can still choose a mood or save.');
     } finally {
@@ -295,12 +303,13 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
       showDragHandle: true,
       builder: (_) => EmotionWheel(selected: mood),
     );
-    if (mounted && choice != null)
+    if (mounted && choice != null) {
       setState(() {
         mood = choice;
         suggested = false;
         dirty = true;
       });
+    }
   }
 
   @override
@@ -367,7 +376,8 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
                     MarkdownBody(
                       data: body.text,
                       selectable: true,
-                      sizedImageBuilder: (config) => Text(config.alt ?? 'Image'),
+                      sizedImageBuilder: (config) =>
+                          Text(config.alt ?? 'Image'),
                     )
                   else
                     TextField(

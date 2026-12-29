@@ -3,7 +3,7 @@ import 'package:beebetter/data/database/tables.dart' as schema;
 import 'package:beebetter/journal/journal.dart';
 import 'package:beebetter/journal/profile.dart';
 import 'package:beebetter/journal/setup.dart';
-import 'package:beebetter/widgets/Cards/EmotionWheel/EmotionWheel.dart';
+import 'package:beebetter/widgets/emotion_wheel.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -53,4 +53,47 @@ void main() {
     expect(profile.configured, isTrue);
     expect(profile.goals, contains('Mindfulness'));
   });
+
+  for (final size in [const Size(320, 600), const Size(390, 844)]) {
+    testWidgets('Pick a feeling at ${size.width} logical pixels', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = size;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      schema.Mood? selected;
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(size.width < 350 ? 1.8 : 1),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () async {
+                  selected = await showModalBottomSheet<schema.Mood>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => const EmotionWheel(),
+                  );
+                },
+                child: const Text('Choose'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Choose'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Joy'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('cheerful'));
+      await tester.pumpAndSettle();
+      expect(selected, schema.Mood.cheerful);
+    });
+  }
 }

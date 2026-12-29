@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../widgets/BackgroundGradient.dart';
+import '../widgets/background_gradient.dart';
 import 'journal.dart';
 import 'profile.dart';
 
