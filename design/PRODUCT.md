@@ -1,5 +1,7 @@
 # BEEbetter
 
+A free, private journal that listens, and a companion both to therapy and to ordinary life. Everything it suggests is backed by psychology research, because the point is to help people.
+
 A private journal that listens. You write or speak, and it understands how you felt from both what you said and how you sounded. It files every entry as a real file on your phone, finds anything you ever wrote by meaning, and helps you keep the habit with streaks, reminders and guided prompts. It has no account and no server: everything that touches your entries runs on the phone.
 
 How it should feel: calm, warm and tactile, like a paper notebook that is quietly clever. Opening it should take less than a second, and recording a thought should take one tap.
@@ -70,13 +72,32 @@ The prompt appears on the home screen with one line saying why it was chosen ("y
 
 **The prompt library** is rebuilt: every prompt carries its exercise, goal, difficulty (1-5), mood fit, time of day and a citation to the research or clinical source. Blog sources from the old library are replaced by primary sources where one exists. Prompts are available in each language the app supports.
 
+**The daily set**: each day the routine offers a small set of prompts (1 to 5, sized to the time the person chose), not just one. Completing the set completes the day. Prompts in a set build on each other, like a warm-up, the main exercise, and a closing reflection.
+
+**Prompt packs**, like Anki decks:
+- **Built-in packs, one per goal, written to be exhaustive**: enough prompts for months without repeats, covering every exercise for that goal, at every difficulty, for every mood state. Each prompt cites its source. This is the most important content in the app and is written and reviewed with care.
+- **Make your own**: create a pack inside the app (name, description, prompts, optional order and schedule), use it in any journal, and export it as one `.beepack` file to share.
+- **Get packs**: import a `.beepack` file from the phone or from a link. Packs contain only prompts, never entries, so importing one sends nothing about the person. A pack is shown in full, with its author, before it is added.
+- Several packs can be active in one journal. The daily set draws from all of them according to the routine.
+
+**For therapy**:
+- **Session notes**: before a therapy session, the app gathers the entries, moods and themes since the last session into one page the person can read, edit and choose to share. Sharing is the person's own act (export or the phone's share sheet).
+- Packs can be built by a therapist and handed to a client as a `.beepack` file, like homework.
+- The app says plainly that it is a companion, not a treatment and not a crisis service.
+
 **Safety**: when an entry reads as a crisis (strong hopelessness or self-harm language, detected on the phone), the app gently shows local help lines for the person's country, from a list bundled in the app. It never blocks writing and never sends anything anywhere.
 
 ### 5. Habit
+
+Habit features exist to help people come back, borrowing what works from Duolingo, but never by shame or guilt. Research on habit formation favours small daily actions, cues and forgiving streaks.
 - **Streaks that forgive**: any entry counts as a day, even one sentence or a 10-second voice note. Streak freezes are earned (one per 7-day streak, at most 2 held) and used automatically on a missed day. A broken streak is shown kindly, never as a failure.
 - **Reminders**: a daily reminder at a time you choose, using local notifications only. Optionally a second, evening one.
 - **Goals**: chosen at setup (like calm, creativity, gratitude, processing hard days). They steer which prompts appear.
+- **Two streaks**: the journal streak (any entry counts) and the prompt streak (the daily set completed). Each can be turned off on its own.
+- **Gentle comeback**: after a missed day, the next notification invites rather than warns ("one sentence is enough today").
 - **Milestones**: first entry, 7, 30, 100 and 365 days, the first voice note, the first month reviewed. Later, the bee celebrates them.
+
+**Plain journal mode**: one switch in settings, and also offered at setup, turns off every habit feature at once (streaks, daily sets, reminders, milestones, celebrations). The app then behaves as a standard, fully featured journal. Each habit feature also has its own switch. Settings are grouped plainly (Journal, Guidance, Habits, Voice and models, Privacy, Appearance), searchable, and every switch says in one line what it does.
 
 ### 6. Private
 - No account, no analytics, no crash reporting, no fonts or images fetched at runtime.
@@ -104,7 +125,7 @@ lib/
   app/          routing, theme, app lock
   design/       tokens.dart, motion.dart, shared widgets
   core/         journals, entry model, journal store (files), index (SQLite), export
-  guide/        onboarding examination, routines, prompt library, daily prompt choice, safety
+  guide/        onboarding examination, routines, prompt packs (built-in and .beepack), daily set choice, session notes, safety
   ai/           transcriber (whisper.cpp), mood (voice + text + fusion), embeddings, model manager
   habit/        streaks, freezes, milestones, reminders
   features/     capture, entry, honeycomb, search, insights, setup, settings
@@ -157,7 +178,10 @@ abstract interface class Journals {
 
 abstract interface class Guide {
   Future<Routine> plan(JournalId journal, Examination answers);  // from onboarding
-  Future<DailyPrompt> today(JournalId journal);   // prompt, exercise, and the one-line reason
+  Future<DailySet> today(JournalId journal);       // the day's prompts, each with its exercise and the one-line reason
+  Stream<List<PromptPack>> packs();
+  Future<PromptPack> importPack(File beepack);
+  Future<File> exportPack(PackId id);
   Future<DailyPrompt> another(JournalId journal, {required PromptId skipped});
 }
 
@@ -190,7 +214,7 @@ abstract interface class ModelManager {
 
 ## Done means
 
-- Every flow works on a real Android phone: first launch, setup with and without the examination, several journals, calendar, timeline, daily prompt, write, speak, edit the mood, browse, zoom, search, insights, streak, reminder, widget, export, app lock.
+- Every flow works on a real Android phone: first launch, setup with and without the examination, several journals, calendar, timeline, daily set, making and importing a pack, plain journal mode, write, speak, edit the mood, browse, zoom, search, insights, streak, reminder, widget, export, app lock.
 - `flutter analyze` is clean, the tests pass, and the key flows have widget tests.
 - Profiling shows no dropped frames in the key flows.
 - Every screen works with TalkBack, at 200% text size, and in dark mode.
