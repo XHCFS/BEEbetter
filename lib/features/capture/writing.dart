@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 import '../../app/ports.dart';
 import '../../design/entry_route.dart';
+import '../../design/tokens.dart';
 import '../honeycomb/comb_index.dart';
 import '../../guide/safety.dart';
 import 'voice.dart';
@@ -135,7 +138,9 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
       final id = this.id;
       if (id != null) unawaited(moods(id));
       Navigator.pop(context, stored > 0 || mood != widget.entry?.chosenMood);
-      if (soundsLikeCrisis('${title.text}\n${body.text}')) widget.concern?.call();
+      if (soundsLikeCrisis('${title.text}\n${body.text}')) {
+        widget.concern?.call();
+      }
     }
     closing = false;
   }
@@ -149,8 +154,16 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
       text = await widget.transcribe!(file);
       if (!mounted && text != null) {
         final e = await widget.store.load(id);
-        final joined = e.body.trim().isEmpty ? text : '${e.body.trimRight()}\n\n$text';
-        await widget.store.save((id: id, title: e.title, body: joined, prompt: e.prompt, step: e.step));
+        final joined = e.body.trim().isEmpty
+            ? text
+            : '${e.body.trimRight()}\n\n$text';
+        await widget.store.save((
+          id: id,
+          title: e.title,
+          body: joined,
+          prompt: e.prompt,
+          step: e.step,
+        ));
         if (e.chosenMood == null) {
           final read = await widget.readMood?.call('${e.title}\n$joined');
           if (read != null) await widget.store.setMood(id, text: read);
@@ -165,7 +178,9 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
       untranscribed = text == null;
     });
     if (text == null) return;
-    body.text = body.text.trim().isEmpty ? text : '${body.text.trimRight()}\n\n$text';
+    body.text = body.text.trim().isEmpty
+        ? text
+        : '${body.text.trimRight()}\n\n$text';
     changed(body.text);
   }
 
@@ -193,6 +208,60 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  Future<void> pickMood() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'How do you feel?',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              GridView.count(
+                crossAxisCount: 3,
+                shrinkWrap: true,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 1.6,
+                children: [
+                  for (final m in feelings)
+                    Material(
+                      color: moodTint(m)
+                          .withValues(alpha: mood == m ? 1 : 0.45),
+                      borderRadius: BorderRadius.circular(BeeTheme.radius),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(BeeTheme.radius),
+                        onTap: () => Navigator.pop(context, m),
+                        child: Center(
+                          child: Text(
+                            m[0].toUpperCase() + m.substring(1),
+                            style: const TextStyle(
+                              color: BeeTheme.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    HapticFeedback.selectionClick();
+    if (id == null) changed('');
+    setState(() => mood = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -205,33 +274,44 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
         appBar: AppBar(
           leading: BackButton(onPressed: close),
           title: const EntryHandle(child: Text('Reflection')),
-          actions: [TextButton(onPressed: close, child: const Text('Done'))],
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                ),
+                onPressed: () {
+                  HapticFeedback.lightImpact();
+                  close();
+                },
+                child: const Text('Done'),
+              ),
+            ),
+          ],
         ),
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             child: RecordBar(
               done: attach,
-              idle: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    Text('Feeling', style: text.labelLarge),
-                    for (final m in feelings)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: ChoiceChip(
-                          label: Text(m[0].toUpperCase() + m.substring(1)),
-                          selected: mood == m,
-                          selectedColor: moodTint(m),
-                          showCheckmark: false,
-                          onSelected: (_) {
-                            if (id == null) changed('');
-                            setState(() => mood = m);
-                          },
+              idle: Align(
+                alignment: Alignment.centerLeft,
+                heightFactor: 1,
+                child: ActionChip(
+                  avatar: mood == null
+                      ? const Icon(CupertinoIcons.smiley, size: 18)
+                      : CircleAvatar(
+                          backgroundColor: moodTint(mood!),
+                          radius: 7,
                         ),
-                      ),
-                  ],
+                  label: Text(
+                    mood == null
+                        ? 'How do you feel?'
+                        : mood![0].toUpperCase() + mood!.substring(1),
+                  ),
+                  onPressed: pickMood,
                 ),
               ),
             ),
@@ -265,7 +345,10 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                   if (transcribing)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 16),
-                      child: Text('Turning your voice into text on this device…', style: text.bodySmall),
+                      child: Text(
+                        'Turning your voice into text on this device…',
+                        style: text.bodySmall,
+                      ),
                     )
                   else if (untranscribed)
                     Padding(

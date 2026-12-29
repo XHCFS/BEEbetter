@@ -33,7 +33,13 @@ void main() {
         await t.pump(const Duration(milliseconds: 100));
       }
       await t.enterText(find.byType(TextField).last, words);
-      if (pick != null) await t.tap(find.text(pick));
+      if (pick != null) {
+        await t.tap(find.text('How do you feel?'));
+        for (var i = 0; i < 10; i++) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
+        await t.tap(find.text(pick));
+      }
       await t.pump(const Duration(seconds: 1));
       await t.tap(find.text('Done'));
       for (var i = 0; i < 10; i++) {
