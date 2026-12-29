@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:beebetter/data/database/app_database.dart';
 import 'package:beebetter/data/database/tables.dart' as schema;
@@ -11,18 +12,20 @@ class PromptInitializationService {
   /// Populates the Prompts table from a JSON string.
   Future<void> initializePromptsFromJson(String jsonString) async {
     try {
-      // 1. Check if prompts already exist to avoid redundant work
-      final existingPrompts = await db.select(db.prompts).get();
-      if (existingPrompts.isNotEmpty) {
-        print('Prompts already initialized. Skipping population.');
-        return;
-      }
-
+      // Older versions may have a partial pack. Keep IDs used by saved entries.
+      final known = (await db.select(db.prompts).get())
+          .map((p) => p.content)
+          .toSet();
       final List<dynamic> decodedData = json.decode(jsonString);
 
       await db.batch((batch) {
         for (var item in decodedData) {
-          // Robust Mood Mapping
+          final content = item['text'] as String?;
+          if (content == null ||
+              content.trim().isEmpty ||
+              !known.add(content)) {
+            continue;
+          }
           final List<int>? moodIndexes = (item['target_mood_states'] as List?)
               ?.map((m) {
                 final index = schema.Mood.values.indexWhere((e) => e.name == m);
@@ -35,7 +38,7 @@ class PromptInitializationService {
           batch.insert(
             db.prompts,
             PromptsCompanion.insert(
-              content: item['text'] ?? 'No content provided',
+              content: content,
               therapeuticFramework: item['therapeutic_framework'] ?? 'General',
               difficultyLevel: item['difficulty_level'] ?? 1,
               category: Value(item['category'] as String?),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:beebetter/data/database/app_database.dart';
 import 'package:beebetter/data/database/tables.dart' as schema;
 import 'package:drift/drift.dart';
@@ -30,7 +31,7 @@ class AdaptationService {
     final user = await (_db.select(
       _db.user,
     )..where((u) => u.id.equals(userId))).getSingleOrNull();
-    
+
     if (user == null) return;
     final now = DateTime.now();
 
@@ -47,9 +48,6 @@ class AdaptationService {
     final recentInteractions =
         await (_db.select(_db.promptInteractions)
               ..where((pi) => pi.userId.equals(userId))
-              ..where(
-                (pi) => pi.id.isBiggerThanValue(0),
-              ) // Placeholder for logic
               ..orderBy([(pi) => OrderingTerm.desc(pi.id)])
               ..limit(10))
             .get();
@@ -77,10 +75,7 @@ class AdaptationService {
                     .reduce((a, b) => a + b) /
                 recentRecords.length;
 
-      // NOTE: 'durationSeconds' is missing in your tables.dart. Assuming 0 for now.
-      final avgTime = 0;
-
-      if (completionRate > 0.8 && (avgWords >= 100 || avgTime >= 300)) {
+      if (completionRate > 0.8 && avgWords >= 100) {
         await _updateUserDifficulty(
           userId,
           (user.currentDifficultyLevel ?? 1) + 1,
@@ -183,7 +178,24 @@ class AdaptationService {
   /// Expires avoided prompts that are older than 30 days
   Future<void> _expireOldAvoidedPrompts(int userId) async {
     final thirtyDaysAgo = DateTime.now().subtract(const Duration(days: 30));
-    
+
+    // Retire the skips as well or the next adaptation immediately re-adds
+    // every expired prompt.
+    final expired =
+        await (_db.select(_db.userAvoidedPrompts)..where(
+              (p) =>
+                  p.userId.equals(userId) &
+                  p.avoidedAt.isSmallerThanValue(thirtyDaysAgo),
+            ))
+            .get();
+    if (expired.isEmpty) return;
+    await (_db.delete(_db.promptInteractions)..where(
+          (i) =>
+              i.userId.equals(userId) &
+              i.skipped.equals(true) &
+              i.promptId.isIn(expired.map((p) => p.promptId)),
+        ))
+        .go();
     await (_db.delete(_db.userAvoidedPrompts)
           ..where((uap) => uap.userId.equals(userId))
           ..where((uap) => uap.avoidedAt.isSmallerThanValue(thirtyDaysAgo)))
@@ -193,10 +205,11 @@ class AdaptationService {
   /// Updates avoided prompts based on skip count (>= 3 skips)
   Future<void> _updateAvoidedPrompts(int userId) async {
     // Optimize: Only fetch skipped interactions
-    final skippedInteractions = await (_db.select(_db.promptInteractions)
-          ..where((pi) => pi.userId.equals(userId))
-          ..where((pi) => pi.skipped.equals(true)))
-        .get();
+    final skippedInteractions =
+        await (_db.select(_db.promptInteractions)
+              ..where((pi) => pi.userId.equals(userId))
+              ..where((pi) => pi.skipped.equals(true)))
+            .get();
 
     final skipCounts = <int, int>{};
     for (final interaction in skippedInteractions) {
@@ -210,15 +223,17 @@ class AdaptationService {
         .toList();
 
     // Get currently avoided prompts to avoid duplicates
-    final currentAvoided = await (_db.select(_db.userAvoidedPrompts)
-          ..where((uap) => uap.userId.equals(userId)))
-        .get();
+    final currentAvoided = await (_db.select(
+      _db.userAvoidedPrompts,
+    )..where((uap) => uap.userId.equals(userId))).get();
     final currentAvoidedIds = currentAvoided.map((a) => a.promptId).toSet();
 
     // Insert new avoided prompts
     for (final promptId in avoidedIds) {
       if (!currentAvoidedIds.contains(promptId)) {
-        await _db.into(_db.userAvoidedPrompts).insert(
+        await _db
+            .into(_db.userAvoidedPrompts)
+            .insert(
               UserAvoidedPromptsCompanion.insert(
                 userId: userId,
                 promptId: promptId,

@@ -64,19 +64,18 @@ enum Mood {
   panicked,
   helpless,
   apprehensive,
+  // Append only. Existing mood indexes are persisted in SQLite.
+  sad,
+  angry,
+  neutral,
+  surprised,
+  disgusted,
+  afraid,
 }
 
+enum MoodSource { user, ai }
 
-enum MoodSource {
-  user,
-  ai,
-}
-
-enum InputType {
-  text,
-  voice,
-  written,
-}
+enum InputType { text, voice, written }
 
 class User extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -87,13 +86,11 @@ class User extends Table {
   IntColumn get journalingStreak => integer().nullable()();
   TextColumn get preferredCategories => text().nullable()();
   DateTimeColumn get lastDifficultyAdjustment => dateTime().nullable()();
-
 }
 
 class Prompts extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get content => text()();
-
 
   TextColumn get therapeuticFramework => text()();
   IntColumn get difficultyLevel => integer()();
@@ -119,17 +116,16 @@ class Prompts extends Table {
 
 class Records extends Table {
   IntColumn get id => integer().autoIncrement()();
-  DateTimeColumn get createdAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   IntColumn get promptId => integer().references(Prompts, #id).nullable()();
-  IntColumn get inputType => integer()
-      .clientDefault(() => InputType.text.index)();
+  IntColumn get inputType =>
+      integer().clientDefault(() => InputType.text.index)();
 
   // under the assumption there can be several seperate user profiles on the same device
   IntColumn get userId => integer().references(User, #id).nullable()();
 
   // optional title for manual entries
-  TextColumn get title => text().nullable()(); 
+  TextColumn get title => text().nullable()();
 
   // will be null in the case of voice entry
   TextColumn get content => text().nullable()();
@@ -141,16 +137,16 @@ class Moods extends Table {
   IntColumn get mood => integer().nullable()();
 
   // source defines whether recorded mood is inferred by a model or not. will be useful in training
-  IntColumn get source => integer()
-      .clientDefault(() => MoodSource.user.index)();
+  IntColumn get source =>
+      integer().clientDefault(() => MoodSource.user.index)();
 }
 
 class PromptInteractions extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get userId => integer().references(User, #id)();
   IntColumn get promptId => integer().references(Prompts, #id)();
-  BoolColumn get completed => boolean()(); 
-  BoolColumn get skipped => boolean()(); 
+  BoolColumn get completed => boolean()();
+  BoolColumn get skipped => boolean()();
 }
 
 class UserAvoidedPrompts extends Table {

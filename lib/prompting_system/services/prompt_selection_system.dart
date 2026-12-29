@@ -38,7 +38,10 @@ class PromptSelectionSystem {
 
       // If all prompts are avoided, reset the oldest 50% of avoided prompts
       if (availablePrompts.isEmpty && avoidedPromptIds.isNotEmpty) {
-        await _resetOldestAvoidedPrompts(userId, (avoidedPromptIds.length / 2).ceil());
+        await _resetOldestAvoidedPrompts(
+          userId,
+          (avoidedPromptIds.length / 2).ceil(),
+        );
         // Re-fetch available prompts after reset
         final updatedAvoidedIds = await _getAvoidedPromptIds(userId);
         availablePrompts = prompts
@@ -73,7 +76,7 @@ class PromptSelectionSystem {
       final ranked = _weightedRank(scored);
 
       // Apply difficulty balancing to prevent too many same-difficulty prompts
-      final balanced = _balanceDifficulty(ranked, user.currentDifficultyLevel ?? 2);
+      final balanced = _balanceDifficulty(ranked);
 
       if (limit != null && balanced.length > limit) {
         return balanced.take(limit).toList();
@@ -161,12 +164,10 @@ class PromptSelectionSystem {
     final rows = await query.get();
 
     return rows
-            .map(
-              (row) => row.readTableOrNull(_db.prompts)?.category,
-            ) 
-            .whereType<String>()
-            .toList();
-      }
+        .map((row) => row.readTableOrNull(_db.prompts)?.category)
+        .whereType<String>()
+        .toList();
+  }
 
   Future<List<schema.Mood>> _getRecentMoods(int userId, {int days = 7}) async {
     final since = DateTime.now().subtract(Duration(days: days));
@@ -192,9 +193,9 @@ class PromptSelectionSystem {
 
   Future<Set<int>> _getAvoidedPromptIds(int userId) async {
     try {
-      final avoided = await (_db.select(_db.userAvoidedPrompts)
-            ..where((uap) => uap.userId.equals(userId)))
-          .get();
+      final avoided = await (_db.select(
+        _db.userAvoidedPrompts,
+      )..where((uap) => uap.userId.equals(userId))).get();
       return avoided.map((a) => a.promptId).toSet();
     } catch (e) {
       print('Error fetching avoided prompts for user $userId: $e');
@@ -206,17 +207,19 @@ class PromptSelectionSystem {
   /// Used when all prompts are avoided to ensure users always have prompts available
   Future<void> _resetOldestAvoidedPrompts(int userId, int count) async {
     try {
-      final oldestAvoided = await (_db.select(_db.userAvoidedPrompts)
-            ..where((uap) => uap.userId.equals(userId))
-            ..orderBy([(uap) => OrderingTerm.asc(uap.avoidedAt)])
-            ..limit(count))
-          .get();
+      final oldestAvoided =
+          await (_db.select(_db.userAvoidedPrompts)
+                ..where((uap) => uap.userId.equals(userId))
+                ..orderBy([(uap) => OrderingTerm.asc(uap.avoidedAt)])
+                ..limit(count))
+              .get();
 
       for (final avoided in oldestAvoided) {
-        await (_db.delete(_db.userAvoidedPrompts)
-              ..where((uap) => 
-                  uap.userId.equals(userId) & 
-                  uap.promptId.equals(avoided.promptId)))
+        await (_db.delete(_db.userAvoidedPrompts)..where(
+              (uap) =>
+                  uap.userId.equals(userId) &
+                  uap.promptId.equals(avoided.promptId),
+            ))
             .go();
       }
     } catch (e) {
@@ -224,71 +227,35 @@ class PromptSelectionSystem {
     }
   }
 
-  /// Balances difficulty distribution to prevent too many same-difficulty prompts
-  /// Ensures no more than 2 consecutive prompts of the same difficulty level
-  List<ScoredPrompt> _balanceDifficulty(
-    List<ScoredPrompt> ranked,
-    int userDifficultyLevel,
-  ) {
-    if (ranked.length <= 2) return ranked;
-
+  // Difficulty already contributes to the score. Preserve the weighted order
+  // except when a prompt would make a run of three of the same difficulty.
+  List<ScoredPrompt> _balanceDifficulty(List<ScoredPrompt> ranked) {
+    final remaining = [...ranked];
     final result = <ScoredPrompt>[];
-    final remaining = List<ScoredPrompt>.from(ranked);
-    int? lastDifficulty;
-    int consecutiveCount = 0;
-
     while (remaining.isNotEmpty) {
-      // Find the best prompt that doesn't violate difficulty balance
-      ScoredPrompt? selected;
-      int selectedIndex = -1;
-
-      for (int i = 0; i < remaining.length; i++) {
-        final prompt = remaining[i];
-        final difficulty = prompt.prompt.difficultyLevel;
-
-        // If this would be the 3rd consecutive prompt of same difficulty, skip it
-        if (lastDifficulty == difficulty && consecutiveCount >= 2) {
-          continue;
-        }
-
-        // Prefer prompts closer to user's difficulty level
-        final userDelta = (difficulty - userDifficultyLevel).abs();
-
-        // Select this prompt if it's better than current candidate
-        if (selected == null || 
-            userDelta < (selected.prompt.difficultyLevel - userDifficultyLevel).abs() ||
-            (userDelta == (selected.prompt.difficultyLevel - userDifficultyLevel).abs() && 
-             prompt.score > selected.score)) {
-          selected = prompt;
-          selectedIndex = i;
+      final n = result.length;
+      var index = 0;
+      if (n >= 2) {
+        final last = result.last.prompt.difficultyLevel;
+        if (result[n - 2].prompt.difficultyLevel == last) {
+          index = remaining.indexWhere((p) => p.prompt.difficultyLevel != last);
+          if (index < 0) {
+            final gap = result.lastIndexWhere(
+              (p) => p.prompt.difficultyLevel != last,
+            );
+            if (gap >= 0 &&
+                (gap < 2 ||
+                    result[gap - 1].prompt.difficultyLevel != last ||
+                    result[gap - 2].prompt.difficultyLevel != last)) {
+              result.insert(gap, remaining.removeAt(0));
+              continue;
+            }
+            index = 0;
+          }
         }
       }
-
-      // If no suitable prompt found (all would violate balance), take the best one anyway
-      if (selected == null && remaining.isNotEmpty) {
-        selected = remaining.first;
-        selectedIndex = 0;
-      }
-
-      if (selected != null) {
-        result.add(selected);
-        final difficulty = selected.prompt.difficultyLevel;
-
-        if (lastDifficulty == difficulty) {
-          consecutiveCount++;
-        } else {
-          consecutiveCount = 1;
-          lastDifficulty = difficulty;
-        }
-
-        remaining.removeAt(selectedIndex);
-      } else {
-        break;
-      }
+      result.add(remaining.removeAt(index));
     }
-
-    // Add any remaining prompts
-    result.addAll(remaining);
     return result;
   }
 
@@ -361,7 +328,10 @@ class PromptScorer {
       score += overlap * 1.2;
     }
 
-    if (prompt.bestTimeOfDay == null || prompt.bestTimeOfDay == timeOfDay || prompt.bestTimeOfDay == 'anytime') {
+    if (prompt.bestTimeOfDay == null ||
+        prompt.bestTimeOfDay!
+            .split(', ')
+            .any((t) => t == timeOfDay || t == 'anytime')) {
       score += 1.0;
     }
 

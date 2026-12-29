@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
@@ -13,7 +14,16 @@ part 'app_database.g.dart';
 // import 'package:beebetter/data/database/app_database.dart';
 // final db = AppDatabase();
 
-@DriftDatabase(tables: [User, Prompts, Records, Moods, PromptInteractions, UserAvoidedPrompts])
+@DriftDatabase(
+  tables: [
+    User,
+    Prompts,
+    Records,
+    Moods,
+    PromptInteractions,
+    UserAvoidedPrompts,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -22,21 +32,57 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(DatabaseConnection connection) : super(connection);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
-      onUpgrade: (migrator, from, to) async {
-        if (from < 2) {
-          // Create UserAvoidedPrompts table
-          await migrator.createTable(userAvoidedPrompts);
-          // Note: avoidedPrompts column removal is handled by schema change
-          // Old data in that column will be ignored since we no longer reference it
+      onCreate: (m) async {
+        await m.createAll();
+        await _createAudio();
+      },
+      onUpgrade: (m, from, to) async {
+        // Both the original app and early prompting builds used version 1.
+        for (final table in <TableInfo>[user, prompts]) {
+          final name = table.actualTableName;
+          final info = await customSelect('PRAGMA table_info("$name")').get();
+          final existing = info.map((r) => r.read<String>('name')).toSet();
+          for (final column in table.$columns) {
+            if (existing.contains(column.$name)) continue;
+            final definition = switch (column.$name) {
+              'therapeutic_framework' => "TEXT NOT NULL DEFAULT 'reflection'",
+              'difficulty_level' => 'INTEGER NOT NULL DEFAULT 1',
+              _ => null,
+            };
+            if (definition == null) {
+              await m.addColumn(table, column);
+            } else {
+              await customStatement(
+                'ALTER TABLE "$name" ADD COLUMN "${column.$name}" $definition',
+              );
+            }
+          }
         }
+        final tables = (await customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table'",
+        ).get()).map((r) => r.read<String>('name')).toSet();
+        for (final table in <TableInfo>[
+          promptInteractions,
+          userAvoidedPrompts,
+        ]) {
+          if (!tables.contains(table.actualTableName))
+            await m.createTable(table);
+        }
+        await _createAudio();
       },
     );
   }
+
+  Future<void> _createAudio() => customStatement(
+    'CREATE TABLE IF NOT EXISTS journal_audio ('
+    'record_id INTEGER PRIMARY KEY REFERENCES records(id) ON DELETE CASCADE, '
+    'wav BLOB NOT NULL)',
+  );
 }
 
 /// Opens a persistent SQLite database file.
@@ -50,4 +96,3 @@ LazyDatabase _openConnection() {
     return NativeDatabase(file);
   });
 }
-
