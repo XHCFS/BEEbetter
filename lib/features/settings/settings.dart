@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/ports.dart';
 import '../../core/files.dart' show slug;
 import '../../design/appearance.dart';
+import '../../design/tokens.dart';
 import '../packs/browser.dart';
 import 'session_notes.dart';
 import 'speech.dart';
@@ -60,18 +61,37 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       bool? value,
       ValueChanged<bool>? change,
       Widget? extra,
+      IconData? icon,
+      Color tint = BeeTheme.honey,
     }) {
       if (!'$group $title $detail'.toLowerCase().contains(query)) return;
       final list = groups.putIfAbsent(group, () => []);
+      final leading = icon == null
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: BorderRadius.circular(7),
+              ),
+              child: SizedBox.square(
+                dimension: 29,
+                child: Icon(icon, size: 17, color: Colors.white),
+              ),
+            );
+      if (list.isNotEmpty) list.add(const Divider(height: 0.5, indent: 60));
       list.add(
         value == null
             ? ListTile(
+                leading: leading,
                 title: Text(title),
                 subtitle: Text(detail),
                 onTap: open,
-                trailing: open == null ? null : const Icon(CupertinoIcons.chevron_right),
+                trailing: open == null
+                    ? null
+                    : const Icon(CupertinoIcons.chevron_right),
               )
             : SwitchListTile.adaptive(
+                secondary: leading,
                 title: Text(title),
                 subtitle: Text(detail),
                 value: value,
@@ -88,6 +108,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       'Journal setup',
       'Rename ${settings.name} or revisit goals and time.',
       open: widget.configure,
+      icon: CupertinoIcons.book_fill,
     );
     add(
       'Journal',
@@ -95,20 +116,27 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       'Pause all prompts, streaks, reminders and celebrations.',
       value: settings.plain,
       change: (v) => update(settings.copyWith(plain: v)),
+      icon: CupertinoIcons.doc_plaintext,
+      tint: const Color(0xff8E8E93),
     );
     add(
       'Journal',
       'Session notes',
       'Review and edit a summary before a therapy session.',
       open: () => show(SessionNotes(id: widget.id)),
+      icon: CupertinoIcons.person_2_fill,
+      tint: const Color(0xff5AC8FA),
     );
     add(
       'Guidance',
       'Prompt packs',
       'Browse, create or import .beepack files.',
       open: () => show(PackBrowser(id: widget.id)),
+      icon: CupertinoIcons.square_stack_3d_up_fill,
+      tint: const Color(0xffAF52DE),
     );
     for (final h in Habit.values) {
+      if (settings.plain && h != Habit.daily) continue;
       final blocked =
           settings.plain ||
           h == Habit.prompts && !settings.enabled(Habit.daily) ||
@@ -118,6 +146,20 @@ class _SettingsState extends ConsumerState<SettingsPage> {
         h.title,
         h.description,
         value: settings.enabled(h),
+        icon: switch (h) {
+          Habit.daily => CupertinoIcons.sparkles,
+          Habit.journal => CupertinoIcons.flame_fill,
+          Habit.prompts => CupertinoIcons.checkmark_seal_fill,
+          Habit.reminders => CupertinoIcons.bell_fill,
+          Habit.milestones => CupertinoIcons.flag_fill,
+          Habit.celebrations => CupertinoIcons.gift_fill,
+        },
+        tint: switch (h) {
+          Habit.journal => const Color(0xffFF9500),
+          Habit.reminders => const Color(0xffFF3B30),
+          Habit.prompts || Habit.milestones => const Color(0xff34C759),
+          _ => BeeTheme.honey,
+        },
         change: blocked
             ? null
             : (v) {
@@ -127,7 +169,14 @@ class _SettingsState extends ConsumerState<SettingsPage> {
               },
       );
     }
-    if (settings.enabled(Habit.reminders)) {
+    if (settings.plain) {
+      add(
+        'Habits',
+        'Paused by plain journal mode',
+        'Streaks, reminders and milestones come back when you turn it off.',
+      );
+    }
+    if (settings.enabled(Habit.reminders) && !settings.plain) {
       void time(int minutes, bool second) {
         final initial = TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
         add(
@@ -175,6 +224,8 @@ class _SettingsState extends ConsumerState<SettingsPage> {
         'Transcription',
         'Turn voice notes into text on this device.',
         open: () => show(SpeechPage(speech: speech)),
+        icon: CupertinoIcons.waveform,
+        tint: const Color(0xffFF2D55),
       );
     }
     add(
@@ -184,23 +235,35 @@ class _SettingsState extends ConsumerState<SettingsPage> {
           ? 'Required to open this journal. Change in setup.'
           : 'Enable a lock for this journal in setup.',
       open: widget.configure,
+      icon: CupertinoIcons.lock_fill,
+      tint: const Color(0xff34C759),
     );
     if (!ref.read(portsProvider).temporary) {
       add(
         'Privacy',
         'Export journal',
         'Save every entry and voice note as plain files in a zip.',
+        icon: CupertinoIcons.square_arrow_up,
+        tint: const Color(0xff007AFF),
         open: () async {
           try {
-            final bytes = await ref.read(portsProvider).journals.export(widget.id);
+            final bytes = await ref
+                .read(portsProvider)
+                .journals
+                .export(widget.id);
             final day = DateTime.now().toIso8601String().substring(0, 10);
             await FilePicker.saveFile(
-              fileName: '${slug(settings.name).isEmpty ? 'journal' : slug(settings.name)}-$day.zip',
+              fileName:
+                  '${slug(settings.name).isEmpty ? 'journal' : slug(settings.name)}-$day.zip',
               bytes: Uint8List.fromList(bytes),
             );
           } catch (_) {
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t export the journal. Try again.')));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Couldn’t export the journal. Try again.'),
+                ),
+              );
             }
           }
         },
@@ -211,16 +274,22 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       'Get support now',
       'Help lines if you’re struggling or in crisis.',
       open: () => showSupport(context),
+      icon: CupertinoIcons.heart_fill,
+      tint: const Color(0xffFF3B30),
     );
     add(
       'Privacy',
       'Local journal',
       'No accounts, tracking or automatic uploads.',
+      icon: CupertinoIcons.hand_raised_fill,
+      tint: const Color(0xff5856D6),
     );
     add(
       'Appearance',
       'Theme',
       'Use the same theme across journals.',
+      icon: CupertinoIcons.circle_lefthalf_fill,
+      tint: const Color(0xff007AFF),
       extra: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Wrap(
@@ -230,8 +299,8 @@ class _SettingsState extends ConsumerState<SettingsPage> {
               ChoiceChip(
                 label: Text(switch (m) {
                   ThemeMode.system => 'System',
-                  ThemeMode.light => 'Paper',
-                  ThemeMode.dark => 'Ink night',
+                  ThemeMode.light => 'Light',
+                  ThemeMode.dark => 'Dark',
                 }),
                 selected: mode == m,
                 onSelected: (_) =>
@@ -266,7 +335,8 @@ class _SettingsState extends ConsumerState<SettingsPage> {
                     padding: const EdgeInsets.fromLTRB(16, 24, 16, 6),
                     child: Text(
                       group.key.toUpperCase(),
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 0.4),
+                      style: Theme.of(context).textTheme.labelSmall
+                          ?.copyWith(letterSpacing: 0.4),
                     ),
                   ),
                   Card(child: Column(children: group.value)),
