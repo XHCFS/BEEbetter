@@ -63,6 +63,8 @@ void main() {
     const s = JournalSettings('Work',
         plain: true,
         locked: true,
+        reminder: 480,
+        evening: 1260,
         habits: {Habit.journal, Habit.reminders},
         packIds: {'gratitude'},
         answers: Examination(goals: {Goal.calm, Goal.clarity}, baseline: [3, 4, 2, 5, 1], minutes: 15, time: 'evening', mode: 'voice'));
@@ -74,8 +76,8 @@ void main() {
     final list = await journals.list();
     expect(list.map((j) => j.settings.name), unorderedEquals(['Work', 'Me']));
     final back = list.firstWhere((j) => j.id == id).settings;
-    expect([back.plain, back.locked, back.habits, back.packIds, back.answers.goals, back.answers.baseline, back.answers.minutes, back.answers.time, back.answers.mode],
-        [s.plain, s.locked, s.habits, s.packIds, s.answers.goals, s.answers.baseline, s.answers.minutes, s.answers.time, s.answers.mode]);
+    expect([back.reminder, back.evening, back.plain, back.locked, back.habits, back.packIds, back.answers.goals, back.answers.baseline, back.answers.minutes, back.answers.time, back.answers.mode],
+        [s.reminder, s.evening, s.plain, s.locked, s.habits, s.packIds, s.answers.goals, s.answers.baseline, s.answers.minutes, s.answers.time, s.answers.mode]);
     await journals.delete(id);
     expect((await journals.list()).map((j) => j.settings.name), ['Me']);
   });

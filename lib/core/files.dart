@@ -83,6 +83,8 @@ Map<String, Object?> settingsToJson(JournalSettings s) => {
   'name': s.name,
   'plain': s.plain,
   'locked': s.locked,
+  'reminder': s.reminder,
+  'evening': s.evening,
   'habits': [for (final h in s.habits) h.name],
   'packs': s.packIds.toList(),
   'examination': {
@@ -102,6 +104,8 @@ JournalSettings settingsFromJson(Object? json) {
     json['name'] as String? ?? 'Journal',
     plain: json['plain'] == true,
     locked: json['locked'] == true,
+    reminder: json['reminder'] as int? ?? 540,
+    evening: json['evening'] as int?,
     habits: {for (final n in json['habits'] as List? ?? const []) ?pick(Habit.values, n)},
     packIds: {for (final n in json['packs'] as List? ?? const []) '$n'},
     answers: Examination(
