@@ -29,10 +29,10 @@ class AppDatabase extends _$AppDatabase {
 
   // The new constructor for Tests
   // This allows you to pass in NativeDatabase.memory() during testing
-  AppDatabase.forTesting(DatabaseConnection connection) : super(connection);
+  AppDatabase.forTesting(DatabaseConnection super.connection);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -40,6 +40,7 @@ class AppDatabase extends _$AppDatabase {
       onCreate: (m) async {
         await m.createAll();
         await _createAudio();
+        await _createProfile();
       },
       onUpgrade: (m, from, to) async {
         // Both the original app and early prompting builds used version 1.
@@ -70,13 +71,21 @@ class AppDatabase extends _$AppDatabase {
           promptInteractions,
           userAvoidedPrompts,
         ]) {
-          if (!tables.contains(table.actualTableName))
+          if (!tables.contains(table.actualTableName)) {
             await m.createTable(table);
+          }
         }
         await _createAudio();
+        await _createProfile();
       },
     );
   }
+
+  Future<void> _createProfile() => customStatement(
+    'CREATE TABLE IF NOT EXISTS journal_profile ('
+    'user_id INTEGER PRIMARY KEY REFERENCES user(id) ON DELETE CASCADE, '
+    'goals TEXT NOT NULL)',
+  );
 
   Future<void> _createAudio() => customStatement(
     'CREATE TABLE IF NOT EXISTS journal_audio ('

@@ -1,3 +1,6 @@
+import 'journal/profile.dart';
+import 'journal/setup.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -51,6 +54,7 @@ class Startup extends StatefulWidget {
 }
 
 class _StartupState extends State<Startup> {
+  late Profile profile;
   late Future<Journal> opening = open();
   Future<Journal> open() async {
     final db = AppDatabase();
@@ -66,7 +70,9 @@ class _StartupState extends State<Startup> {
       } catch (_) {
         // A missing prompt pack must never block access to existing entries.
       }
-      return Journal(db, id);
+      final journal = Journal(db, id);
+      profile = await journal.loadProfile();
+      return journal;
     } catch (_) {
       await db.close();
       rethrow;
@@ -77,7 +83,17 @@ class _StartupState extends State<Startup> {
   Widget build(BuildContext context) => FutureBuilder<Journal>(
     future: opening,
     builder: (context, snapshot) {
-      if (snapshot.hasData) return Home(journal: snapshot.requireData);
+      if (snapshot.hasData) {
+        final journal = snapshot.requireData;
+        if (!profile.configured) {
+          return Setup(
+            journal: journal,
+            initial: profile,
+            onSaved: (p) => setState(() => profile = p),
+          );
+        }
+        return Home(journal: journal, initial: profile);
+      }
       return Scaffold(
         body: Center(
           child: snapshot.hasError

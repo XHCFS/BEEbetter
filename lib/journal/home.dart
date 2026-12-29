@@ -1,3 +1,5 @@
+import 'profile.dart';
+import 'setup.dart';
 import '../widgets/BackgroundGradient.dart';
 
 import 'dart:async';
@@ -18,12 +20,34 @@ const destinations = [
 
 class Home extends StatefulWidget {
   final Journal journal;
-  const Home({super.key, required this.journal});
+  final Profile initial;
+  const Home({
+    super.key,
+    required this.journal,
+    this.initial = const Profile(configured: true),
+  });
   @override
   State<Home> createState() => _HomeState();
 }
 
 class _HomeState extends State<Home> with WidgetsBindingObserver {
+  late Profile profile = widget.initial;
+  Future<void> settings() async {
+    final updated = await Navigator.push<Profile>(
+      context,
+      MaterialPageRoute(
+        builder: (ctx) => Setup(
+          journal: widget.journal,
+          initial: profile,
+          onSaved: (p) => Navigator.pop(ctx, p),
+        ),
+      ),
+    );
+    if (!mounted || updated == null) return;
+    setState(() => profile = updated);
+    await suggest();
+  }
+
   int tab = 0;
   final search = TextEditingController();
   DateTime? day;
@@ -75,11 +99,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Future<void> refresh() async {
     try {
       final results = await widget.journal.entries();
-      if (mounted)
+      if (mounted) {
         setState(() {
           entries = results;
           failed = false;
         });
+      }
     } catch (_) {
       if (mounted) setState(() => failed = true);
     }
@@ -89,11 +114,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     if (loadingPrompts) return;
     setState(() => loadingPrompts = true);
     try {
-      if (skip != null)
+      if (skip != null) {
         await widget.journal.interact(skip.id, completed: false);
+      }
       final next = await widget.journal.prompts();
-      if (next.length > 1 && next.first.id == (skip ?? prompts.firstOrNull)?.id)
+      if (next.length > 1 && next.first.id == (skip ?? prompts.firstOrNull)?.id) {
         next.add(next.removeAt(0));
+      }
       if (mounted) setState(() => prompts = next);
     } catch (_) {
       if (mounted) setState(() => prompts = []);
@@ -222,6 +249,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               ),
             ),
           ),
+          if (today)
+            IconButton(
+              tooltip: "Profile & goals",
+              onPressed: settings,
+              icon: const Icon(Icons.person_outline),
+            ),
           if (tab == 1)
             IconButton(
               tooltip: 'New entry',
@@ -234,10 +267,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       Text(
         today
             ? (now.hour < 12
-                  ? 'Good morning'
-                  : now.hour < 18
-                  ? 'Good afternoon'
-                  : 'Good evening')
+                      ? 'Good morning'
+                      : now.hour < 18
+                      ? 'Good afternoon'
+                      : 'Good evening') +
+                  (profile.name.isEmpty ? '' : ', ${profile.name}')
             : destinations[tab].$2,
         style: theme.textTheme.headlineLarge?.copyWith(
           letterSpacing: -0.8,

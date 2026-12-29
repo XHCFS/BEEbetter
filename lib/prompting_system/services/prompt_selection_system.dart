@@ -19,6 +19,7 @@ class PromptSelectionSystem {
   /// Higher scores appear earlier more often, but ordering varies.
   Future<List<ScoredPrompt>> rankPromptsForUser({
     required int userId,
+    Iterable<String> goalCategories = const [],
     int? limit,
   }) async {
     try {
@@ -56,7 +57,7 @@ class PromptSelectionSystem {
       final recentMoods = await _getRecentMoods(userId);
       final preferredCategories = _decodeStringList(
         user.preferredCategories ?? '[]',
-      );
+      ).followedBy(goalCategories).toList();
 
       final timeOfDay = _currentTimeOfDay();
 

@@ -1,4 +1,5 @@
-import 'dart:typed_data';
+import 'profile.dart';
+
 
 import 'package:drift/drift.dart';
 
@@ -46,8 +47,9 @@ class Journal {
     ])..where(db.records.userId.equals(user));
     for (final row in await query.get()) {
       final m = row.readTable(db.moods);
-      if (m.mood == null || m.mood! < 0 || m.mood! >= Mood.values.length)
+      if (m.mood == null || m.mood! < 0 || m.mood! >= Mood.values.length) {
         continue;
+      }
       if (m.source == MoodSource.user.index || !moods.containsKey(m.recordId)) {
         moods[m.recordId] = m;
       }
@@ -76,8 +78,13 @@ class Journal {
 
   Future<List<data.Prompt>> prompts() async {
     await AdaptationService(db).runAdaptation(user);
-    final ranked = await PromptSelectionSystem(db)
-        .rankPromptsForUser(userId: user);
+    final profile = await loadProfile();
+    final ranked = await PromptSelectionSystem(db).rankPromptsForUser(
+      userId: user,
+      goalCategories: profile.goals.expand(
+        (goal) => goalCategories[goal] ?? const <String>[],
+      ),
+    );
     return ranked.map((p) => p.prompt).toList();
   }
 
