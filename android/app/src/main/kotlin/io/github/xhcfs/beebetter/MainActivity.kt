@@ -1,4 +1,4 @@
-package com.example.beebetter
+package io.github.xhcfs.beebetter
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
