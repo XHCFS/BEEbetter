@@ -8,6 +8,7 @@ import 'app/ports.dart';
 import 'app/preview.dart';
 import 'app/shell.dart';
 import 'design/tokens.dart';
+import 'design/appearance.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,13 +31,13 @@ void main() {
   );
 }
 
-class BeeBetter extends StatefulWidget {
+class BeeBetter extends ConsumerStatefulWidget {
   const BeeBetter({super.key});
   @override
-  State<BeeBetter> createState() => _BeeBetterState();
+  ConsumerState<BeeBetter> createState() => _BeeBetterState();
 }
 
-class _BeeBetterState extends State<BeeBetter> {
+class _BeeBetterState extends ConsumerState<BeeBetter> {
   late final router = GoRouter(
     routes: [GoRoute(path: '/', builder: (_, _) => const JournalGate())],
   );
@@ -51,6 +52,7 @@ class _BeeBetterState extends State<BeeBetter> {
     routerConfig: router,
     title: 'BEEbetter',
     debugShowCheckedModeBanner: false,
+    themeMode: ref.watch(appearanceProvider),
     theme: BeeTheme.theme(Brightness.light),
     darkTheme: BeeTheme.theme(Brightness.dark),
   );

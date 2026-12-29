@@ -51,6 +51,8 @@ enum Habit {
 }
 
 class JournalSettings {
+  final int reminder;
+  final int? evening;
   final Set<Habit> habits;
   final Set<String> packIds;
   bool enabled(Habit h) =>
@@ -61,11 +63,16 @@ class JournalSettings {
 
   JournalSettings copyWith({
     bool? plain,
+    int? reminder,
+    int? evening,
+    bool clearEvening = false,
     Set<Habit>? habits,
     Set<String>? packIds,
   }) => JournalSettings(
     name,
     plain: plain ?? this.plain,
+    reminder: reminder ?? this.reminder,
+    evening: clearEvening ? null : evening ?? this.evening,
     locked: locked,
     answers: answers,
     habits: habits ?? this.habits,
@@ -75,6 +82,8 @@ class JournalSettings {
   const JournalSettings(
     this.name, {
     this.plain = false,
+    this.reminder = 540,
+    this.evening,
     this.habits = const {
       Habit.daily,
       Habit.journal,
@@ -142,6 +151,7 @@ abstract interface class Journals {
 }
 
 abstract interface class Guide implements PackLibrary {
+  Future<String> sessionNotes(JournalId journal,DateTime since);
   Future<Routine> plan(JournalId journal, Examination answers);
   Future<DailySet> today(JournalId journal);
   Future<DailyPrompt> another(JournalId journal, {required PromptId skipped});

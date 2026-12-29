@@ -194,4 +194,65 @@ void main() {
     expect(find.text('Autumn water'), findsOneWidget);
     await stop(t);
   });
+  testWidgets('Plain mode suspends habits and restores individual choices', (
+    t,
+  ) async {
+    await ports.create(const JournalSettings('Notes'));
+    await start(t);
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'streak');
+    await t.pumpAndSettle();
+    await tap(t, 'Journal streak');
+    await t.enterText(find.byType(TextField), 'plain');
+    await t.pumpAndSettle();
+    await tap(t, 'Plain journal mode');
+    final settings = (await ports.watch().first).single.settings;
+    expect(Habit.values.any(settings.enabled), false);
+    await tap(t, 'Plain journal mode');
+    final after = (await ports.watch().first).single.settings;
+    expect(after.enabled(Habit.prompts), true);
+    expect(after.enabled(Habit.journal), false);
+    await stop(t);
+  });
+  testWidgets('Create, review and activate a pack for only one journal', (
+    t,
+  ) async {
+    final id = await ports.create(const JournalSettings('Notes'));
+    final other = await ports.create(const JournalSettings('Separate'));
+    await start(t);
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+    await tap(t, 'Prompt packs');
+    await tap(t, 'New pack');
+    await t.enterText(find.byType(TextFormField).first, 'Slow down');
+    await t.enterText(find.byType(TextFormField).last, 'What can wait?');
+    await tap(t, 'Review pack');
+    expect((await ports.packs().first).length, Goal.values.length);
+    await tap(t, 'Save pack');
+    await tap(t, 'Slow down');
+    await tap(t, 'Use in this journal');
+    expect((await ports.today(id)).first.content, 'What can wait?');
+    expect((await ports.today(other)).first.content, isNot('What can wait?'));
+    await stop(t);
+  });
+  testWidgets('Complete a short daily set and count both streaks', (t) async {
+    await ports.create(
+      const JournalSettings('Short', answers: Examination(minutes: 1)),
+    );
+    await start(t);
+    await tap(t, 'Reflect');
+    await t.enterText(find.byType(TextField).last, 'A little sun');
+    await tap(t, 'Done');
+    expect(find.text('Today’s set is complete'), findsOneWidget);
+    expect(
+      find.textContaining('Sets · 1 day', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Journal · 1 day', findRichText: true),
+      findsOneWidget,
+    );
+    await stop(t);
+  });
 }

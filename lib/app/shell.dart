@@ -11,6 +11,7 @@ import '../features/capture/writing.dart';
 import '../features/setup/setup.dart';
 import '../features/today/daily_card.dart';
 import '../habit/streaks.dart';
+import '../features/settings/settings.dart';
 import 'ports.dart';
 
 class JournalGate extends ConsumerStatefulWidget {
@@ -332,8 +333,14 @@ class _ShellState extends ConsumerState<JournalShell> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Journal setup',
-            onPressed: widget.configure,
+            tooltip: 'Settings',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    SettingsPage(id: id, configure: () => widget.configure()),
+              ),
+            ),
             icon: const Icon(Icons.tune_rounded),
           ),
         ],

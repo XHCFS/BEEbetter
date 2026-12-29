@@ -68,6 +68,21 @@ class Preview implements AppPorts, Journals, Guide {
   }
 
   @override
+  Future<String> sessionNotes(JournalId journal, DateTime since) async {
+    final entries = await store(journal).watch((text: '')).first;
+    final notes = StringBuffer('Themes I want to discuss\n\n');
+    for (final e in entries.where((e) => !e.createdAt.isBefore(since))) {
+      notes.writeln(e.createdAt.toLocal().toString().split(' ').first);
+      if (e.title.isNotEmpty) notes.writeln(e.title);
+      final moods = {e.chosenMood, e.voiceMood, e.textMood}.whereType<String>();
+      if (moods.isNotEmpty) notes.writeln(moods.join(' · '));
+      notes.writeln(e.body);
+      notes.writeln();
+    }
+    return notes.toString();
+  }
+
+  @override
   Future<Routine> plan(JournalId journal, Examination answers) async {
     _refresh(journal);
     return (minutes: answers.minutes, goals: answers.goals);

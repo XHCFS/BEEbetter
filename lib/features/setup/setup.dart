@@ -75,6 +75,8 @@ class _SetupState extends State<Setup> {
         JournalSettings(
           name.text.trim().isEmpty ? 'My journal' : name.text.trim(),
           answers: exam,
+          reminder: widget.initial.reminder,
+          evening: widget.initial.evening,
           habits: widget.initial.habits,
           packIds: widget.initial.packIds,
           locked: locked,
