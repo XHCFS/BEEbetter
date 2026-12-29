@@ -505,7 +505,7 @@ class _ShellState extends ConsumerState<JournalShell> {
 
 /// Morning from five to noon, afternoon until six, evening the rest.
 String greeting(DateTime now) => now.hour < 5
-    ? 'Good evening'
+    ? 'Hi, night owl'
     : now.hour < 12
         ? 'Good morning'
         : now.hour < 18
