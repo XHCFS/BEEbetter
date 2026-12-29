@@ -218,6 +218,206 @@
    "time": "evening",
    "exercise": "Closing reflection",
    "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "gratitude-022",
+   "text": "What is one thing you are looking forward to today, however small?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-023",
+   "text": "What is something you used today that someone else made possible?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "gratitude-024",
+   "text": "What made you smile today?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Three good things",
+   "source": "Seligman, Steen, Park & Peterson 2005, American Psychologist"
+  },
+  {
+   "id": "gratitude-025",
+   "text": "Write three things that went well today, and for each one, why it went well.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Three good things",
+   "source": "Seligman, Steen, Park & Peterson 2005, American Psychologist"
+  },
+  {
+   "id": "gratitude-026",
+   "text": "Who surprised you with kindness recently? What did it change for you?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-027",
+   "text": "Describe a meal, drink or sound you enjoyed recently, in full detail.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "gratitude-028",
+   "text": "What is something about your body that you are thankful for today?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-029",
+   "text": "Which everyday comfort would you miss most if it disappeared?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-030",
+   "text": "Think of someone who shaped who you are. Write what you would thank them for if you had the chance.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-031",
+   "text": "Recall a happy memory from years ago. Write it out slowly, as if you were back there.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "gratitude-032",
+   "text": "What is something difficult in your life that also brought you something you value?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-033",
+   "text": "What skill or ability do you have that you usually take for granted?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-034",
+   "text": "Write a short letter of thanks to someone you have never properly thanked.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-035",
+   "text": "Which moment from today would you like to live again? What made it good?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "gratitude-036",
+   "text": "Imagine your life without one person who matters to you. What does that show you about what they bring?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-037",
+   "text": "Even on a hard day: what is one thing that was okay, or one person who was kind?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Three good things",
+   "source": "Seligman, Steen, Park & Peterson 2005, American Psychologist"
+  },
+  {
+   "id": "gratitude-038",
+   "text": "What is a simple pleasure you could give yourself tonight?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "gratitude-039",
+   "text": "Which of today's good things would you have missed a year ago?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "gratitude-040",
+   "text": "Who could you tell that you are grateful for them this week?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Gratitude journaling",
+   "source": "Emmons & McCullough 2003, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "gratitude-041",
+   "text": "What good thing from today do you want to remember?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Three good things",
+   "source": "Seligman, Steen, Park & Peterson 2005, American Psychologist"
   }
  ]
 }

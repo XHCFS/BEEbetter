@@ -268,6 +268,216 @@
    "time": "evening",
    "exercise": "Closing reflection",
    "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "feelings-027",
+   "text": "Finish this sentence three times: right now I feel...",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-028",
+   "text": "What did you wake up feeling, before any thoughts about the day arrived?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "feelings-029",
+   "text": "If your mood were a sound, what would it be today?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-030",
+   "text": "Which small moment today carried the most feeling, even if nothing big happened?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-031",
+   "text": "What did you feel when you first checked your phone today? What does that tell you?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-032",
+   "text": "Who did you spend time with today, and how did you feel around each of them?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-033",
+   "text": "Notice your breathing for a minute, then write what feeling sits closest to the surface.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "feelings-034",
+   "text": "Which feelings are easy for you to admit, and which ones feel less allowed? Where did you learn that?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-035",
+   "text": "Write about a conversation from this week that stayed with you. What did you feel during it, and what do you feel about it now?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "feelings-036",
+   "text": "When a strong feeling arrived today, what was the first story your mind told about it? Is there another story that fits the facts too?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "feelings-037",
+   "text": "Which feeling has been visiting you most often this month? What tends to invite it in?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-038",
+   "text": "Write about today in the third person, as if describing a character you care about.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "feelings-039",
+   "text": "Write about a time you felt deeply understood. What made that possible, and how do you feel remembering it?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "feelings-040",
+   "text": "Is there something you wish you could say to someone but haven't? Write it here, without sending it.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "feelings-041",
+   "text": "How do you usually react when you feel this way? Does that reaction help the feeling pass or keep it going?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-042",
+   "text": "Name five things you can see and one feeling you can name. That is enough for today.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "feelings-043",
+   "text": "What is the heaviest part of today, in one sentence? What is one part that was a little lighter?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-044",
+   "text": "Write freely about what hurts right now. Nobody else will read this.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "feelings-045",
+   "text": "In one word, how do you feel now compared with when you started?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "feelings-046",
+   "text": "What would you like to remember about today's feelings when you read this later?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "feelings-047",
+   "text": "What is one gentle thing you can do for yourself in the next hour?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
   }
  ]
 }

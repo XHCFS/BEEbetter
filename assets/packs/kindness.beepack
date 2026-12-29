@@ -198,6 +198,206 @@
    "time": "any",
    "exercise": "Self-compassion writing",
    "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-020",
+   "text": "What is one thing you did well today, even something small?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-021",
+   "text": "What would make today a little gentler for you?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-022",
+   "text": "If your kindest friend sat with you now, what would they say first?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-023",
+   "text": "When did you criticise yourself today? Rewrite that thought the way a kind friend would say it.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-024",
+   "text": "What would change if you treated yourself like someone you love for one day?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-025",
+   "text": "Which of your mistakes do you keep replaying? What would it mean to let it be human?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-026",
+   "text": "What are three qualities you like in yourself? When did each one show up recently?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "kindness-027",
+   "text": "Write a letter to yourself from the point of view of someone who loves you unconditionally.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-028",
+   "text": "What struggle are you facing that many other people face too? How does it feel to know you are not alone in it?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-029",
+   "text": "Describe yourself at your most stressed as if you were a caring observer. What does that person need?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "kindness-030",
+   "text": "Where did your inner critic learn its voice? Is it still helping you?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-031",
+   "text": "When did you last stand up for yourself or set a boundary? How did it feel?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "kindness-032",
+   "text": "Write to your younger self about something they went through. What did they need to hear then?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-033",
+   "text": "What would you do differently this week if you fully accepted yourself as you are now?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-034",
+   "text": "What do you want to be able to say about how you treated yourself this year?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "kindness-035",
+   "text": "You are having a hard time. Write three sentences of comfort, the way you would to a friend.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-036",
+   "text": "What is one expectation you could drop today to make things lighter?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-037",
+   "text": "How does it feel to be on your own side for a few minutes?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "kindness-038",
+   "text": "Write one sentence you would like to remember the next time things get hard.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "kindness-039",
+   "text": "What can you forgive yourself for tonight?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
   }
  ]
 }

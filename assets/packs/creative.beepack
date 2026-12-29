@@ -178,6 +178,206 @@
    "time": "any",
    "exercise": "Closing reflection",
    "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "creative-018",
+   "text": "Write the first sentence that comes to mind and keep going for two minutes.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-019",
+   "text": "Describe your morning in exactly six words.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-020",
+   "text": "Look around and describe one ordinary object as if you had never seen it before.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "creative-021",
+   "text": "Write about today from the point of view of an object you used.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-022",
+   "text": "Start with \"I remember...\" and write ten lines, each beginning the same way.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-023",
+   "text": "Invent a small ritual that would make your week better. Describe it in detail.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-024",
+   "text": "Write down a conversation you overheard or imagined today, just the dialogue.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "creative-025",
+   "text": "Describe today as a weather forecast.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-026",
+   "text": "Write a short scene where your current mood is a character walking into a room.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-027",
+   "text": "What creative project have you been putting off? Describe the first tiny version of it.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Best possible self",
+   "source": "King 2001, Personality and Social Psychology Bulletin"
+  },
+  {
+   "id": "creative-028",
+   "text": "Combine two things that don't belong together and write about what happens.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-029",
+   "text": "Write a letter to a place that matters to you.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-030",
+   "text": "Write about a childhood memory using only the senses: what you saw, heard, smelled, touched and tasted.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-031",
+   "text": "List ten \"what if\" questions about your life, then pick one and explore it.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-032",
+   "text": "Write the opening page of a story about someone like you, ten years from now.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-033",
+   "text": "What would your work look like if you made it purely for joy?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Best possible self",
+   "source": "King 2001, Personality and Social Psychology Bulletin"
+  },
+  {
+   "id": "creative-034",
+   "text": "Doodle with words: write a list of soft, comforting words and see where they lead.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-035",
+   "text": "What surprised you in what you wrote today?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "creative-036",
+   "text": "Give today's writing a title.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-037",
+   "text": "What would you like to make or try tomorrow?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
   }
  ]
 }

@@ -188,6 +188,206 @@
    "time": "any",
    "exercise": "Decision journal",
    "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-019",
+   "text": "What decision is on your mind right now, in one sentence?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-020",
+   "text": "Which choice today would you be glad of tonight?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-021",
+   "text": "What is pulling at your attention most right now?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "clarity-022",
+   "text": "List your options, including the ones that feel unrealistic. Which ones surprised you?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-023",
+   "text": "For each option, what is the best and worst that could realistically happen?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-024",
+   "text": "Which of your values does each option honour, and which does it ignore?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-025",
+   "text": "What information would make this decision easier? How could you get it?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-026",
+   "text": "Imagine it is a year from now and the decision went badly. What most likely went wrong? (A pre-mortem.)",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-027",
+   "text": "What would you advise a friend in exactly your situation?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "clarity-028",
+   "text": "Which option are you leaning toward, and what feeling is behind that lean?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-029",
+   "text": "Are you deciding out of fear or out of hope? How can you tell?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "clarity-030",
+   "text": "Whose opinion are you most worried about, and how much should it count?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-031",
+   "text": "Describe a past decision you are glad you made. What guided you then?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-032",
+   "text": "Write down what you expect to happen after you decide, so you can compare later.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-033",
+   "text": "Which choice would the person you most want to become make?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-034",
+   "text": "Does this need to be decided today? What is the smallest choice you could make instead?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "clarity-035",
+   "text": "There may be no perfect choice. What would make a good-enough choice feel acceptable?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "clarity-036",
+   "text": "What feels clearer than before you started writing?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "clarity-037",
+   "text": "What is your next step, and by when?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-038",
+   "text": "What question is still open for next time?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
   }
  ]
 }
