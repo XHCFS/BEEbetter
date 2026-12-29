@@ -140,6 +140,16 @@ Habit features exist to help people come back, borrowing what works from Duoling
 
 ## Visual language
 
+**Never overwhelming.** The app has many features, and the person should feel few of them at a time:
+- **One main action per screen**, clearly the biggest thing on it. Everything else is secondary or one step away.
+- **The home screen shows at most three things**: usually the day's set, one adaptive card (resume, comeback or reflection), and the way to capture.
+- **Three tabs at most** in the main navigation: Today, Journal (calendar, timeline, honeycomb, search in one place), and Insights. Settings, packs and models live behind the profile.
+- **Progressive disclosure**: features appear as they become useful (see Adaptive everywhere). A new user meets writing, speaking and the daily set, nothing else.
+- **Setup under two minutes**: the examination is short, every step is skippable, and good defaults cover everything skipped.
+- **Quiet by default**: at most one notification a day, no badges, no red dots, no counters that demand attention.
+- **Fewer choices**: sensible defaults over options. A setting exists only when people genuinely differ on it.
+- **Every screen is checked** by asking what can be removed before asking what can be added.
+
 **Playful, but modern and professionally designed.** The rule that keeps both: play lives in a few chosen places, and everything else is restrained.
 - **Play lives in**: the hand-drawn illustrations and the bee, motion (springs, the filing moment, celebrations), micro-copy, empty states, milestones, and the offset-fill mood chips.
 - **Restraint everywhere else**: the chrome (bars, lists, settings, forms, the editor) is quiet, precise and consistent. One type scale, one 4-point spacing grid, aligned edges, generous whitespace, no ornament on screens where people write or read.
