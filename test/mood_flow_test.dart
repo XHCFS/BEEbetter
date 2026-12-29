@@ -54,7 +54,11 @@ void main() {
     expect(byBody['Heart racing about money.']!.textMood, 'anxious');
     expect(byBody['Laughed with my sister.']!.chosenMood, 'calm');
     expect(byBody['Laughed with my sister.']!.textMood, isNull);
-    expect(read, ['\nHeart racing about money.']);
+    expect(read, ['Heart racing about money.']);
+    await write('Long call with mum :sad 8: then :relieved 3:');
+    final tagged = (await store.watch((text: '')).first).firstWhere((e) => e.body.startsWith('Long call'));
+    expect(tagged.textMood, 'sad');
+    expect(read, hasLength(1));
   });
 
   testWidgets('a transcript lands in the entry, even after Done', (t) async {

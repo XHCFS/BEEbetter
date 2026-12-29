@@ -187,6 +187,9 @@ void main() {
     await tap(t, 'Calendar');
     await tap(t, 'Timeline');
     await tap(t, 'At the lake');
+    // a written entry opens for reading
+    await t.tap(find.byTooltip('Edit'));
+    await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).last, 'Autumn water');
     await tap(t, 'Done');
     await t.tap(find.byTooltip('Search journal'));

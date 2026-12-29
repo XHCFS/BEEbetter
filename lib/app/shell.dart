@@ -319,6 +319,16 @@ class _ShellState extends ConsumerState<JournalShell> {
         readVoiceMood: ports.readVoiceMood,
         transcribe: ports.speech?.transcribe,
         concern: () => showSupport(source, afterEntry: true),
+        openLinked: (title) async {
+          final all = await store.watch((text: '')).first;
+          final hit = all.where((e) => e.title.trim().toLowerCase() == title.toLowerCase()).firstOrNull;
+          if (!source.mounted) return;
+          if (hit == null) {
+            ScaffoldMessenger.of(source).showSnackBar(SnackBar(content: Text('No entry called “$title” yet.')));
+          } else {
+            await write(source, entry: hit);
+          }
+        },
       ),
     );
     final changed = await Navigator.push(source, route);

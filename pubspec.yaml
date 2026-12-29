@@ -28,6 +28,8 @@ dependencies:
   timezone: ^0.10.1
   archive: ^4.8.3
   url_launcher: ^6.3.3
+  flutter_markdown_plus: ^2.0.2
+  markdown: ^7.4.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

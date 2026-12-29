@@ -273,6 +273,10 @@ class PreviewStore implements JournalStore {
 
   @override
   Future<File?> voiceOf(EntryId id) async => _voices[id];
+  @override
+  Future<String> attachImage(EntryId id, File picture) async => throw UnsupportedError('Preview entries are not saved');
+  @override
+  Future<Directory?> folderOf(EntryId id) async => null;
 
   @override
   Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice}) async {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/ports.dart';
+import '../../core/markdown.dart';
 import '../../design/entry_route.dart';
 import '../../design/press.dart';
 import '../../design/tokens.dart';
@@ -77,9 +78,11 @@ class _BrowserState extends State<Browser> {
   late List<EntrySummary> sorted;
   late List<CombEntry> cells;
   late CombIndex index;
+  late Map<EntryId, String> previews;
   void populate() {
     sorted = [...widget.entries]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    previews = {for (final e in sorted) e.id: plainText(e.body).split('\n').first};
     cells = sorted.map((e) => e.cell).toList();
     index = CombIndex(cells);
   }
@@ -138,8 +141,7 @@ class _BrowserState extends State<Browser> {
                   if (item.type == 'Voice') 'Voice note',
                   ?item.cell.label,
                 ].join(' · '),
-                if (item.body.trim().isNotEmpty)
-                  item.body.trim().split('\n').first,
+                if (previews[item.id]!.isNotEmpty) previews[item.id]!,
               ].join('\n'),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,

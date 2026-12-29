@@ -189,6 +189,12 @@ abstract interface class JournalStore {
 
   /// The entry's voice note, or null when it has none.
   Future<File?> voiceOf(EntryId id);
+
+  /// Copies a picture into the entry and returns the path to write in its Markdown, like `images/1735600000.jpg`.
+  Future<String> attachImage(EntryId id, File picture);
+
+  /// The entry's folder, where its pictures live, or null where entries are not files.
+  Future<Directory?> folderOf(EntryId id);
 }
 
 abstract interface class AppPorts {

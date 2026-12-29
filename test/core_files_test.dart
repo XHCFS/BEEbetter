@@ -77,6 +77,20 @@ void main() {
     expect(String.fromCharCodes(md.content), contains('Still water'));
   });
 
+  test('pictures are copied into the entry folder', () async {
+    final journals = FileJournals(root);
+    final store = journals.store(await journals.create(const JournalSettings('Me')));
+    final e = await store.save((id: null, title: 'Lake', body: '', prompt: null, step: null));
+    final photo = File('${root.path}/IMG_1.JPG')..writeAsBytesSync([1, 2]);
+    final name = await store.attachImage(e, photo);
+    final folder = (await store.folderOf(e))!;
+    expect(name, startsWith('images/'));
+    expect(name, endsWith('.jpg'));
+    expect(File('${folder.path}/$name').readAsBytesSync(), [1, 2]);
+    expect(photo.existsSync(), isTrue);
+    expect(() => store.attachImage(e, File('${root.path}/notes.txt')..writeAsStringSync('x')), throwsArgumentError);
+  });
+
   test('a damaged entry is skipped and left untouched', () async {
     final journals = FileJournals(root);
     final id = await journals.create(const JournalSettings('Me'));

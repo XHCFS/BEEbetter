@@ -17,6 +17,9 @@ Future<void> writeAtomic(File file, String content) async {
   await tmp.rename(file.path);
 }
 
+/// Picture types an entry can hold.
+const imageTypes = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic'};
+
 /// Sortable ids: the creation time in base 36 plus a random tail, like `mj8z3k6q-4f2a`.
 String newId([DateTime? at]) =>
     '${(at ?? DateTime.now()).microsecondsSinceEpoch.toRadixString(36)}-'
@@ -231,6 +234,21 @@ class FileJournalStore implements JournalStore {
     entries[id] = (file, e);
     _changes.add(null);
   }
+
+  @override
+  Future<String> attachImage(EntryId id, File picture) async {
+    final hit = (await _entries())[id] ?? (throw StateError('No entry $id'));
+    final ext = p.extension(picture.path).toLowerCase();
+    if (!imageTypes.contains(ext)) throw ArgumentError('Not a picture: $ext');
+    final name = 'images/${DateTime.now().microsecondsSinceEpoch}$ext';
+    final target = File(p.join(hit.$1.parent.path, name));
+    await target.parent.create(recursive: true);
+    await picture.copy(target.path);
+    return name;
+  }
+
+  @override
+  Future<Directory?> folderOf(EntryId id) async => (await _entries())[id]?.$1.parent;
 
   @override
   Future<File?> voiceOf(EntryId id) async {

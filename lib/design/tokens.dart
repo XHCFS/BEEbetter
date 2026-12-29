@@ -163,6 +163,14 @@ abstract final class BeeTheme {
           visualDensity: VisualDensity.compact,
         ),
       ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: honey,
+        inactiveTrackColor: fill,
+        thumbColor: Colors.white,
+        overlayColor: honey.withValues(alpha: .12),
+        activeTickMarkColor: Colors.transparent,
+        inactiveTickMarkColor: Colors.transparent,
+      ),
       switchTheme: SwitchThemeData(
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
         thumbColor: const WidgetStatePropertyAll(Colors.white),
