@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'packs.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -135,7 +137,7 @@ class EntrySummary {
   final String? prompt, chosenMood, voiceMood, textMood;
 
   /// A copy with the given moods replaced; a mood left out keeps its value.
-  EntrySummary withMood({String? chosen, String? text, String? voice}) => EntrySummary(
+  EntrySummary withMood({String? chosen, String? text, String? voice, String? type}) => EntrySummary(
     id: id,
     createdAt: createdAt,
     title: title,
@@ -145,7 +147,7 @@ class EntrySummary {
     chosenMood: chosen ?? chosenMood,
     textMood: text ?? textMood,
     voiceMood: voice ?? voiceMood,
-    type: type,
+    type: type ?? this.type,
   );
 }
 
@@ -176,6 +178,12 @@ abstract interface class JournalStore {
   Future<EntrySummary> load(EntryId id);
   Future<EntryId> save(EntryDraft draft);
   Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice});
+
+  /// Moves a finished recording into the entry and marks the entry as a voice note.
+  Future<void> attachVoice(EntryId id, File recording);
+
+  /// The entry's voice note, or null when it has none.
+  Future<File?> voiceOf(EntryId id);
 }
 
 abstract interface class AppPorts {
@@ -187,6 +195,9 @@ abstract interface class AppPorts {
 
   /// The mood the written words suggest, read on the device; null when it can't tell.
   Future<String?> readMood(String text);
+
+  /// How a 16 kHz mono WAV recording sounds, read on the device; null when unsure.
+  Future<String?> readVoiceMood(File wav);
 }
 
 final portsProvider = Provider<AppPorts>(

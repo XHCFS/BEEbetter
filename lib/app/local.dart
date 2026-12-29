@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../ai/text_mood.dart';
+import '../ai/voice_mood.dart';
 import '../core/files.dart';
 import 'ports.dart';
 import '../guide/guide.dart';
@@ -13,6 +14,7 @@ class LocalPorts implements AppPorts {
   LocalPorts._(this.journals, this.guide);
 
   TextMood? _mood;
+  VoiceMood? _voice;
 
   static Future<LocalPorts> open(Directory root) async {
     final journals = FileJournals(root);
@@ -39,6 +41,12 @@ class LocalPorts implements AppPorts {
       await rootBundle.loadString('assets/models/text/vocab.txt'),
     );
     return _mood!.read(text);
+  }
+
+  @override
+  Future<String?> readVoiceMood(File wav) async {
+    _voice ??= VoiceMood((await rootBundle.load('assets/models/voice/emotion.onnx')).buffer.asUint8List());
+    return _voice!.read(await wav.readAsBytes());
   }
 
   @override

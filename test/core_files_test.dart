@@ -46,6 +46,19 @@ void main() {
     expect((await reopened.watch((text: 'weighed')).first).single.prompt, 'What weighed on you?');
   });
 
+  test('a voice note moves into its entry and survives a restart with its moods', () async {
+    final store = FileJournalStore(Directory('${root.path}/j'));
+    final id = await store.save((id: null, title: '', body: '', prompt: null, step: null));
+    final rec = File('${root.path}/rec.wav')..writeAsBytesSync([1, 2, 3]);
+    await store.attachVoice(id, rec);
+    await store.setMood(id, voice: 'sad');
+    expect(rec.existsSync(), isFalse);
+    final again = FileJournalStore(Directory('${root.path}/j'));
+    final e = await again.load(id);
+    expect([e.type, e.voiceMood], ['Voice', 'sad']);
+    expect((await again.voiceOf(id))!.readAsBytesSync(), [1, 2, 3]);
+  });
+
   test('a damaged entry is skipped and left untouched', () async {
     final journals = FileJournals(root);
     final id = await journals.create(const JournalSettings('Me'));

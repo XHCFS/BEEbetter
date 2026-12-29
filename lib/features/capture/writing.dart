@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
 import '../../design/entry_route.dart';
 import '../honeycomb/comb_index.dart';
+import 'voice.dart';
 
 const feelings = ['happy', 'calm', 'neutral', 'sad', 'anxious', 'angry'];
 
@@ -16,9 +18,11 @@ class Writing extends StatefulWidget {
     this.prompt,
     this.step,
     this.readMood,
+    this.readVoiceMood,
   });
   final JournalStore store;
   final Future<String?> Function(String text)? readMood;
+  final Future<String?> Function(File wav)? readVoiceMood;
   final EntrySummary? entry;
   final String? prompt;
   final SetStep? step;
@@ -31,6 +35,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   late final body = TextEditingController(text: widget.entry?.body);
   late String? id = widget.entry?.id;
   late String? mood = widget.entry?.chosenMood;
+  File? voice;
   Timer? timer;
   int revision = 0, stored = 0;
   bool failed = false, closing = false;
@@ -40,6 +45,37 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (id case final id?) {
+      widget.store.voiceOf(id).then((f) {
+        if (mounted) setState(() => voice = f);
+      }, onError: (_) {});
+    }
+  }
+
+  // a recording needs an entry folder, so an untouched new entry is saved first
+  Future<void> attach(File recording) async {
+    await flush();
+    final id = this.id ??= await widget.store.save((
+      id: null,
+      title: title.text,
+      body: body.text,
+      prompt: widget.prompt,
+      step: widget.step,
+    ));
+    stored = revision;
+    await widget.store.attachVoice(id, recording);
+    final file = await widget.store.voiceOf(id);
+    if (mounted) setState(() => voice = file);
+    if (file != null) {
+      unawaited(
+        widget.readVoiceMood
+            ?.call(file)
+            .then((m) {
+              if (m != null) return widget.store.setMood(id, voice: m);
+            })
+            .catchError((_) {}),
+      );
+    }
   }
 
   void changed(String _) {
@@ -97,7 +133,9 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   // the picked mood is saved as is; the words are read for a mood only when the writer picked none
   Future<void> moods(EntryId id) async {
     try {
-      if (mood != widget.entry?.chosenMood) await widget.store.setMood(id, chosen: mood);
+      if (mood != widget.entry?.chosenMood) {
+        await widget.store.setMood(id, chosen: mood);
+      }
       if (mood == null && stored > 0) {
         final read = await widget.readMood?.call('${title.text}\n${body.text}');
         if (read != null) await widget.store.setMood(id, text: read);
@@ -131,27 +169,32 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
           actions: [TextButton(onPressed: close, child: const Text('Done'))],
         ),
         bottomNavigationBar: SafeArea(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Row(
-              children: [
-                Text('Feeling', style: text.labelLarge),
-                for (final m in feelings)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: ChoiceChip(
-                      label: Text(m[0].toUpperCase() + m.substring(1)),
-                      selected: mood == m,
-                      selectedColor: moodTint(m),
-                      showCheckmark: false,
-                      onSelected: (_) {
-                        if (id == null) changed('');
-                        setState(() => mood = m);
-                      },
-                    ),
-                  ),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: RecordBar(
+              done: attach,
+              idle: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Text('Feeling', style: text.labelLarge),
+                    for (final m in feelings)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: ChoiceChip(
+                          label: Text(m[0].toUpperCase() + m.substring(1)),
+                          selected: mood == m,
+                          selectedColor: moodTint(m),
+                          showCheckmark: false,
+                          onSelected: (_) {
+                            if (id == null) changed('');
+                            setState(() => mood = m);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -171,6 +214,14 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 24),
                       child: Text(widget.prompt!, style: text.titleLarge),
+                    ),
+                  if (voice case final voice?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 20),
+                      child: VoicePlayer(
+                        key: ValueKey(voice.path),
+                        file: voice,
+                      ),
                     ),
                   TextField(
                     controller: title,

@@ -200,6 +200,31 @@ class FileJournalStore implements JournalStore {
     _changes.add(null);
   }
 
+  @override
+  Future<void> attachVoice(EntryId id, File recording) async {
+    final entries = await _entries();
+    final (file, old) = entries[id] ?? (throw StateError('No entry $id'));
+    final target = File(p.join(file.parent.path, 'voice.wav'));
+    try {
+      await recording.rename(target.path);
+    } on FileSystemException {
+      // a recording in another file system can't be renamed into place
+      await recording.copy(target.path);
+      await recording.delete();
+    }
+    final e = old.withMood(type: 'Voice');
+    await writeAtomic(file, formatEntry(e, edited: DateTime.now()));
+    entries[id] = (file, e);
+    _changes.add(null);
+  }
+
+  @override
+  Future<File?> voiceOf(EntryId id) async {
+    final hit = (await _entries())[id];
+    final f = hit == null ? null : File(p.join(hit.$1.parent.path, 'voice.wav'));
+    return f != null && await f.exists() ? f : null;
+  }
+
   static String _folder(DateTime t, String title) {
     String two(int n) => n.toString().padLeft(2, '0');
     final stamp = '${t.year}-${two(t.month)}-${two(t.day)}T${two(t.hour)}-${two(t.minute)}-${two(t.second)}';

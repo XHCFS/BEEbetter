@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 
 import 'package:local_auth/local_auth.dart';
@@ -20,6 +21,8 @@ class Preview implements AppPorts, Journals, Guide {
   bool get temporary => true;
   @override
   Future<String?> readMood(String text) async => null;
+  @override
+  Future<String?> readVoiceMood(File wav) async => null;
   @override
   Journals get journals => this;
   @override
@@ -252,6 +255,17 @@ class PreviewStore implements JournalStore {
     _updates.add(null);
     return id;
   }
+
+  final _voices = <EntryId, File>{};
+  @override
+  Future<void> attachVoice(EntryId id, File recording) async {
+    _voices[id] = recording;
+    _entries[id] = _entries[id]!.withMood(type: 'Voice');
+    _updates.add(null);
+  }
+
+  @override
+  Future<File?> voiceOf(EntryId id) async => _voices[id];
 
   @override
   Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice}) async {
