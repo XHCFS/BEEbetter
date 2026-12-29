@@ -6,6 +6,7 @@ import '../../app/ports.dart';
 import '../../design/appearance.dart';
 import '../packs/browser.dart';
 import 'session_notes.dart';
+import 'speech.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key, required this.id, required this.configure});
@@ -163,11 +164,14 @@ class _SettingsState extends ConsumerState<SettingsPage> {
         );
       }
     }
-    add(
-      'Voice and models',
-      'Transcription models',
-      'Downloads fetch model files only. No journal data is sent. Downloads are unavailable in this preview.',
-    );
+    if (ref.read(portsProvider).speech case final speech?) {
+      add(
+        'Voice',
+        'Transcription',
+        'Turn voice notes into text on this device.',
+        open: () => show(SpeechPage(speech: speech)),
+      );
+    }
     add(
       'Privacy',
       'Device unlock',

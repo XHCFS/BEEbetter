@@ -304,6 +304,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         step: prompt?.step ?? entry?.step,
         readMood: ports.readMood,
         readVoiceMood: ports.readVoiceMood,
+        transcribe: ports.speech?.transcribe,
       ),
     );
     final changed = await Navigator.push(source, route);

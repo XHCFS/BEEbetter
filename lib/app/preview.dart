@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:local_auth/local_auth.dart';
 
+import '../ai/speech.dart';
 import 'ports.dart';
 import 'packs.dart';
 
@@ -23,6 +24,8 @@ class Preview implements AppPorts, Journals, Guide {
   Future<String?> readMood(String text) async => null;
   @override
   Future<String?> readVoiceMood(File wav) async => null;
+  @override
+  Speech? get speech => null;
   @override
   Journals get journals => this;
   @override

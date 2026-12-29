@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:beebetter/app/preview.dart';
+import 'package:beebetter/features/capture/voice.dart';
 import 'package:beebetter/features/capture/writing.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,5 +49,57 @@ void main() {
     expect(byBody['Laughed with my sister.']!.chosenMood, 'calm');
     expect(byBody['Laughed with my sister.']!.textMood, isNull);
     expect(read, ['\nHeart racing about money.']);
+  });
+
+  testWidgets('a transcript lands in the entry, even after Done', (t) async {
+    final store = PreviewStore();
+    final words = <Completer<String?>>[];
+    await t.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () => Navigator.push(c, MaterialPageRoute<bool>(
+            builder: (_) => Writing(
+              store: store,
+              readMood: (_) async => 'calm',
+              transcribe: (_) => (words..add(Completer())).last.future,
+            ),
+          )),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    Future<void> frames() async {
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> record() async {
+      await t.tap(find.text('open'));
+      await frames();
+      await t.runAsync(() => t.widget<RecordBar>(find.byType(RecordBar)).done(File('${Directory.systemTemp.path}/bee-rec.wav')..writeAsBytesSync(List.filled(32044, 0))));
+      await frames();
+    }
+
+    await record();
+    await t.runAsync(() async => words.last.complete('Walked by the river'));
+    await frames();
+    expect(find.text('Walked by the river'), findsOneWidget);
+    await t.tap(find.text('Done'));
+    await frames();
+
+    await record();
+    await t.tap(find.text('Done'));
+    await frames();
+    await t.runAsync(() async {
+      words.last.complete('Thinking about tomorrow');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+    await frames();
+    final bodies = {for (final e in await store.watch((text: '')).first) e.body: e};
+    expect(bodies.keys, containsAll(['Walked by the river', 'Thinking about tomorrow']));
+    expect(bodies['Walked by the river']!.textMood, 'calm');
+    expect(bodies['Thinking about tomorrow']!.textMood, 'calm');
+    expect(bodies['Thinking about tomorrow']!.type, 'Voice');
   });
 }

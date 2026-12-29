@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../ai/speech.dart';
 import '../ai/text_mood.dart';
 import '../ai/voice_mood.dart';
 import '../core/files.dart';
@@ -11,7 +12,7 @@ import '../guide/guide.dart';
 
 /// The real app: journals and entries on disk under [root].
 class LocalPorts implements AppPorts {
-  LocalPorts._(this.journals, this.guide);
+  LocalPorts._(this.journals, this.guide, this.speech);
 
   TextMood? _mood;
   VoiceMood? _voice;
@@ -22,13 +23,15 @@ class LocalPorts implements AppPorts {
     final builtIn = [
       for (final n in names) Pack.decode(await rootBundle.loadString('assets/packs/$n.beepack'), builtIn: true),
     ];
-    return LocalPorts._(journals, LocalGuide(root, journals, builtIn));
+    return LocalPorts._(journals, LocalGuide(root, journals, builtIn), Speech(root));
   }
 
   @override
   final FileJournals journals;
   @override
   final LocalGuide guide;
+  @override
+  final Speech speech;
   final _stores = <JournalId, FileJournalStore>{};
   @override
   bool get temporary => false;

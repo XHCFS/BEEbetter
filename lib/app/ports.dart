@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../ai/speech.dart';
+
 import 'packs.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -198,6 +200,9 @@ abstract interface class AppPorts {
 
   /// How a 16 kHz mono WAV recording sounds, read on the device; null when unsure.
   Future<String?> readVoiceMood(File wav);
+
+  /// On-device transcription, or null where it isn't offered.
+  Speech? get speech;
 }
 
 final portsProvider = Provider<AppPorts>(

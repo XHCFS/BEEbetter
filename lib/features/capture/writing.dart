@@ -19,10 +19,12 @@ class Writing extends StatefulWidget {
     this.step,
     this.readMood,
     this.readVoiceMood,
+    this.transcribe,
   });
   final JournalStore store;
   final Future<String?> Function(String text)? readMood;
   final Future<String?> Function(File wav)? readVoiceMood;
+  final Future<String?> Function(File wav)? transcribe;
   final EntrySummary? entry;
   final String? prompt;
   final SetStep? step;
@@ -36,6 +38,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   late String? id = widget.entry?.id;
   late String? mood = widget.entry?.chosenMood;
   File? voice;
+  bool transcribing = false, untranscribed = false;
   Timer? timer;
   int revision = 0, stored = 0;
   bool failed = false, closing = false;
@@ -66,6 +69,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     await widget.store.attachVoice(id, recording);
     final file = await widget.store.voiceOf(id);
     if (mounted) setState(() => voice = file);
+    if (file != null && widget.transcribe != null) unawaited(words(id, file));
     if (file != null) {
       unawaited(
         widget.readVoiceMood
@@ -128,6 +132,35 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
       Navigator.pop(context, stored > 0 || mood != widget.entry?.chosenMood);
     }
     closing = false;
+  }
+
+  // the transcript joins whatever was already typed and is saved like typing
+  // when the editor was closed meanwhile, the words go straight into the saved entry
+  Future<void> words(EntryId id, File file) async {
+    setState(() => transcribing = true);
+    String? text;
+    try {
+      text = await widget.transcribe!(file);
+      if (!mounted && text != null) {
+        final e = await widget.store.load(id);
+        final joined = e.body.trim().isEmpty ? text : '${e.body.trimRight()}\n\n$text';
+        await widget.store.save((id: id, title: e.title, body: joined, prompt: e.prompt, step: e.step));
+        if (e.chosenMood == null) {
+          final read = await widget.readMood?.call('${e.title}\n$joined');
+          if (read != null) await widget.store.setMood(id, text: read);
+        }
+      }
+    } catch (_) {
+      text = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      transcribing = false;
+      untranscribed = text == null;
+    });
+    if (text == null) return;
+    body.text = body.text.trim().isEmpty ? text : '${body.text.trimRight()}\n\n$text';
+    changed(body.text);
   }
 
   // the picked mood is saved as is; the words are read for a mood only when the writer picked none
@@ -221,6 +254,19 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                       child: VoicePlayer(
                         key: ValueKey(voice.path),
                         file: voice,
+                      ),
+                    ),
+                  if (transcribing)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text('Turning your voice into text on this device…', style: text.bodySmall),
+                    )
+                  else if (untranscribed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Text(
+                        'No words found. To get text from voice notes, download a model in Settings, Transcription.',
+                        style: text.bodySmall,
                       ),
                     ),
                   TextField(
