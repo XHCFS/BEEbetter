@@ -355,6 +355,7 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
                     ),
                   TextField(
                     controller: title,
+                    onChanged: (_) => setState(() => dirty = true),
                     enabled: !busy,
                     style: type.titleLarge,
                     decoration: const InputDecoration(
@@ -366,7 +367,7 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
                     MarkdownBody(
                       data: body.text,
                       selectable: true,
-                      imageBuilder: (uri, title, alt) => Text(alt ?? 'Image'),
+                      sizedImageBuilder: (config) => Text(config.alt ?? 'Image'),
                     )
                   else
                     TextField(
