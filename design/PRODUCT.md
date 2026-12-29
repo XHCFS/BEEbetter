@@ -6,6 +6,39 @@ A private journal that listens. You write or speak, and it understands how you f
 
 How it should feel: calm, warm and tactile, like a paper notebook that is quietly clever. Opening it should take less than a second, and recording a thought should take one tap.
 
+## Adaptive everywhere
+
+Every part of the app adapts to the person. One local component, the **context**, is computed on the phone and read by every feature.
+
+**Signals in the context** (per journal):
+- mood: today's, the last 7 and 30 days, its trend, and how often voice and words disagree
+- habit: current streaks, days journaled in total, days since the last entry, time since setup, completed and skipped sets
+- rhythm: the times of day and days of week the person usually writes, typical entry length, voice or text preference
+- goals and routine progress: which exercises are done, due or paused
+- engagement: prompts taken, skipped or asked to replace; features used or never touched
+
+**What adapts**, at minimum:
+
+| Part | How it adapts |
+|---|---|
+| daily set | size, difficulty and exercises follow mood, time available and routine progress. Low mood trend: lighter, gentler, self-compassion first. Stable good stretch: deeper work. |
+| home screen | what comes first: the set, a resume of an unfinished entry, a comeback card after a gap, the weekly reflection on Sunday |
+| reminders | timed to when the person actually writes, fewer after repeated dismissals, paused automatically after a week of silence, then one kind check-in |
+| streak rules | freezes are offered more readily during low-mood stretches. A long gap brings a fresh start, not a reset count in red. |
+| copy and tone | warmer and shorter on hard days, more playful on good ones |
+| insights | appear only when there is enough data to say something true, and surface what changed rather than everything |
+| capture | opens straight into voice or text, whichever the person uses more at that time of day |
+| colours | the honeycomb and accents shift gently with the journal's recent mood, never so much that text loses contrast |
+| onboarding depth | new users see fewer features at first. Packs, filters and advanced settings appear as days journaled grow, and can be opened early from settings. |
+| the bee (later) | her expression and lines follow mood and streak |
+
+**Rules for adapting**:
+- Every adaptation the person can notice says why in one line ("lighter today, since the last few days were heavy").
+- The person can always override it, and the override is remembered.
+- Adaptation never uses guilt, fear of loss or dark patterns, and never hides the plain journal.
+- All of it runs on the phone, and plain journal mode turns off every habit-related adaptation.
+- The rules are simple, written down and tested, not an opaque model, so they can be checked against the research they cite.
+
 ## Journals
 
 The app holds several journals, like user accounts on a computer. Each journal is a separate world:
@@ -125,7 +158,7 @@ lib/
   app/          routing, theme, app lock
   design/       tokens.dart, motion.dart, shared widgets
   core/         journals, entry model, journal store (files), index (SQLite), export
-  guide/        onboarding examination, routines, prompt packs (built-in and .beepack), daily set choice, session notes, safety
+  guide/        context (the adaptive signals), onboarding examination, routines, prompt packs (built-in and .beepack), daily set choice, session notes, safety
   ai/           transcriber (whisper.cpp), mood (voice + text + fusion), embeddings, model manager
   habit/        streaks, freezes, milestones, reminders
   features/     capture, entry, honeycomb, search, insights, setup, settings
@@ -174,6 +207,10 @@ abstract interface class Journals {
   Future<JournalId> create(JournalSettings settings);
   Future<void> update(JournalId id, JournalSettings settings);
   Future<void> delete(JournalId id);
+}
+
+abstract interface class Context {
+  Stream<JournalContext> watch(JournalId journal);   // the adaptive signals, read by every feature
 }
 
 abstract interface class Guide {
