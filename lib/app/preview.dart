@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:local_auth/local_auth.dart';
 
 import 'ports.dart';
+import 'packs.dart';
 
 /// Session-only implementation for exercising the screens before integration.
 /// The prompt examples are fixtures. Production selection belongs to Guide.
@@ -53,6 +54,7 @@ class Preview implements AppPorts, Journals, Guide {
 
   @override
   Future<void> update(JournalId id, JournalSettings settings) async {
+    if (_journals[id]?.packIds != settings.packIds) _refresh(id);
     _journals[id] = settings;
     _updates.add(null);
   }
@@ -67,7 +69,7 @@ class Preview implements AppPorts, Journals, Guide {
 
   @override
   Future<Routine> plan(JournalId journal, Examination answers) async {
-    _choices.remove(journal);
+    _refresh(journal);
     return (minutes: answers.minutes, goals: answers.goals);
   }
 
@@ -79,8 +81,51 @@ class Preview implements AppPorts, Journals, Guide {
     'What are you ready to leave here on the page?',
     'Which detail would you like to revisit?',
   ];
+  final _packs = <String, PromptPack>{
+    for (final g in Goal.values)
+      g.name: PromptPack(
+        id: g.name,
+        name: g.label,
+        author: 'BEEbetter',
+        description: 'Sample pack for the design preview.',
+        prompts: [examples[g.index % examples.length]],
+        builtIn: true,
+      ),
+  };
+  @override
+  PackFiles? get files => null;
+  @override
+  Stream<List<PromptPack>> packs() async* {
+    yield _packs.values.toList();
+    yield* _updates.stream.map((_) => _packs.values.toList());
+  }
+
+  @override
+  Future<void> savePack(PromptPack pack) async {
+    if (_packs[pack.id]?.builtIn == true) throw StateError('Read only');
+    _packs[pack.id] = pack;
+    for (final j in _journals.keys.where(
+      (id) => _journals[id]!.packIds.contains(pack.id),
+    )) {
+      _refresh(j);
+    }
+    _updates.add(null);
+  }
+
+  final _pool = <JournalId, List<({String text, String source})>>{};
+  void _refresh(String id) {
+    // Keep a started set stable until tomorrow.
+    if (_stores[id]?._entries.values.any(
+          (e) => e.step != null && e.step!.setId == _setIds[id],
+        ) !=
+        true) {
+      _choices.remove(id);
+    }
+  }
+
   DailyPrompt _prompt(JournalId id, int offset) {
-    final i = offset % examples.length;
+    final item = _pool[id]![offset];
+    final i = offset;
     final picks = _choices[id]!;
     final minutes = _journals[id]!.answers.minutes;
     return (
@@ -90,10 +135,10 @@ class Preview implements AppPorts, Journals, Guide {
         slot: picks.indexOf(offset),
         total: picks.length,
       ),
-      content: examples[i],
+      content: item.text,
       reason: 'Fits your $minutes-minute routine.',
       exercise: 'Free writing',
-      source: 'Preview prompt',
+      source: item.source,
     );
   }
 
@@ -108,6 +153,18 @@ class Preview implements AppPorts, Journals, Guide {
       _days[journal] = day;
     }
     if (!_choices.containsKey(journal)) {
+      final active = [
+        for (final id in settings.packIds)
+          if (_packs.containsKey(id)) _packs[id]!,
+      ].where((p) => p.weekdays.isEmpty || p.weekdays.contains(now.weekday));
+      _pool[journal] = [
+        for (var i = 0; i < 5; i++)
+          for (final p in active)
+            if (i < p.prompts.length) (text: p.prompts[i], source: p.name),
+        for (final text in examples)
+          if (!active.any((p) => p.prompts.contains(text)))
+            (text: text, source: 'Preview prompt'),
+      ];
       _setIds[journal] = '${day.toIso8601String()}-${++_revision}';
     }
     final count = switch (settings.answers.minutes) {
@@ -132,7 +189,7 @@ class Preview implements AppPorts, Journals, Guide {
     final position = picks.indexWhere((n) => _prompt(journal, n).id == skipped);
     if (position < 0) throw StateError('Unknown preview prompt');
     final replacement = List.generate(
-      examples.length,
+      _pool[journal]!.length,
       (i) => i,
     ).firstWhere((i) => !picks.contains(i));
     picks[position] = replacement;

@@ -1,3 +1,5 @@
+import 'packs.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Temporary presentation contracts. Replace these via adapters when the
@@ -139,7 +141,7 @@ abstract interface class Journals {
   Future<void> delete(JournalId id);
 }
 
-abstract interface class Guide {
+abstract interface class Guide implements PackLibrary {
   Future<Routine> plan(JournalId journal, Examination answers);
   Future<DailySet> today(JournalId journal);
   Future<DailyPrompt> another(JournalId journal, {required PromptId skipped});
