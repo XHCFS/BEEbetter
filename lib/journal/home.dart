@@ -1,3 +1,5 @@
+import '../features/honeycomb/comb_index.dart';
+import '../features/honeycomb/honeycomb.dart';
 import '../design/press.dart';
 import '../design/entry_route.dart';
 import 'package:flutter/services.dart';
@@ -52,6 +54,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 
   int tab = 0;
+  bool timeline = false;
+  final filingTarget = GlobalKey();
+  List<CombEntry> snapshot = const [];
   final search = TextEditingController();
   DateTime? day;
   int period = 7;
@@ -105,6 +110,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           entries = results;
+          snapshot = [
+            for (final entry in results)
+              CombEntry(
+                id: entry.record.id.toString(),
+                title: entry.heading,
+                createdAt: entry.record.createdAt,
+                chosenMood: entry.mood?.name,
+              ),
+          ];
           failed = false;
         });
       }
@@ -133,9 +147,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> edit(BuildContext source, {Entry? entry, Prompt? prompt}) async {
+  Future<bool> edit(BuildContext source, {Entry? entry, Prompt? prompt}) async {
     final route = EntryRoute<String>(
       source: source,
+      fileTo: (result) => result == 'Entry saved' && entry == null
+          ? filingTarget.currentContext
+          : null,
       builder: (_) => Editor(
         journal: widget.journal,
         entry: entry,
@@ -144,13 +161,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
     final message = await Navigator.push(context, route);
     await route.completed;
-    if (!mounted || message == null) return;
+    if (!mounted || message == null) return false;
     if (message == "Entry saved") HapticFeedback.lightImpact();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
     await refresh();
     if (mounted) suggest();
+    return true;
   }
 
   Future<void> pickDate() async {
@@ -228,7 +246,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final now = DateTime.now();
     final today = tab == 0;
     final rows = entries ?? [];
-    final visible = tab == 2
+    final browsing = tab == 1 && !timeline && search.text.isEmpty;
+    final visible = tab == 2 || browsing
         ? <Entry>[]
         : rows
               .where(
@@ -292,12 +311,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ),
       if (today) ...[
         WeekStrip(
+          todayKey: filingTarget,
           entries: rows,
           now: now,
           onDay: (date) {
             setState(() {
               day = date;
               tab = 1;
+              timeline = true;
               search.clear();
             });
           },
@@ -389,24 +410,56 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   ),
           ),
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: day == null
-              ? TextButton.icon(
-                  onPressed: pickDate,
-                  icon: const Icon(Icons.calendar_today_outlined),
-                  label: const Text('Filter by date'),
-                )
-              : InputChip(
-                  label: Text(DateFormat.yMMMd().format(day!)),
-                  onPressed: pickDate,
-                  onDeleted: () => setState(() => day = null),
-                ),
-        ),
+        const SizedBox(height: 12),
+        if (search.text.isEmpty)
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('Honeycomb'),
+                selected: !timeline,
+                onSelected: (_) => setState(() {
+                  timeline = false;
+                  day = null;
+                }),
+              ),
+              ChoiceChip(
+                label: const Text('Timeline'),
+                selected: timeline,
+                onSelected: (_) => setState(() => timeline = true),
+              ),
+            ],
+          ),
+        if (browsing) ...[
+          const SizedBox(height: 16),
+          Honeycomb(
+            entries: snapshot,
+            today: now,
+            todayKey: filingTarget,
+            onOpen: (source, id) => edit(
+              source,
+              entry: rows.firstWhere((e) => e.record.id.toString() == id),
+            ),
+          ),
+        ] else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: day == null
+                ? TextButton.icon(
+                    onPressed: pickDate,
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: const Text('Filter by date'),
+                  )
+                : InputChip(
+                    label: Text(DateFormat.yMMMd().format(day!)),
+                    onPressed: pickDate,
+                    onDeleted: () => setState(() => day = null),
+                  ),
+          ),
       ] else
         ...insights(theme, rows, now),
       if (entries == null && !failed) const LinearProgressIndicator(),
-      if (tab != 2 && visible.isEmpty && entries != null)
+      if (!browsing && tab != 2 && visible.isEmpty && entries != null)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 28),
           child: Text(
@@ -523,12 +576,14 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
 class WeekStrip extends StatelessWidget {
   final List<Entry> entries;
   final DateTime now;
+  final GlobalKey todayKey;
   final ValueChanged<DateTime> onDay;
 
   const WeekStrip({
     super.key,
     required this.entries,
     required this.now,
+    required this.todayKey,
     required this.onDay,
   });
 
@@ -587,6 +642,7 @@ class WeekStrip extends StatelessWidget {
                                 count > 0
                                     ? Icons.hexagon
                                     : Icons.hexagon_outlined,
+                                key: active ? todayKey : null,
                                 size: 12,
                                 color: count > 0
                                     ? colors.primary

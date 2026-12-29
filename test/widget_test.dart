@@ -28,6 +28,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Journal'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Timeline'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('A walk'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Unfinished');
