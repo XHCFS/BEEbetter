@@ -117,7 +117,9 @@ class StreakPanel extends StatelessWidget {
     final stats = [
       if (settings.enabled(Habit.journal))
         stat('Day streak', journal, CupertinoIcons.flame_fill),
-      if (settings.enabled(Habit.prompts))
+      // a zero beside a live day streak reads as a miss, so the set streak shows once it has started
+      if (settings.enabled(Habit.prompts) &&
+          (prompts.days > 0 || journal.days == 0))
         stat('Set streak', prompts, CupertinoIcons.checkmark_seal_fill),
     ];
     if (stats.isEmpty && note.isEmpty) return const SizedBox.shrink();
