@@ -291,99 +291,104 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
             ),
           ],
         ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            child: RecordBar(
-              done: attach,
-              idle: Align(
-                alignment: Alignment.centerLeft,
-                heightFactor: 1,
-                child: ActionChip(
-                  avatar: mood == null
-                      ? const Icon(CupertinoIcons.smiley, size: 18)
-                      : CircleAvatar(
-                          backgroundColor: moodTint(mood!),
-                          radius: 7,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 660),
+                    child: ListView(
+                      padding: const EdgeInsets.all(24),
+                      children: [
+                        if (failed)
+                          OutlinedButton(
+                            onPressed: flush,
+                            child: const Text('Couldn’t save. Retry'),
+                          ),
+                        if (widget.prompt != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 24),
+                            child: Text(widget.prompt!, style: text.titleLarge),
+                          ),
+                        if (voice case final voice?)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 20),
+                            child: VoicePlayer(
+                              key: ValueKey(voice.path),
+                              file: voice,
+                            ),
+                          ),
+                        if (transcribing)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Text(
+                              'Turning your voice into text on this device…',
+                              style: text.bodySmall,
+                            ),
+                          )
+                        else if (untranscribed)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: Text(
+                              'No words found. To get text from voice notes, download a model in Settings, Transcription.',
+                              style: text.bodySmall,
+                            ),
+                          ),
+                        TextField(
+                          controller: title,
+                          onChanged: changed,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: text.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: const InputDecoration.collapsed(
+                            hintText: 'Title (optional)',
+                          ),
                         ),
-                  label: Text(
-                    mood == null
-                        ? 'How do you feel?'
-                        : mood![0].toUpperCase() + mood!.substring(1),
+                        const SizedBox(height: 16),
+                        TextField(
+                          controller: body,
+                          autofocus: widget.entry == null,
+                          onChanged: changed,
+                          minLines: 12,
+                          maxLines: null,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: text.bodyLarge?.copyWith(height: 1.6),
+                          decoration: const InputDecoration.collapsed(
+                            hintText: 'What’s on your mind?',
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  onPressed: pickMood,
                 ),
               ),
-            ),
-          ),
-        ),
-        body: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 660),
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  if (failed)
-                    OutlinedButton(
-                      onPressed: flush,
-                      child: const Text('Couldn’t save. Retry'),
-                    ),
-                  if (widget.prompt != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      child: Text(widget.prompt!, style: text.titleLarge),
-                    ),
-                  if (voice case final voice?)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: VoicePlayer(
-                        key: ValueKey(voice.path),
-                        file: voice,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: RecordBar(
+                  done: attach,
+                  idle: Align(
+                    alignment: Alignment.centerLeft,
+                    heightFactor: 1,
+                    child: ActionChip(
+                      avatar: mood == null
+                          ? const Icon(CupertinoIcons.smiley, size: 18)
+                          : CircleAvatar(
+                              backgroundColor: moodTint(mood!),
+                              radius: 7,
+                            ),
+                      label: Text(
+                        mood == null
+                            ? 'How do you feel?'
+                            : mood![0].toUpperCase() + mood!.substring(1),
                       ),
-                    ),
-                  if (transcribing)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Text(
-                        'Turning your voice into text on this device…',
-                        style: text.bodySmall,
-                      ),
-                    )
-                  else if (untranscribed)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Text(
-                        'No words found. To get text from voice notes, download a model in Settings, Transcription.',
-                        style: text.bodySmall,
-                      ),
-                    ),
-                  TextField(
-                    controller: title,
-                    onChanged: changed,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: text.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                    decoration: const InputDecoration.collapsed(
-                      hintText: 'Title (optional)',
+                      onPressed: pickMood,
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: body,
-                    onChanged: changed,
-                    minLines: 12,
-                    maxLines: null,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: text.bodyLarge?.copyWith(height: 1.6),
-                    decoration: const InputDecoration.collapsed(
-                      hintText: 'What’s on your mind?',
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
