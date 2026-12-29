@@ -135,7 +135,7 @@ class _BrowserState extends State<Browser> {
               [
                 [
                   DateFormat.jm().format(item.createdAt.toLocal()),
-                  item.type,
+                  if (item.type == 'Voice') 'Voice note',
                   ?item.cell.label,
                 ].join(' · '),
                 if (item.body.trim().isNotEmpty)
