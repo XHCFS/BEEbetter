@@ -8,6 +8,7 @@ import 'app/ports.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/local.dart';
+import 'app/prefs.dart';
 import 'app/shell.dart';
 import 'design/tokens.dart';
 import 'design/appearance.dart';
@@ -22,10 +23,12 @@ Future<void> main() async {
       'Inter',
     ], await rootBundle.loadString('assets/fonts/OFL-Inter.txt'));
   });
-  final ports = await LocalPorts.open(await getApplicationSupportDirectory());
+  final root = await getApplicationSupportDirectory();
+  final ports = await LocalPorts.open(root);
+  final prefs = await Prefs.open(root);
   runApp(
     ProviderScope(
-      overrides: [portsProvider.overrideWithValue(ports)],
+      overrides: [portsProvider.overrideWithValue(ports), prefsProvider.overrideWithValue(prefs)],
       child: const BeeBetter(),
     ),
   );
