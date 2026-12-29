@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ports.dart';
@@ -67,59 +68,57 @@ class StreakPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final journal = streak(entries.map((e) => e.createdAt), today);
     final prompts = streak(completedDays(entries), today);
-    Widget badge(String name, Streak s, IconData icon) => Container(
-      decoration: BoxDecoration(
-        color: BeeTheme.honey.withValues(alpha: .18),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Icon(icon, size: 18),
-            ),
-            TextSpan(
-              text: '  $name · ${s.days} ${s.days == 1 ? 'day' : 'days'}',
-            ),
-            if (s.freezes > 0)
-              TextSpan(
-                text:
-                    ' · ${s.freezes} ${s.freezes == 1 ? 'freeze' : 'freezes'}',
-              ),
-          ],
-        ),
-        style: Theme.of(context).textTheme.labelLarge,
+    final type = Theme.of(context).textTheme;
+    Widget stat(String label, Streak s, IconData icon) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: s.days > 0 ? BeeTheme.honey : type.bodySmall?.color),
+              const SizedBox(width: 6),
+              Text('${s.days}', style: type.headlineMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            s.freezes > 0 ? '$label · ${s.freezes} ${s.freezes == 1 ? 'freeze' : 'freezes'}' : label,
+            style: type.bodySmall,
+          ),
+        ],
       ),
     );
     final milestone =
         settings.enabled(Habit.milestones) &&
         {1, 7, 30, 100, 365}.contains(journal.days) &&
         entries.any((e) => _day(e.createdAt) == _day(today));
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children:
-          [
-                if (settings.enabled(Habit.journal))
-                  badge('Journal', journal, Icons.edit_outlined),
-                if (settings.enabled(Habit.prompts))
-                  badge('Sets', prompts, Icons.check_circle_outline),
-                if (journal.returning && settings.enabled(Habit.journal))
-                  const Text('Welcome back. One sentence is enough today.'),
-                if (milestone)
-                  Text(
-                    "${settings.enabled(Habit.celebrations) ? '✦  ' : ''}${journal.days == 1 ? 'A day of writing.' : '${journal.days} days of writing.'}",
-                  ),
-              ]
-              .map<Widget>(
-                (w) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: w,
-                ),
-              )
-              .toList(),
+    final note = [
+      if (journal.returning && settings.enabled(Habit.journal)) 'Welcome back. One sentence is enough today.',
+      if (milestone)
+        "${settings.enabled(Habit.celebrations) ? '✦  ' : ''}${journal.days == 1 ? 'Your first day of writing.' : '${journal.days} days of writing.'}",
+    ];
+    final stats = [
+      if (settings.enabled(Habit.journal)) stat('Day streak', journal, CupertinoIcons.flame_fill),
+      if (settings.enabled(Habit.prompts)) stat('Set streak', prompts, CupertinoIcons.checkmark_seal_fill),
+    ];
+    if (stats.isEmpty && note.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (stats.isNotEmpty) Row(children: stats),
+              for (final n in note) ...[
+                if (stats.isNotEmpty) const SizedBox(height: 12),
+                Text(n, style: type.bodyMedium),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
