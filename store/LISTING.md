@@ -1,0 +1,45 @@
+# Play Store listing
+
+## App name (max 30)
+BEEbetter: Private Journal
+
+## Short description (max 80)
+Private journal with gentle prompts and voice notes. Nothing leaves your phone.
+
+## Full description (max 4000)
+BEEbetter is a calm, private journal. Everything stays on your phone: no account, no cloud, no ads, no tracking.
+
+WRITE OR SPEAK
+• Write freely, or answer a short daily set of prompts.
+• Record voice notes. They are turned into text on your phone, in many languages.
+• Each entry is a plain file you own. Export a whole journal as a zip whenever you like.
+
+PROMPTS THAT HELP
+• More than 300 prompts built on well-studied techniques: expressive writing, gratitude, self-compassion, worry postponement, decision journals and more.
+• Each prompt tells you why it is there and where the idea comes from.
+• A short, skippable set of questions picks prompts that fit your goals.
+• Make your own prompt packs, and import or share them.
+
+UNDERSTAND YOURSELF
+• Insights show your mood over the month, which times of day feel heavier and when you write most, in plain words.
+• Mood is read on your phone from what you wrote and how you sounded. You can always choose it yourself.
+• Search by meaning: look for "money worries" and find the night you wrote about rent.
+
+GENTLE HABITS
+• Streaks with freezes, never guilt.
+• Reminders at the times you pick, and none on days you've already written.
+• Prefer a plain journal? Turn every prompt and streak off.
+
+MORE THAN ONE JOURNAL
+Keep separate journals, each with its own calendar, entries, streak and reminders. Lock them with your fingerprint or face.
+
+A COMPANION TO THERAPY
+Turn recent entries into session notes to bring to your therapist.
+
+If you are struggling, BEEbetter shows help lines, but it is a journal, not a crisis service or medical device.
+
+## Category
+Lifestyle (or Health & Fitness)
+
+## Tags
+Journal, Diary, Mental wellness
