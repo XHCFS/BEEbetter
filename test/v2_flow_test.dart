@@ -66,7 +66,9 @@ void main() {
         'More than half of the time',
       ]) {
         await tap(t, answer);
-        await tap(t, 'Continue');
+        // answering moves on by itself
+        await t.pump(const Duration(milliseconds: 300));
+        await t.pumpAndSettle();
       }
       await tap(t, '15');
       await tap(t, 'Evening');

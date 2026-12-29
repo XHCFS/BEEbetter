@@ -170,7 +170,10 @@ class _SetupState extends State<Setup> {
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
                   children: [
                     if (step == 0 && widget.first) ...[
-                      const Align(alignment: Alignment.centerLeft, child: HoneyCells(filled: 3)),
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: HoneyCells(filled: 3),
+                      ),
                       const SizedBox(height: 20),
                     ],
                     Text(
@@ -248,7 +251,18 @@ class _SetupState extends State<Setup> {
                               const SizedBox(height: 12),
                               RadioGroup<int>(
                                 groupValue: scores[i],
-                                onChanged: (v) => setState(() => scores[i] = v),
+                                onChanged: (v) {
+                                  setState(() => scores[i] = v);
+                                  // a short pause lets the choice register before the next question slides in
+                                  Future.delayed(
+                                    const Duration(milliseconds: 280),
+                                    () {
+                                      if (mounted && step == i + 2) {
+                                        move(step + 1);
+                                      }
+                                    },
+                                  );
+                                },
                                 child: Column(
                                   children: [
                                     for (int v = 5; v >= 0; v--)
@@ -289,9 +303,7 @@ class _SetupState extends State<Setup> {
                       const Text('How do you like to capture thoughts?'),
                       options(['Writing', 'Speaking'], mode, (v) => mode = v),
                       const SizedBox(height: 16),
-                      const Text(
-                        'You can change these any time in Settings.',
-                      ),
+                      const Text('You can change these any time in Settings.'),
                     ],
                     if (error != null)
                       Text(
@@ -337,7 +349,12 @@ class _SetupState extends State<Setup> {
                               },
                         child: Text(
                           'Just write, no prompts or streaks',
-                          style: type.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          style: type.bodyMedium?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            decoration: TextDecoration.underline,
+                          ),
                         ),
                       ),
                     ],
