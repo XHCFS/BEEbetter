@@ -19,6 +19,7 @@ dependencies:
   path_provider: ^2.1.1
   path: ^1.9.1
   intl: ^0.20.2
+  yaml: ^3.1.4
   file_picker: ^13.6.3
 dev_dependencies:
   flutter_test:
@@ -31,6 +32,7 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/setup/
+    - assets/packs/
   fonts:
     - family: Noto Sans
       fonts:

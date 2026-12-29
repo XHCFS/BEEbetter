@@ -5,27 +5,24 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/ports.dart';
-import 'app/preview.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'app/local.dart';
 import 'app/shell.dart';
 import 'design/tokens.dart';
 import 'design/appearance.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Noto Sans',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
+  final ports = await LocalPorts.open(await getApplicationSupportDirectory());
   runApp(
     ProviderScope(
-      overrides: [
-        portsProvider.overrideWith((ref) {
-          final demo = Preview();
-          ref.onDispose(demo.dispose);
-          return demo;
-        }),
-      ],
+      overrides: [portsProvider.overrideWithValue(ports)],
       child: const BeeBetter(),
     ),
   );

@@ -1,0 +1,375 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:path/path.dart' as p;
+
+import '../app/packs.dart';
+import '../app/ports.dart';
+import '../core/files.dart';
+
+/// One prompt with what the daily set needs to place it.
+class Prompt {
+  const Prompt({
+    required this.id,
+    required this.text,
+    this.role = 'main',
+    this.difficulty = 2,
+    this.mood = 'any',
+    this.time = 'any',
+    this.exercise = '',
+    this.source = '',
+  });
+  final String id, text, role, mood, time, exercise, source;
+  final int difficulty;
+}
+
+/// A pack as stored in a `.beepack` file: built-in packs carry full metadata, a user's pack may be a plain list of texts.
+class Pack {
+  const Pack(this.info, this.prompts, {this.goals = const {}});
+  final PromptPack info;
+  final List<Prompt> prompts;
+  final Set<Goal> goals;
+
+  static Pack decode(String json, {bool builtIn = false}) {
+    final m = jsonDecode(json);
+    if (m is! Map || m['format'] != 'beepack' || m['id'] is! String || m['prompts'] is! List) {
+      throw const FormatException('not a .beepack file');
+    }
+    final id = m['id'] as String;
+    final prompts = <Prompt>[
+      for (final (i, raw) in (m['prompts'] as List).indexed)
+        if (raw is String && raw.trim().isNotEmpty)
+          Prompt(id: '$id-${i + 1}', text: raw.trim())
+        else if (raw is Map && raw['text'] is String && (raw['text'] as String).trim().isNotEmpty)
+          Prompt(
+            id: raw['id'] as String? ?? '$id-${i + 1}',
+            text: (raw['text'] as String).trim(),
+            role: const {'warmup', 'main', 'close'}.contains(raw['role']) ? raw['role'] as String : 'main',
+            difficulty: (raw['difficulty'] as num?)?.toInt().clamp(1, 5) ?? 2,
+            mood: raw['mood'] as String? ?? 'any',
+            time: raw['time'] as String? ?? 'any',
+            exercise: raw['exercise'] as String? ?? '',
+            source: raw['source'] as String? ?? '',
+          ),
+    ];
+    if (prompts.isEmpty) throw const FormatException('the pack has no prompts');
+    return Pack(
+      PromptPack(
+        id: id,
+        name: m['name'] as String? ?? id,
+        author: m['author'] as String? ?? '',
+        description: m['description'] as String? ?? '',
+        prompts: [for (final q in prompts) q.text],
+        ordered: m['ordered'] == true,
+        weekdays: {for (final d in m['weekdays'] as List? ?? const []) if (d is int && d >= 1 && d <= 7) d},
+        builtIn: builtIn,
+      ),
+      prompts,
+      goals: {for (final g in m['goals'] as List? ?? const []) ...Goal.values.where((v) => v.name == g)},
+    );
+  }
+
+  /// A user-made pack keeps any metadata its prompts already had.
+  static String encode(PromptPack info, [List<Prompt> rich = const []]) {
+    final byText = {for (final q in rich) q.text: q};
+    return const JsonEncoder.withIndent(' ').convert({
+      'format': 'beepack',
+      'version': 1,
+      'id': info.id,
+      'name': info.name,
+      'author': info.author,
+      'description': info.description,
+      'ordered': info.ordered,
+      'weekdays': info.weekdays.toList()..sort(),
+      'prompts': [
+        for (final t in info.prompts)
+          if (byText[t] case final q? when q.exercise.isNotEmpty)
+            {'id': q.id, 'text': t, 'role': q.role, 'difficulty': q.difficulty, 'mood': q.mood, 'time': q.time, 'exercise': q.exercise, 'source': q.source}
+          else
+            t,
+      ],
+    });
+  }
+}
+
+const _heavyMoods = {
+  'sad', 'grief', 'depressed', 'hurt', 'lonely', 'isolated', 'disappointed', 'hopeless',
+  'angry', 'irritated', 'annoyed', 'furious', 'enraged', 'frustrated', 'disgusted',
+  'anxious', 'scared', 'nervous', 'afraid', 'insecure', 'terrified', 'fear', 'stressed', 'overwhelmed',
+};
+
+bool isHeavy(String? mood) => mood != null && _heavyMoods.contains(mood.toLowerCase());
+
+/// What the daily set reads from a journal's history.
+class Signals {
+  const Signals({required this.heavy, required this.daysJournaled, required this.used});
+  final bool heavy;
+  final int daysJournaled;
+  final Set<String> used; // prompt texts answered in the last 30 days
+
+  factory Signals.from(List<EntrySummary> entries, DateTime now) {
+    final sorted = [...entries]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final recent = [
+      for (final e in sorted)
+        if (now.difference(e.createdAt).inDays < 7)
+          ?(e.chosenMood ?? e.textMood ?? e.voiceMood),
+    ].take(3).toList();
+    final heavy = recent.isNotEmpty && (isHeavy(recent.first) || recent.where(isHeavy).length >= 2);
+    return Signals(
+      heavy: heavy,
+      daysJournaled: {for (final e in entries) DateTime(e.createdAt.year, e.createdAt.month, e.createdAt.day)}.length,
+      used: {for (final e in entries) if (e.prompt != null && now.difference(e.createdAt).inDays < 30) e.prompt!},
+    );
+  }
+}
+
+/// The roles of a day's set for the minutes a person has: a warm-up, the main work, and a closing reflection.
+List<String> rolesFor(int minutes, {required bool daily}) => !daily || minutes <= 1
+    ? const ['main']
+    : minutes <= 5
+        ? const ['warmup', 'main', 'close']
+        : const ['warmup', 'main', 'main', 'main', 'close'];
+
+String _partOfDay(DateTime t) => t.hour < 12 ? 'morning' : (t.hour >= 17 ? 'evening' : 'any');
+
+/// Picks a day's set. Pure, so the rules can be tested and checked against the research they cite.
+List<(Prompt, String)> chooseSet({
+  required List<Pack> packs,
+  required Signals signals,
+  required int minutes,
+  required bool daily,
+  required DateTime now,
+  required Random random,
+  Set<String> skipped = const {},
+  Set<String> taken = const {},
+  List<String>? roles,
+}) {
+  final part = _partOfDay(now);
+  final ceiling = signals.heavy ? 2 : min(5, 2 + signals.daysJournaled ~/ 7);
+  final chosen = <(Prompt, String)>[];
+  final picked = <String>{...taken};
+  for (final role in roles ?? rolesFor(minutes, daily: daily)) {
+    bool fits(Prompt q, {bool strict = true}) =>
+        !picked.contains(q.id) &&
+        !skipped.contains(q.id) &&
+        !signals.used.contains(q.text) &&
+        (q.role == role || (role == 'main' && q.role != 'warmup' && q.role != 'close') || !strict) &&
+        q.difficulty <= ceiling &&
+        (q.time == 'any' || q.time == part || !strict) &&
+        !(signals.heavy && q.mood == 'steady');
+    final pool = [
+      for (final pack in packs)
+        if (pack.info.weekdays.isEmpty || pack.info.weekdays.contains(now.weekday))
+          for (final q in pack.prompts) if (fits(q)) (q, pack),
+    ];
+    final loose = pool.isNotEmpty
+        ? pool
+        : [for (final pack in packs) for (final q in pack.prompts) if (fits(q, strict: false)) (q, pack)];
+    if (loose.isEmpty) continue;
+    // ordered packs offer only their next unanswered prompt
+    final ordered = [for (final pack in packs) if (pack.info.ordered) pack];
+    final next = [
+      for (final pack in ordered)
+        if (pack.prompts.where((q) => !signals.used.contains(q.text)).firstOrNull case final q?)
+          if (loose.any((c) => c.$1.id == q.id)) (q, pack),
+    ];
+    final candidates = next.isNotEmpty ? next : loose;
+    // on heavy days gentle prompts come first, otherwise prompts suited to the day
+    final gentle = signals.heavy ? [for (final c in candidates) if (c.$1.mood == 'heavy') c] : const <(Prompt, Pack)>[];
+    final from = gentle.isNotEmpty ? gentle : candidates;
+    final (q, pack) = from[random.nextInt(from.length)];
+    picked.add(q.id);
+    chosen.add((q, _reason(role, q, pack, signals)));
+  }
+  return chosen;
+}
+
+String _reason(String role, Prompt q, Pack pack, Signals s) {
+  if (s.heavy && (q.mood == 'heavy' || role == 'main')) return 'Gentler today, since the last few days looked heavy';
+  if (role == 'warmup') return 'A warm-up to start';
+  if (role == 'close') return 'A closing reflection';
+  if (pack.info.builtIn) return 'For your goal: ${pack.info.name.toLowerCase()}';
+  return 'From your pack ${pack.info.name}';
+}
+
+/// Daily sets and prompt packs, backed by the journal folders.
+class LocalGuide implements Guide, PackFiles {
+  LocalGuide(this.root, this.journals, this.builtIn);
+  final Directory root;
+  final FileJournals journals;
+  final List<Pack> builtIn;
+  final _changes = StreamController<void>.broadcast();
+  final _days = <JournalId, Future<_Day>>{};
+
+  Directory get _packDir => Directory(p.join(root.path, 'packs'));
+
+  Future<List<Pack>> _userPacks() async {
+    if (!await _packDir.exists()) return [];
+    final out = <Pack>[];
+    await for (final f in _packDir.list()) {
+      if (f is! File || !f.path.endsWith('.beepack')) continue;
+      try {
+        out.add(Pack.decode(await f.readAsString()));
+      } on FormatException {
+        // a damaged pack is skipped
+      }
+    }
+    return out;
+  }
+
+  Future<List<Pack>> _all() async => [...builtIn, ...await _userPacks()];
+
+  @override
+  PackFiles get files => this;
+
+  @override
+  Stream<List<PromptPack>> packs() async* {
+    Future<List<PromptPack>> list() async => [for (final pk in await _all()) pk.info];
+    yield await list();
+    yield* _changes.stream.asyncMap((_) => list());
+  }
+
+  @override
+  Future<void> savePack(PromptPack pack) async {
+    if (builtIn.any((b) => b.info.id == pack.id)) throw StateError('Built-in packs cannot be changed');
+    final old = (await _userPacks()).where((u) => u.info.id == pack.id).firstOrNull;
+    await writeAtomic(File(p.join(_packDir.path, '${slug(pack.id)}.beepack')), Pack.encode(pack, old?.prompts ?? const []));
+    _changes.add(null);
+  }
+
+  @override
+  Future<PromptPack> preview(File file) async => Pack.decode(await file.readAsString()).info;
+
+  @override
+  Future<File> exportPack(String id) async {
+    final pack = (await _all()).firstWhere((pk) => pk.info.id == id);
+    final out = File(p.join((await Directory.systemTemp.createTemp('beepack')).path, '${slug(pack.info.name)}.beepack'));
+    await out.writeAsString(Pack.encode(pack.info, pack.prompts));
+    return out;
+  }
+
+  @override
+  Future<Routine> plan(JournalId journal, Examination answers) async =>
+      (minutes: answers.minutes, goals: answers.goals);
+
+  Future<(JournalSettings, List<Pack>)> _context(JournalId journal) async {
+    final settings = (await journals.list()).firstWhere((j) => j.id == journal).settings;
+    final all = await _all();
+    final goals = settings.answers.goals;
+    final active = [
+      for (final pk in all)
+        if (settings.packIds.contains(pk.info.id) ||
+            (pk.info.builtIn && (goals.isEmpty ? pk.goals.intersection({Goal.feelings, Goal.gratitude}).isNotEmpty : pk.goals.intersection(goals).isNotEmpty)))
+          pk,
+    ];
+    return (settings, active.isEmpty ? builtIn : active);
+  }
+
+  File _state(JournalId journal) => File(p.join(root.path, 'journals', journal, 'guide.json'));
+
+  Future<_Day> _load(JournalId journal, DateTime now) async {
+    final day = _dayKey(now);
+    final f = _state(journal);
+    if (await f.exists()) {
+      try {
+        final m = jsonDecode(await f.readAsString()) as Map;
+        if (m['day'] == day) {
+          return _Day(day, [for (final r in m['set'] as List) (r['prompt'] as String, r['reason'] as String)],
+              {for (final s in m['skipped'] as List) '$s'});
+        }
+      } on Object {
+        // a damaged state file just means today's set is chosen again
+      }
+    }
+    final (settings, packs) = await _context(journal);
+    final signals = Signals.from(await journals.store(journal).watch((text: '')).first, now);
+    final set = chooseSet(
+      packs: packs,
+      signals: signals,
+      minutes: settings.answers.minutes,
+      daily: settings.enabled(Habit.daily),
+      now: now,
+      random: Random(Object.hash(journal, day)),
+    );
+    final d = _Day(day, [for (final (q, why) in set) (q.id, why)], {});
+    await _save(journal, d);
+    return d;
+  }
+
+  Future<void> _save(JournalId journal, _Day d) => writeAtomic(
+      _state(journal),
+      jsonEncode({
+        'day': d.day,
+        'set': [for (final (id, why) in d.set) {'prompt': id, 'reason': why}],
+        'skipped': d.skipped.toList(),
+      }));
+
+  Future<DailySet> _render(_Day d) async {
+    final byId = {for (final pk in await _all()) for (final q in pk.prompts) q.id: q};
+    final rows = [for (final (id, why) in d.set) if (byId[id] case final q?) (q, why)];
+    return [
+      for (final (i, (q, why)) in rows.indexed)
+        (
+          step: (setId: d.day, slot: i + 1, total: rows.length),
+          id: q.id,
+          content: q.text,
+          reason: why,
+          exercise: q.exercise,
+          source: q.source,
+        ),
+    ];
+  }
+
+  @override
+  Future<DailySet> today(JournalId journal) async {
+    final now = DateTime.now();
+    var d = await (_days[journal] ??= _load(journal, now));
+    if (d.day != _dayKey(now)) d = await (_days[journal] = _load(journal, now));
+    return _render(d);
+  }
+
+  @override
+  Future<DailyPrompt> another(JournalId journal, {required PromptId skipped}) async {
+    final now = DateTime.now();
+    final d = await (_days[journal] ??= _load(journal, now));
+    final slot = d.set.indexWhere((r) => r.$1 == skipped);
+    final byId = {for (final pk in await _all()) for (final q in pk.prompts) q.id: q};
+    final role = byId[skipped]?.role ?? 'main';
+    d.skipped.add(skipped);
+    final (settings, packs) = await _context(journal);
+    final signals = Signals.from(await journals.store(journal).watch((text: '')).first, now);
+    final replacement = chooseSet(
+      packs: packs,
+      signals: signals,
+      minutes: 1,
+      daily: false,
+      now: now,
+      random: Random(Object.hash(journal, d.day, d.skipped.length)),
+      skipped: d.skipped,
+      taken: {for (final (id, _) in d.set) id},
+      roles: [role],
+    ).firstOrNull;
+    if (replacement != null) {
+      final why = settings.enabled(Habit.daily) ? replacement.$2 : 'Another prompt';
+      if (slot >= 0) {
+        d.set[slot] = (replacement.$1.id, why);
+      } else {
+        d.set.add((replacement.$1.id, why));
+      }
+    }
+    await _save(journal, d);
+    final set = await _render(d);
+    return set[slot >= 0 ? slot : set.length - 1];
+  }
+}
+
+String _dayKey(DateTime t) => '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+
+class _Day {
+  _Day(this.day, this.set, this.skipped);
+  final String day;
+  final List<(String, String)> set;
+  final Set<String> skipped;
+}

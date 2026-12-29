@@ -1,0 +1,253 @@
+{
+ "format": "beepack",
+ "version": 1,
+ "id": "calm",
+ "name": "Feel calmer",
+ "author": "BEEbetter",
+ "description": "Untangle worries, test anxious thoughts, and come back to the present.",
+ "goals": [
+  "calm"
+ ],
+ "prompts": [
+  {
+   "id": "calm-001",
+   "text": "Name five things you can see, four you can hear and three you can feel against your skin right now.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "calm-002",
+   "text": "Take three slow breaths. How does your body feel at the end of the third one?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "calm-003",
+   "text": "What is one thing you are looking forward to today, however small?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "calm-004",
+   "text": "Describe where you are sitting right now in detail: the light, the sounds, the temperature.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "calm-005",
+   "text": "What is one thing from today that you can let go of now that it is over?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "calm-006",
+   "text": "Write down every worry on your mind as a list, without solving any of them. Just get them out of your head.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Worry postponement",
+   "source": "Borkovec et al. 1983, Behaviour Research and Therapy"
+  },
+  {
+   "id": "calm-007",
+   "text": "Pick one worry from your mind. Is it something you can act on, or something outside your control? Write what you could do about the part you can control.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Worry postponement",
+   "source": "Borkovec et al. 1983, Behaviour Research and Therapy"
+  },
+  {
+   "id": "calm-008",
+   "text": "Write down a worrying thought exactly as it sounds in your head. What is the evidence for it, and what is the evidence against it?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "calm-009",
+   "text": "For one worry: what is the worst that could happen, the best that could happen, and the most likely?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "calm-010",
+   "text": "Which thinking trap might be at work today: catastrophising, mind reading, all-or-nothing thinking, or predicting the future? Give an example.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "calm-011",
+   "text": "Rewrite one anxious thought as a more balanced one. It doesn't have to be positive, only fair.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "calm-012",
+   "text": "If this worry could wait until tomorrow at a set time, what time would you give it? Write that down, and one thing you will do until then.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Worry postponement",
+   "source": "Borkovec et al. 1983, Behaviour Research and Therapy"
+  },
+  {
+   "id": "calm-013",
+   "text": "Describe one ordinary thing you did today with full attention, like washing your hands or drinking tea, as if describing it to someone who has never done it.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "calm-014",
+   "text": "How would you see this worry if a friend told you about it? What would you notice that you might be missing?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "calm-015",
+   "text": "Think of a time you worried about something that turned out fine. What helped, and what does it tell you about today's worry?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "calm-016",
+   "text": "Write about what is underneath your worry. If the worry came true, what would it mean to you?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "calm-017",
+   "text": "What would you do this week if this worry had less hold on you? Which one step toward that is possible?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "calm-018",
+   "text": "Before sleep: write down anything still circling in your head, so it is on paper instead.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Worry postponement",
+   "source": "Borkovec et al. 1983, Behaviour Research and Therapy"
+  },
+  {
+   "id": "calm-019",
+   "text": "What would a calm version of today look like, in three concrete moments?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "calm-020",
+   "text": "Ten years from now, how much will today's worry matter? What will still matter?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "calm-021",
+   "text": "How does your body feel now compared with when you started writing?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "calm-022",
+   "text": "What is one small thing you can do in the next hour to look after yourself?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "calm-023",
+   "text": "Worry is your mind trying to protect you. Thank it, and write one thing you can let rest for tonight.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "calm-024",
+   "text": "What helped you feel even a little calmer today? Remember it for next time.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  }
+ ]
+}

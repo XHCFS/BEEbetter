@@ -1,0 +1,183 @@
+{
+ "format": "beepack",
+ "version": 1,
+ "id": "creative",
+ "name": "Be more creative",
+ "author": "BEEbetter",
+ "description": "Loosen up, notice the world, and let ideas flow without judging them.",
+ "goals": [
+  "creative"
+ ],
+ "prompts": [
+  {
+   "id": "creative-001",
+   "text": "Write whatever comes into your head for three minutes without stopping.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-002",
+   "text": "Describe something near you as if you have never seen one before.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "creative-003",
+   "text": "Write the first sentence of a story that starts where you are right now.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-004",
+   "text": "Morning pages: fill the page with whatever is in your head, without stopping or editing. Nobody will read it.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-005",
+   "text": "Write about today from the point of view of an object in your room.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-006",
+   "text": "Pick a strong memory from childhood. Describe it using all five senses.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-007",
+   "text": "Write ten \"what if\" questions about your life, the stranger the better.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-008",
+   "text": "Describe someone you saw today, a stranger, and invent their story.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-009",
+   "text": "What was the most beautiful thing you noticed today? Describe it so someone else could see it.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Savouring",
+   "source": "Bryant & Veroff 2007, Savoring: A New Model of Positive Experience"
+  },
+  {
+   "id": "creative-010",
+   "text": "Write a letter to yourself from a version of you who chose a completely different life.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-011",
+   "text": "Make a list of twenty things you love, as fast as you can.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-012",
+   "text": "Write about a feeling without naming it, using only images.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-013",
+   "text": "Turn one moment from today into a tiny poem, even three lines.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-014",
+   "text": "What would you make if you knew nobody would judge it?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Best possible self",
+   "source": "King 2001, Personality and Social Psychology Bulletin"
+  },
+  {
+   "id": "creative-015",
+   "text": "Describe a place where you would like to be right now, in as much detail as you can.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Free writing",
+   "source": "Elbow 1973, Writing Without Teachers; Cameron 1992, The Artist's Way (popular, not clinical)"
+  },
+  {
+   "id": "creative-016",
+   "text": "Which line from today do you like best?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "creative-017",
+   "text": "What idea from today would you like to come back to?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  }
+ ]
+}

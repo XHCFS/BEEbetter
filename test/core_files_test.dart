@@ -1,0 +1,82 @@
+import 'dart:io';
+
+import 'package:beebetter/app/ports.dart';
+import 'package:beebetter/core/files.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late Directory root;
+  setUp(() async => root = await Directory.systemTemp.createTemp('bee'));
+  tearDown(() => root.delete(recursive: true));
+
+  test('awkward titles, prompts and bodies survive a round trip', () {
+    for (final title in ['', 'plain', 'a: colon', '"quoted" and \'single\'', 'emoji 🐝 ünïcode', 'two\nlines', '---', '- dash']) {
+      final e = EntrySummary(
+        id: newId(),
+        createdAt: DateTime(2026, 12, 29, 21, 14, 3),
+        title: title,
+        body: '---\nbody with a fence\n\nand # heading',
+        prompt: 'What surprised you: today?',
+        step: (setId: 's1', slot: 2, total: 3),
+        chosenMood: 'calm',
+        type: 'Voice',
+      );
+      final back = parseEntry(formatEntry(e, edited: DateTime(2026, 12, 29, 22)));
+      expect([back.id, back.createdAt, back.title, back.body, back.prompt, back.step, back.chosenMood, back.type],
+          [e.id, e.createdAt, e.title, e.body, e.prompt, e.step, e.chosenMood, e.type]);
+    }
+  });
+
+  test('entries persist across restarts, edits keep their file, search filters', () async {
+    final journals = FileJournals(root);
+    final id = await journals.create(const JournalSettings('Me'));
+    final store = journals.store(id);
+    final a = await store.save((id: null, title: 'A long walk', body: 'Met Omar by the river', prompt: null, step: null));
+    await store.save((id: null, title: '', body: 'Bad meeting at work', prompt: 'What weighed on you?', step: null));
+    await store.save((id: a, title: 'A long walk', body: 'Met Omar by the river, then rain', prompt: null, step: null));
+
+    final files = root.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('entry.md')).toList();
+    expect(files, hasLength(2));
+    expect(root.listSync(recursive: true).where((f) => f.path.endsWith('.tmp')), isEmpty);
+
+    final reopened = FileJournals(root).store(id);
+    final all = await reopened.watch((text: '')).first;
+    expect(all.map((e) => e.body), ['Bad meeting at work', 'Met Omar by the river, then rain']);
+    expect((await reopened.watch((text: 'omar RAIN')).first).single.id, a);
+    expect((await reopened.watch((text: 'weighed')).first).single.prompt, 'What weighed on you?');
+  });
+
+  test('a damaged entry is skipped and left untouched', () async {
+    final journals = FileJournals(root);
+    final id = await journals.create(const JournalSettings('Me'));
+    final store = journals.store(id);
+    await store.save((id: null, title: 'fine', body: 'ok', prompt: null, step: null));
+    final bad = File('${root.path}/journals/$id/2026/01/01/x/entry.md')..createSync(recursive: true);
+    bad.writeAsStringSync('---\nid: [unclosed\n---\nbody');
+    final list = await FileJournals(root).store(id).watch((text: '')).first;
+    expect(list.single.title, 'fine');
+    expect(bad.readAsStringSync(), contains('[unclosed'));
+  });
+
+  test('journal settings survive a round trip and a damaged one hides only itself', () async {
+    final journals = FileJournals(root);
+    const s = JournalSettings('Work',
+        plain: true,
+        locked: true,
+        habits: {Habit.journal, Habit.reminders},
+        packIds: {'gratitude'},
+        answers: Examination(goals: {Goal.calm, Goal.clarity}, baseline: [3, 4, 2, 5, 1], minutes: 15, time: 'evening', mode: 'voice'));
+    final id = await journals.create(s);
+    await journals.create(const JournalSettings('Me'));
+    File('${root.path}/journals/zzz/journal.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{not json');
+    final list = await journals.list();
+    expect(list.map((j) => j.settings.name), unorderedEquals(['Work', 'Me']));
+    final back = list.firstWhere((j) => j.id == id).settings;
+    expect([back.plain, back.locked, back.habits, back.packIds, back.answers.goals, back.answers.baseline, back.answers.minutes, back.answers.time, back.answers.mode],
+        [s.plain, s.locked, s.habits, s.packIds, s.answers.goals, s.answers.baseline, s.answers.minutes, s.answers.time, s.answers.mode]);
+    await journals.delete(id);
+    expect((await journals.list()).map((j) => j.settings.name), ['Me']);
+  });
+}
