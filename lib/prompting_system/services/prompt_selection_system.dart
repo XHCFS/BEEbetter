@@ -22,72 +22,67 @@ class PromptSelectionSystem {
     Iterable<String> goalCategories = const [],
     int? limit,
   }) async {
-    try {
-      final user = await _getUser(userId);
-      if (user == null) return [];
+    final user = await _getUser(userId);
+    if (user == null) return [];
 
-      final prompts = await _getActivePrompts();
-      if (prompts.isEmpty) return [];
+    final prompts = await _getActivePrompts();
+    if (prompts.isEmpty) return [];
 
-      // Get avoided prompt IDs for this user
-      final avoidedPromptIds = await _getAvoidedPromptIds(userId);
+    // Get avoided prompt IDs for this user
+    final avoidedPromptIds = await _getAvoidedPromptIds(userId);
 
-      // Filter out avoided prompts
-      var availablePrompts = prompts
-          .where((p) => !avoidedPromptIds.contains(p.id))
+    // Filter out avoided prompts
+    var availablePrompts = prompts
+        .where((p) => !avoidedPromptIds.contains(p.id))
+        .toList();
+
+    // If all prompts are avoided, reset the oldest 50% of avoided prompts
+    if (availablePrompts.isEmpty && avoidedPromptIds.isNotEmpty) {
+      await _resetOldestAvoidedPrompts(
+        userId,
+        (avoidedPromptIds.length / 2).ceil(),
+      );
+      // Re-fetch available prompts after reset
+      final updatedAvoidedIds = await _getAvoidedPromptIds(userId);
+      availablePrompts = prompts
+          .where((p) => !updatedAvoidedIds.contains(p.id))
           .toList();
-
-      // If all prompts are avoided, reset the oldest 50% of avoided prompts
-      if (availablePrompts.isEmpty && avoidedPromptIds.isNotEmpty) {
-        await _resetOldestAvoidedPrompts(
-          userId,
-          (avoidedPromptIds.length / 2).ceil(),
-        );
-        // Re-fetch available prompts after reset
-        final updatedAvoidedIds = await _getAvoidedPromptIds(userId);
-        availablePrompts = prompts
-            .where((p) => !updatedAvoidedIds.contains(p.id))
-            .toList();
-      }
-
-      if (availablePrompts.isEmpty) return [];
-
-      final recentPromptIds = await _getRecentlyUsedPromptIds(userId);
-      final recentCategories = await _getRecentCategories(userId);
-      final recentMoods = await _getRecentMoods(userId);
-      final preferredCategories = _decodeStringList(
-        user.preferredCategories ?? '[]',
-      ).followedBy(goalCategories).toList();
-
-      final timeOfDay = _currentTimeOfDay();
-
-      final scored = availablePrompts.map((prompt) {
-        final score = _scorer.score(
-          prompt: prompt,
-          user: user,
-          recentPromptIds: recentPromptIds,
-          recentCategories: recentCategories,
-          recentMoods: recentMoods,
-          preferredCategories: preferredCategories,
-          timeOfDay: timeOfDay,
-        );
-        return ScoredPrompt(prompt, score);
-      }).toList();
-
-      final ranked = _weightedRank(scored);
-
-      // Apply difficulty balancing to prevent too many same-difficulty prompts
-      final balanced = _balanceDifficulty(ranked);
-
-      if (limit != null && balanced.length > limit) {
-        return balanced.take(limit).toList();
-      }
-
-      return balanced;
-    } catch (e) {
-      print('Error ranking prompts for user $userId: $e');
-      return [];
     }
+
+    if (availablePrompts.isEmpty) return [];
+
+    final recentPromptIds = await _getRecentlyUsedPromptIds(userId);
+    final recentCategories = await _getRecentCategories(userId);
+    final recentMoods = await _getRecentMoods(userId);
+    final preferredCategories = _decodeStringList(
+      user.preferredCategories ?? '[]',
+    ).followedBy(goalCategories).toList();
+
+    final timeOfDay = _currentTimeOfDay();
+
+    final scored = availablePrompts.map((prompt) {
+      final score = _scorer.score(
+        prompt: prompt,
+        user: user,
+        recentPromptIds: recentPromptIds,
+        recentCategories: recentCategories,
+        recentMoods: recentMoods,
+        preferredCategories: preferredCategories,
+        timeOfDay: timeOfDay,
+      );
+      return ScoredPrompt(prompt, score);
+    }).toList();
+
+    final ranked = _weightedRank(scored);
+
+    // Apply difficulty balancing to prevent too many same-difficulty prompts
+    final balanced = _balanceDifficulty(ranked);
+
+    if (limit != null && balanced.length > limit) {
+      return balanced.take(limit).toList();
+    }
+
+    return balanced;
   }
 
   /* -------------------------------------------------------------------------- */
@@ -193,38 +188,29 @@ class PromptSelectionSystem {
   }
 
   Future<Set<int>> _getAvoidedPromptIds(int userId) async {
-    try {
-      final avoided = await (_db.select(
-        _db.userAvoidedPrompts,
-      )..where((uap) => uap.userId.equals(userId))).get();
-      return avoided.map((a) => a.promptId).toSet();
-    } catch (e) {
-      print('Error fetching avoided prompts for user $userId: $e');
-      return {};
-    }
+    final avoided = await (_db.select(
+      _db.userAvoidedPrompts,
+    )..where((uap) => uap.userId.equals(userId))).get();
+    return avoided.map((a) => a.promptId).toSet();
   }
 
   /// Resets the oldest N avoided prompts for a user
   /// Used when all prompts are avoided to ensure users always have prompts available
   Future<void> _resetOldestAvoidedPrompts(int userId, int count) async {
-    try {
-      final oldestAvoided =
-          await (_db.select(_db.userAvoidedPrompts)
-                ..where((uap) => uap.userId.equals(userId))
-                ..orderBy([(uap) => OrderingTerm.asc(uap.avoidedAt)])
-                ..limit(count))
-              .get();
+    final oldestAvoided =
+        await (_db.select(_db.userAvoidedPrompts)
+              ..where((uap) => uap.userId.equals(userId))
+              ..orderBy([(uap) => OrderingTerm.asc(uap.avoidedAt)])
+              ..limit(count))
+            .get();
 
-      for (final avoided in oldestAvoided) {
-        await (_db.delete(_db.userAvoidedPrompts)..where(
-              (uap) =>
-                  uap.userId.equals(userId) &
-                  uap.promptId.equals(avoided.promptId),
-            ))
-            .go();
-      }
-    } catch (e) {
-      print('Error resetting oldest avoided prompts for user $userId: $e');
+    for (final avoided in oldestAvoided) {
+      await (_db.delete(_db.userAvoidedPrompts)..where(
+            (uap) =>
+                uap.userId.equals(userId) &
+                uap.promptId.equals(avoided.promptId),
+          ))
+          .go();
     }
   }
 

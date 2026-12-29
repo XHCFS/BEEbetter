@@ -11,16 +11,10 @@ class AdaptationService {
 
   /// Main entry point to run adaptation logic for a user.
   Future<void> runAdaptation(int userId) async {
-    try {
-      await _adjustDifficultyLevel(userId);
-      await _updatePreferenceCategories(userId);
-      await _expireOldAvoidedPrompts(userId);
-      await _updateAvoidedPrompts(userId);
-    } catch (e) {
-      // Log error but don't crash the app
-      print('Error in adaptation system for user $userId: $e');
-      rethrow;
-    }
+    await _adjustDifficultyLevel(userId);
+    await _updatePreferenceCategories(userId);
+    await _expireOldAvoidedPrompts(userId);
+    await _updateAvoidedPrompts(userId);
   }
 
   /* -------------------------------------------------------------------------- */
