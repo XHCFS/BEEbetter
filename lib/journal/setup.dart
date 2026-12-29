@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../widgets/background_gradient.dart';
 import 'journal.dart';
+import 'model_manager.dart';
 import 'profile.dart';
 
 class Setup extends StatefulWidget {
@@ -74,6 +75,18 @@ class _SetupState extends State<Setup> {
                   shrinkWrap: true,
                   padding: const EdgeInsets.all(24),
                   children: [
+                    if (editing)
+                      ListTile(
+                        leading: const Icon(Icons.offline_pin_outlined),
+                        title: const Text("Transcription models"),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ModelManager(),
+                          ),
+                        ),
+                      ),
                     if (!editing) ...[
                       Align(
                         alignment: Alignment.centerLeft,
