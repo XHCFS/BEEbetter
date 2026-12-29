@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -202,7 +203,7 @@ class _Packs extends ConsumerState<PackBrowser> {
                                     onPressed: busy
                                         ? null
                                         : () => run(() => edit()),
-                                    icon: const Icon(Icons.add),
+                                    icon: const Icon(CupertinoIcons.add),
                                     label: const Text('New pack'),
                                   ),
                                   OutlinedButton(
@@ -230,8 +231,8 @@ class _Packs extends ConsumerState<PackBrowser> {
                           child: ListTile(
                             leading: Icon(
                               active
-                                  ? Icons.check_circle
-                                  : Icons.layers_outlined,
+                                  ? CupertinoIcons.checkmark_circle_fill
+                                  : CupertinoIcons.square_stack_3d_up,
                             ),
                             title: Text(p.name),
                             subtitle: Text(

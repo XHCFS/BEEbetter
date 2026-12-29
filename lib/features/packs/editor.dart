@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/packs.dart';
@@ -143,7 +144,7 @@ class _EditorState extends State<PackEditor> {
                                           prompts.removeAt(i),
                                         ),
                                       ),
-                                icon: const Icon(Icons.arrow_upward),
+                                icon: const Icon(CupertinoIcons.arrow_up),
                               ),
                               IconButton(
                                 tooltip: 'Move down',
@@ -155,14 +156,14 @@ class _EditorState extends State<PackEditor> {
                                           prompts.removeAt(i),
                                         ),
                                       ),
-                                icon: const Icon(Icons.arrow_downward),
+                                icon: const Icon(CupertinoIcons.arrow_down),
                               ),
                               IconButton(
                                 tooltip: 'Remove prompt',
                                 onPressed: () => setState(
                                   () => prompts.removeAt(i).dispose(),
                                 ),
-                                icon: const Icon(Icons.remove_circle_outline),
+                                icon: const Icon(CupertinoIcons.minus_circle),
                               ),
                             ],
                           ),
@@ -171,7 +172,7 @@ class _EditorState extends State<PackEditor> {
                   TextButton.icon(
                     onPressed: () =>
                         setState(() => prompts.add(TextEditingController())),
-                    icon: const Icon(Icons.add),
+                    icon: const Icon(CupertinoIcons.add),
                     label: const Text('Add prompt'),
                   ),
                   FilledButton(

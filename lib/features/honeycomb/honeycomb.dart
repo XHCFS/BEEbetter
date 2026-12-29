@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -147,7 +148,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
             IconButton(
               tooltip: 'Previous period',
               onPressed: first.year > 1 ? () => turn(-1) : null,
-              icon: const Icon(Icons.chevron_left),
+              icon: const Icon(CupertinoIcons.chevron_left),
             ),
             Expanded(
               child: Semantics(
@@ -167,7 +168,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
               onPressed: first.isBefore(level.page(widget.today))
                   ? () => turn(1)
                   : null,
-              icon: const Icon(Icons.chevron_right),
+              icon: const Icon(CupertinoIcons.chevron_right),
             ),
           ],
         ),
@@ -509,7 +510,7 @@ class _Tile extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.notes_rounded, size: 12, color: ink),
+                            Icon(CupertinoIcons.doc_text, size: 12, color: ink),
                             const SizedBox(width: 2),
                             Text(
                               count > 99 ? '99+' : '$count',

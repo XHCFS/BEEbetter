@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:ui';
+
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -119,14 +122,14 @@ class _GateState extends ConsumerState<JournalGate>
             for (final j in journals)
               ListTile(
                 leading: Icon(
-                  j.settings.locked ? Icons.lock_outline : Icons.book_outlined,
+                  j.settings.locked ? CupertinoIcons.lock : CupertinoIcons.book,
                 ),
                 title: Text(j.settings.name),
-                trailing: j.id == current ? const Icon(Icons.check) : null,
+                trailing: j.id == current ? const Icon(CupertinoIcons.checkmark) : null,
                 onTap: () => Navigator.pop(ctx, j.id),
               ),
             ListTile(
-              leading: const Icon(Icons.add),
+              leading: const Icon(CupertinoIcons.add),
               title: const Text('New journal'),
               onTap: () => Navigator.pop(ctx, ''),
             ),
@@ -216,7 +219,7 @@ class _GateState extends ConsumerState<JournalGate>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.lock_outline, size: 44),
+                        const Icon(CupertinoIcons.lock, size: 44),
                         const SizedBox(height: 20),
                         FilledButton(
                           onPressed: () async {
@@ -328,12 +331,21 @@ class _ShellState extends ConsumerState<JournalShell> {
                     ),
                   ),
                 ),
-                const Icon(Icons.expand_more),
+                const SizedBox(width: 2),
+                const Icon(CupertinoIcons.chevron_down, size: 14),
               ],
             ),
           ),
         ),
+        centerTitle: false,
         actions: [
+          Press(
+            builder: (source) => IconButton(
+              tooltip: 'New entry',
+              onPressed: () => write(source),
+              icon: const Icon(CupertinoIcons.square_pencil),
+            ),
+          ),
           IconButton(
             tooltip: 'Settings',
             onPressed: () => Navigator.push(
@@ -343,24 +355,43 @@ class _ShellState extends ConsumerState<JournalShell> {
                     SettingsPage(id: id, configure: () => widget.configure()),
               ),
             ),
-            icon: const Icon(Icons.tune_rounded),
+            icon: const Icon(CupertinoIcons.gear),
           ),
+          const SizedBox(width: 4),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.wb_sunny_outlined),
-            label: 'Today',
+      extendBody: true,
+      // a frosted bar the pages scroll under, with a hairline on top
+      bottomNavigationBar: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: Theme.of(context).dividerTheme.color!, width: 0.5)),
+            ),
+            child: NavigationBar(
+              selectedIndex: tab,
+              onDestinationSelected: (i) => setState(() => tab = i),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(CupertinoIcons.sun_max),
+                  selectedIcon: Icon(CupertinoIcons.sun_max_fill),
+                  label: 'Today',
+                ),
+                NavigationDestination(
+                  icon: Icon(CupertinoIcons.book),
+                  selectedIcon: Icon(CupertinoIcons.book_fill),
+                  label: 'Journal',
+                ),
+                NavigationDestination(
+                  icon: Icon(CupertinoIcons.chart_bar),
+                  selectedIcon: Icon(CupertinoIcons.chart_bar_fill),
+                  label: 'Insights',
+                ),
+              ],
+            ),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_stories_outlined),
-            label: 'Journal',
-          ),
-          NavigationDestination(icon: Icon(Icons.insights), label: 'Insights'),
-        ],
+        ),
       ),
       body: SafeArea(
         child: Center(
@@ -390,20 +421,15 @@ class _ShellState extends ConsumerState<JournalShell> {
                 }
                 if (tab == 2) return Insights(rows: rows);
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
                   children: [
                     Text(
-                      DateFormat('EEEE, MMMM d').format(now),
-                      style: type.labelLarge,
+                      DateFormat('EEEE, MMMM d').format(now).toUpperCase(),
+                      style: type.labelSmall?.copyWith(letterSpacing: 0.4, fontWeight: FontWeight.w600),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Today',
-                      style: type.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 2),
+                    Text(greeting(now), style: type.headlineLarge),
+                    const SizedBox(height: 20),
                     if (!settings.plain)
                       StreakPanel(
                         settings: settings,
@@ -421,19 +447,21 @@ class _ShellState extends ConsumerState<JournalShell> {
                         write: (source, prompt) =>
                             write(source, prompt: prompt),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                     ],
                     Press(
                       builder: (source) => !settings.enabled(Habit.daily)
-                          ? FilledButton.icon(
+                          ? FilledButton(
                               onPressed: () => write(source),
-                              icon: const Icon(Icons.edit_outlined),
-                              label: const Text('Write freely'),
+                              child: const Text('Write freely'),
                             )
-                          : OutlinedButton.icon(
-                              onPressed: () => write(source),
-                              icon: const Icon(Icons.edit_outlined),
-                              label: const Text('Write freely'),
+                          : Card(
+                              child: ListTile(
+                                leading: const Icon(CupertinoIcons.pencil),
+                                title: const Text('Write freely'),
+                                trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+                                onTap: () => write(source),
+                              ),
                             ),
                     ),
                     if (temporary)
@@ -455,6 +483,15 @@ class _ShellState extends ConsumerState<JournalShell> {
     );
   }
 }
+
+/// Morning from five to noon, afternoon until six, evening the rest.
+String greeting(DateTime now) => now.hour < 5
+    ? 'Good evening'
+    : now.hour < 12
+        ? 'Good morning'
+        : now.hour < 18
+            ? 'Good afternoon'
+            : 'Good evening';
 
 class Insights extends StatelessWidget {
   const Insights({super.key, required this.rows});

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,7 +63,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
                 title: Text(title),
                 subtitle: Text(detail),
                 onTap: open,
-                trailing: open == null ? null : const Icon(Icons.chevron_right),
+                trailing: open == null ? null : const Icon(CupertinoIcons.chevron_right),
               )
             : SwitchListTile.adaptive(
                 title: Text(title),
@@ -216,7 +217,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
               children: [
                 TextField(
                   decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(CupertinoIcons.search),
                     hintText: 'Search settings',
                   ),
                   onChanged: (v) =>
@@ -226,10 +227,10 @@ class _SettingsState extends ConsumerState<SettingsPage> {
                   const ListTile(title: Text('No matching settings')),
                 for (final group in groups.entries) ...[
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 24, 12, 8),
+                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 6),
                     child: Text(
-                      group.key,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      group.key.toUpperCase(),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(letterSpacing: 0.4),
                     ),
                   ),
                   Card(child: Column(children: group.value)),

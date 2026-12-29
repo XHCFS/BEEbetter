@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -139,7 +140,7 @@ class _NotesState extends ConsumerState<SessionNotes> {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: busy ? null : prepare,
-                icon: const Icon(Icons.calendar_today_outlined),
+                icon: const Icon(CupertinoIcons.calendar),
                 label: Text(
                   since == null
                       ? 'Choose start date'

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -125,14 +126,14 @@ class _BrowserState extends State<Browser> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(mode.label, style: type.titleMedium),
-                    const Icon(Icons.expand_more),
+                    const Icon(CupertinoIcons.chevron_down),
                   ],
                 ),
               ),
             ),
             IconButton(
               tooltip: 'Search journal',
-              icon: const Icon(Icons.search),
+              icon: const Icon(CupertinoIcons.search),
               onPressed: () => setState(() => mode = ViewMode.search),
             ),
           ],
@@ -158,7 +159,7 @@ class _BrowserState extends State<Browser> {
                 labelText: 'Search entries or moods',
                 suffixIcon: IconButton(
                   tooltip: 'Clear search',
-                  icon: const Icon(Icons.clear),
+                  icon: const Icon(CupertinoIcons.xmark_circle_fill),
                   onPressed: () => setState(search.clear),
                 ),
               ),
@@ -239,7 +240,7 @@ class MonthGrid extends StatelessWidget {
             IconButton(
               tooltip: 'Previous month',
               onPressed: () => change(DateTime(month.year, month.month - 1)),
-              icon: const Icon(Icons.chevron_left),
+              icon: const Icon(CupertinoIcons.chevron_left),
             ),
             Expanded(
               child: Text(
@@ -253,7 +254,7 @@ class MonthGrid extends StatelessWidget {
               onPressed: month.isBefore(DateTime(today.year, today.month))
                   ? () => change(DateTime(month.year, month.month + 1))
                   : null,
-              icon: const Icon(Icons.chevron_right),
+              icon: const Icon(CupertinoIcons.chevron_right),
             ),
           ],
         ),
@@ -304,7 +305,7 @@ class MonthGrid extends StatelessWidget {
         (active
             ? BeeTheme.honey
             : group != null
-            ? BeeTheme.peach
+            ? BeeTheme.honeySoft
             : null);
     return SizedBox(
       height: height + 8,
@@ -358,7 +359,7 @@ class MonthGrid extends StatelessWidget {
                         ),
                       ),
                       if (group != null)
-                        Icon(Icons.circle, size: 5, color: ink),
+                        Icon(CupertinoIcons.circle, size: 5, color: ink),
                     ],
                   ),
                 ),

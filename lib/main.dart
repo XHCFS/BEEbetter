@@ -18,6 +18,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks([
       'Noto Sans',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'Inter',
+    ], await rootBundle.loadString('assets/fonts/OFL-Inter.txt'));
   });
   final ports = await LocalPorts.open(await getApplicationSupportDirectory());
   runApp(
