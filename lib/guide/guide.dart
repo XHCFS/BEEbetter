@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import '../app/packs.dart';
 import '../app/ports.dart';
+import '../core/emotions.dart';
 import '../core/files.dart';
 
 /// One prompt with what the daily set needs to place it.
@@ -100,7 +101,8 @@ const _heavyMoods = {
   'anxious', 'scared', 'nervous', 'afraid', 'insecure', 'terrified', 'fear', 'stressed', 'overwhelmed',
 };
 
-bool isHeavy(String? mood) => mood != null && _heavyMoods.contains(mood.toLowerCase());
+bool isHeavy(String? mood) =>
+    mood != null && (emotionOf(mood)?.pleasant == false || _heavyMoods.contains(mood.toLowerCase()));
 
 /// What the daily set reads from a journal's history.
 class Signals {

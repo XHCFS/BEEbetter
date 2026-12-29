@@ -9,15 +9,16 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../../app/ports.dart';
+import '../../app/prefs.dart';
 import '../../core/markdown.dart';
 import '../../design/entry_route.dart';
 import '../../design/tokens.dart';
 import '../honeycomb/comb_index.dart';
 import '../../guide/safety.dart';
 import 'markdown_view.dart';
+import 'mood_picker.dart';
 import 'voice.dart';
 
-const feelings = ['happy', 'calm', 'neutral', 'sad', 'anxious', 'angry'];
 
 class Writing extends StatefulWidget {
   const Writing({
@@ -31,6 +32,7 @@ class Writing extends StatefulWidget {
     this.transcribe,
     this.concern,
     this.openLinked,
+    this.moodMethod = MoodMethod.quick,
   });
   final JournalStore store;
   final Future<String?> Function(String text)? readMood;
@@ -42,6 +44,7 @@ class Writing extends StatefulWidget {
 
   /// Opens the entry a `[[title]]` link points to.
   final void Function(String title)? openLinked;
+  final MoodMethod moodMethod;
   final EntrySummary? entry;
   final String? prompt;
   final SetStep? step;
@@ -398,56 +401,9 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> pickMood() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'How do you feel?',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.6,
-                children: [
-                  for (final m in feelings)
-                    Material(
-                      color: moodTint(m)
-                          .withValues(alpha: mood == m ? 1 : 0.45),
-                      borderRadius: BorderRadius.circular(BeeTheme.radius),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(BeeTheme.radius),
-                        onTap: () => Navigator.pop(context, m),
-                        child: Center(
-                          child: Text(
-                            m[0].toUpperCase() + m.substring(1),
-                            style: const TextStyle(
-                              color: BeeTheme.ink,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  Future<void> chooseMood() async {
+    final picked = await pickMood(context, widget.moodMethod, mood);
     if (picked == null || !mounted) return;
-    HapticFeedback.selectionClick();
     if (id == null) changed('');
     setState(() => mood = picked);
   }
@@ -607,7 +563,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                             ? 'How do you feel?'
                             : mood![0].toUpperCase() + mood!.substring(1),
                       ),
-                      onPressed: pickMood,
+                      onPressed: chooseMood,
                     ),
                   ),
                 ),

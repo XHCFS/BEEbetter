@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
+import '../../app/prefs.dart';
 import '../../core/files.dart' show slug;
 import '../../design/appearance.dart';
 import '../../design/tokens.dart';
@@ -126,6 +127,36 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       open: () => show(SessionNotes(id: widget.id)),
       icon: CupertinoIcons.person_2_fill,
       tint: const Color(0xff5AC8FA),
+    );
+    final method = ref.watch(moodMethodProvider);
+    add(
+      'Feelings',
+      'How you log a mood',
+      switch (method) {
+        MoodMethod.quick => 'Six moods, one tap.',
+        MoodMethod.meter => 'Pleasantness and energy first, then the precise word.',
+        MoodMethod.wheel => 'A core feeling first, then a more specific one.',
+      },
+      icon: CupertinoIcons.smiley_fill,
+      tint: const Color(0xffFF9500),
+      extra: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            for (final m in MoodMethod.values)
+              ChoiceChip(
+                label: Text(switch (m) {
+                  MoodMethod.quick => 'Quick',
+                  MoodMethod.meter => 'Mood meter',
+                  MoodMethod.wheel => 'Feelings wheel',
+                }),
+                selected: method == m,
+                onSelected: (_) => ref.read(moodMethodProvider.notifier).select(m),
+              ),
+          ],
+        ),
+      ),
     );
     add(
       'Guidance',

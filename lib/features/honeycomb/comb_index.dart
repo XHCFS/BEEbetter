@@ -1,6 +1,8 @@
 import 'package:flutter/painting.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/emotions.dart';
+
 /// One journal per list. IDs are opaque and timestamps are converted to local
 /// calendar dates once, outside the gesture/paint path.
 class CombEntry {
@@ -36,7 +38,17 @@ class CombEntry {
   }
 }
 
-Color moodTint(String mood) => switch (mood.toLowerCase()) {
+Color moodTint(String mood) => switch (emotionOf(mood)) {
+  (pleasant: true, energetic: true, word: _, core: _) => const Color(0xffffd681),
+  (pleasant: true, energetic: false, word: 'neutral', core: _) => const Color(0xffe6dece),
+  (pleasant: true, energetic: false, word: _, core: _) => const Color(0xffabe0c8),
+  (pleasant: false, energetic: false, word: _, core: _) => const Color(0xffafcdf0),
+  (pleasant: false, energetic: true, core: 'mad', word: _) => const Color(0xffffafa1),
+  (pleasant: false, energetic: true, word: _, core: _) => const Color(0xffcbb9ee),
+  null => _olderTint(mood),
+};
+
+Color _olderTint(String mood) => switch (mood.toLowerCase()) {
   'happy' ||
   'cheerful' ||
   'joy' ||

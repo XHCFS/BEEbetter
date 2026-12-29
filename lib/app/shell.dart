@@ -17,6 +17,7 @@ import '../features/today/daily_card.dart';
 import '../habit/streaks.dart';
 import '../features/settings/settings.dart';
 import 'ports.dart';
+import 'prefs.dart';
 import 'reminders.dart';
 import '../guide/safety.dart';
 
@@ -308,6 +309,7 @@ class _ShellState extends ConsumerState<JournalShell> {
   }) async {
     final ports = ref.read(portsProvider);
     final store = ports.store(id);
+    final method = ref.read(moodMethodProvider);
     final route = EntryRoute<bool>(
       source: source,
       builder: (_) => Writing(
@@ -319,6 +321,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         readVoiceMood: ports.readVoiceMood,
         transcribe: ports.speech?.transcribe,
         concern: () => showSupport(source, afterEntry: true),
+        moodMethod: method,
         openLinked: (title) async {
           final all = await store.watch((text: '')).first;
           final hit = all.where((e) => e.title.trim().toLowerCase() == title.toLowerCase()).firstOrNull;

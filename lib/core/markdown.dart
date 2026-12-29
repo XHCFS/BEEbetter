@@ -1,38 +1,9 @@
 import 'package:markdown/markdown.dart' as md;
 
+import 'emotions.dart';
+
 /// Feeling words a writer can tag inline as `:anxious:` or with an intensity, `:anxious 7:`.
-const feelingWords = [
-  'happy',
-  'joyful',
-  'grateful',
-  'proud',
-  'excited',
-  'hopeful',
-  'loved',
-  'calm',
-  'content',
-  'relieved',
-  'neutral',
-  'tired',
-  'bored',
-  'confused',
-  'sad',
-  'lonely',
-  'hurt',
-  'disappointed',
-  'anxious',
-  'worried',
-  'stressed',
-  'overwhelmed',
-  'scared',
-  'angry',
-  'frustrated',
-  'ashamed',
-  'guilty',
-  'jealous',
-  'surprised',
-  'disgusted',
-];
+final feelingWords = [for (final e in emotions) e.word];
 
 final feelingPattern = RegExp(':(${feelingWords.join('|')})(?: (10|[1-9]))?:');
 

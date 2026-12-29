@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/files.dart' show writeAtomic;
 
+/// How a mood is picked: six quick moods, the mood meter, or the feelings wheel.
+enum MoodMethod { quick, meter, wheel }
+
 /// App-wide choices kept in prefs.json, in memory only when there is no file.
 class Prefs {
   Prefs([this._file]);
@@ -40,3 +43,17 @@ class Prefs {
 
 final prefsProvider = Provider<Prefs>((_) => Prefs());
 
+class MoodMethodChoice extends Notifier<MoodMethod> {
+  @override
+  MoodMethod build() =>
+      MoodMethod.values.asNameMap()[ref.read(prefsProvider).read('mood')] ??
+      MoodMethod.quick;
+  void select(MoodMethod m) {
+    state = m;
+    ref.read(prefsProvider).write('mood', m.name);
+  }
+}
+
+final moodMethodProvider = NotifierProvider<MoodMethodChoice, MoodMethod>(
+  MoodMethodChoice.new,
+);
