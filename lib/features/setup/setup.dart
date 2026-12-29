@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
+import '../../design/cells.dart';
 import '../../design/motion.dart';
 import '../../design/press.dart';
 
@@ -113,7 +114,7 @@ class _SetupState extends State<Setup> {
     final baseline = step >= 2 && step <= 6;
     final i = step - 2;
     final heading = switch (step) {
-      0 => widget.first ? 'Your first journal' : 'Journal setup',
+      0 => widget.first ? 'Welcome to BEEbetter' : 'Journal setup',
       1 => 'What brings you here?',
       7 => 'Your daily rhythm',
       _ => 'Over the last two weeks…',
@@ -133,7 +134,7 @@ class _SetupState extends State<Setup> {
                   onPressed: busy ? null : () => Navigator.pop(context),
                 )
               : null,
-          title: Text(baseline ? 'WHO-5 · ${step - 1} of 5' : 'BEEbetter'),
+          title: Text(baseline ? 'Check-in · ${step - 1} of 5' : 'BEEbetter'),
           actions: [
             if (step > 0)
               TextButton(
@@ -168,6 +169,10 @@ class _SetupState extends State<Setup> {
                   key: ValueKey(step),
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
                   children: [
+                    if (step == 0 && widget.first) ...[
+                      const Align(alignment: Alignment.centerLeft, child: HoneyCells(filled: 3)),
+                      const SizedBox(height: 20),
+                    ],
                     Text(
                       heading,
                       style: type.headlineMedium?.copyWith(
@@ -176,8 +181,10 @@ class _SetupState extends State<Setup> {
                     ),
                     const SizedBox(height: 16),
                     if (step == 0) ...[
-                      const Text(
-                        'Each journal has its own entries, calendar and routine. You can switch journals from Today.',
+                      Text(
+                        widget.first
+                            ? 'A private journal that stays on this phone. Give it a name to begin.'
+                            : 'Each journal has its own entries, calendar and routine. You can switch journals from Today.',
                       ),
                       const SizedBox(height: 24),
                       TextField(
@@ -187,6 +194,7 @@ class _SetupState extends State<Setup> {
                         decoration: const InputDecoration(
                           labelText: 'Journal name',
                           hintText: 'My journal',
+                          counterText: '',
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -282,7 +290,7 @@ class _SetupState extends State<Setup> {
                       options(['Writing', 'Speaking'], mode, (v) => mode = v),
                       const SizedBox(height: 16),
                       const Text(
-                        'These preferences guide your routine. They don’t schedule notifications.',
+                        'You can change these any time in Settings.',
                       ),
                     ],
                     if (error != null)
