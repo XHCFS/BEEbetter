@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -38,8 +40,11 @@ class Browser extends StatefulWidget {
     required this.entries,
     required this.open,
     required this.today,
+    this.related,
   });
   final List<EntrySummary> entries;
+  final Future<List<EntryId>> Function(String query, List<EntrySummary> among)?
+  related;
   final OpenReflection open;
   final DateTime today;
   @override
@@ -50,6 +55,25 @@ class _BrowserState extends State<Browser> {
   ViewMode mode = ViewMode.honeycomb;
   late DateTime month = DateTime(widget.today.year, widget.today.month);
   final search = TextEditingController();
+  Timer? wait;
+  List<EntryId> close = const [];
+
+  // meaning search waits for a pause in typing, and a stale answer never replaces a newer one
+  void searched(String text) {
+    setState(() => close = const []);
+    wait?.cancel();
+    final q = text.trim();
+    if (q.length < 3 || widget.related == null) return;
+    wait = Timer(const Duration(milliseconds: 350), () async {
+      try {
+        final ids = await widget.related!(q, sorted);
+        if (mounted && search.text.trim() == q) setState(() => close = ids);
+      } catch (_) {
+        // word search still works when the model can't run
+      }
+    });
+  }
+
   late List<EntrySummary> sorted;
   late List<CombEntry> cells;
   late CombIndex index;
@@ -74,6 +98,7 @@ class _BrowserState extends State<Browser> {
 
   @override
   void dispose() {
+    wait?.cancel();
     search.dispose();
     super.dispose();
   }
@@ -99,6 +124,36 @@ class _BrowserState extends State<Browser> {
       }
     }
     final type = Theme.of(context).textTheme;
+    Widget tile(EntrySummary item) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Press(
+        builder: (source) => Card(
+          child: ListTile(
+            onTap: () => widget.open(source, item.id),
+            title: Text(item.heading),
+            subtitle: Text(
+              [
+                [
+                  DateFormat.jm().format(item.createdAt.toLocal()),
+                  item.type,
+                  ?item.cell.label,
+                ].join(' · '),
+                if (item.body.trim().isNotEmpty)
+                  item.body.trim().split('\n').first,
+              ].join('\n'),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ),
+    );
+    final shown = {for (final e in matches) e.id};
+    final extra = [
+      if (mode == ViewMode.search && query.isNotEmpty)
+        for (final id in close)
+          if (!shown.contains(id)) ?sorted.where((e) => e.id == id).firstOrNull,
+    ];
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -154,17 +209,20 @@ class _BrowserState extends State<Browser> {
             TextField(
               controller: search,
               autofocus: true,
-              onChanged: (_) => setState(() {}),
+              onChanged: searched,
               decoration: InputDecoration(
                 labelText: 'Search entries or moods',
                 suffixIcon: IconButton(
                   tooltip: 'Clear search',
                   icon: const Icon(CupertinoIcons.xmark_circle_fill),
-                  onPressed: () => setState(search.clear),
+                  onPressed: () {
+                    search.clear();
+                    searched('');
+                  },
                 ),
               ),
             ),
-          if (matches.isEmpty)
+          if (matches.isEmpty && extra.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Text(
@@ -181,31 +239,20 @@ class _BrowserState extends State<Browser> {
                 style: type.titleMedium,
               ),
             ),
-            for (final item in group.value)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Press(
-                  builder: (source) => Card(
-                    child: ListTile(
-                      onTap: () => widget.open(source, item.id),
-                      title: Text(item.heading),
-                      subtitle: Text(
-                        [
-                          [
-                            DateFormat.jm().format(item.createdAt.toLocal()),
-                            item.type,
-                            ?item.cell.label,
-                          ].join(' · '),
-                          if (item.body.trim().isNotEmpty)
-                            item.body.trim().split('\n').first,
-                        ].join('\n'),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
+            for (final item in group.value) tile(item),
+          ],
+          if (extra.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 20, bottom: 10),
+              child: Text(
+                'RELATED BY MEANING',
+                style: type.labelSmall?.copyWith(
+                  letterSpacing: 0.4,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
+            ),
+            for (final item in extra) tile(item),
           ],
         ],
       ],

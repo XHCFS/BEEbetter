@@ -29,6 +29,8 @@ class Preview implements AppPorts, Journals, Guide {
   @override
   Speech? get speech => null;
   @override
+  Future<List<EntryId>> related(String query, List<EntrySummary> among) async => const [];
+  @override
   Journals get journals => this;
   @override
   Guide get guide => this;

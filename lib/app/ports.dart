@@ -204,6 +204,9 @@ abstract interface class AppPorts {
   /// How a 16 kHz mono WAV recording sounds, read on the device; null when unsure.
   Future<String?> readVoiceMood(File wav);
 
+  /// Ids of [among] close in meaning to [query], closest first, worked out on the device.
+  Future<List<EntryId>> related(String query, List<EntrySummary> among);
+
   /// On-device transcription, or null where it isn't offered.
   Speech? get speech;
 }

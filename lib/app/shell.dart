@@ -430,6 +430,7 @@ class _ShellState extends ConsumerState<JournalShell> {
                 if (tab == 1) {
                   return Browser(
                     entries: rows,
+                    related: ref.read(portsProvider).related,
                     today: now,
                     open: (source, key) => write(
                       source,
