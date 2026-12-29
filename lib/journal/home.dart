@@ -1,3 +1,6 @@
+import '../design/press.dart';
+import '../design/entry_route.dart';
+import 'package:flutter/services.dart';
 import 'profile.dart';
 import 'setup.dart';
 import '../widgets/background_gradient.dart';
@@ -130,19 +133,19 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> edit({Entry? entry, Prompt? prompt}) async {
-    final message = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => Editor(
-          journal: widget.journal,
-          entry: entry,
-          prompt: prompt ?? entry?.prompt,
-        ),
+  Future<void> edit(BuildContext source, {Entry? entry, Prompt? prompt}) async {
+    final route = EntryRoute<String>(
+      source: source,
+      builder: (_) => Editor(
+        journal: widget.journal,
+        entry: entry,
+        prompt: prompt ?? entry?.prompt,
       ),
     );
+    final message = await Navigator.push(context, route);
+    await route.completed;
     if (!mounted || message == null) return;
+    if (message == "Entry saved") HapticFeedback.lightImpact();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -257,10 +260,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               icon: const Icon(Icons.person_outline),
             ),
           if (tab == 1)
-            IconButton(
-              tooltip: 'New entry',
-              onPressed: () => edit(),
-              icon: const Icon(Icons.add),
+            Press(
+              builder: (source) => IconButton(
+                tooltip: 'New entry',
+                onPressed: () => edit(source),
+                icon: const Icon(Icons.add),
+              ),
             ),
         ],
       ),
@@ -298,66 +303,72 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           },
         ),
         const SizedBox(height: 24),
-        FilledButton.icon(
-          onPressed: () => edit(),
-          icon: const Icon(Icons.edit_outlined),
-          label: const Text('New entry'),
+        Press(
+          builder: (source) => FilledButton.icon(
+            onPressed: () => edit(source),
+            icon: const Icon(Icons.edit_outlined),
+            label: const Text('New entry'),
+          ),
         ),
         const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(28),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [colors.primaryContainer, colors.secondaryContainer],
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                prompt?.category?.replaceAll('_', ' ').toUpperCase() ??
-                    'GUIDED REFLECTION',
-                style: theme.textTheme.labelLarge?.copyWith(letterSpacing: 1.2),
+        Press(
+          builder: (source) => Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [colors.primaryContainer, colors.secondaryContainer],
               ),
-              const SizedBox(height: 12),
-              if (prompt != null) ...[
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  prompt.content,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontFamily: 'serif',
-                    height: 1.3,
+                  prompt?.category?.replaceAll('_', ' ').toUpperCase() ??
+                      'GUIDED REFLECTION',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    letterSpacing: 1.2,
                   ),
                 ),
-                const SizedBox(height: 20),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    FilledButton(
-                      onPressed: loadingPrompts
-                          ? null
-                          : () => edit(prompt: prompt),
-                      child: const Text('Reflect'),
+                const SizedBox(height: 12),
+                if (prompt != null) ...[
+                  Text(
+                    prompt.content,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontFamily: 'serif',
+                      height: 1.3,
                     ),
-                    TextButton.icon(
-                      onPressed: loadingPrompts
-                          ? null
-                          : () => suggest(skip: prompt),
-                      icon: const Icon(Icons.shuffle),
-                      label: const Text('Another prompt'),
-                    ),
-                  ],
-                ),
-              ] else if (loadingPrompts)
-                const LinearProgressIndicator()
-              else
-                TextButton(
-                  onPressed: () => suggest(),
-                  child: const Text('Prompts unavailable. Retry'),
-                ),
-            ],
+                  ),
+                  const SizedBox(height: 20),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton(
+                        onPressed: loadingPrompts
+                            ? null
+                            : () => edit(source, prompt: prompt),
+                        child: const Text('Reflect'),
+                      ),
+                      TextButton.icon(
+                        onPressed: loadingPrompts
+                            ? null
+                            : () => suggest(skip: prompt),
+                        icon: const Icon(Icons.shuffle),
+                        label: const Text('Another prompt'),
+                      ),
+                    ],
+                  ),
+                ] else if (loadingPrompts)
+                  const LinearProgressIndicator()
+                else
+                  TextButton(
+                    onPressed: () => suggest(),
+                    child: const Text('Prompts unavailable. Retry'),
+                  ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 28),
@@ -415,34 +426,37 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       itemBuilder: (context, index) {
         if (index < widgets.length) return widgets[index];
         final e = visible[index - widgets.length];
-        return Card.filled(
-          margin: const EdgeInsets.only(top: 12),
-          child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 18,
-              vertical: 8,
-            ),
-            onTap: () => edit(entry: e),
-            leading: Icon(
-              e.voice ? Icons.graphic_eq : Icons.notes,
-              color: colors.primary,
-            ),
-            title: Text(
-              e.heading,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(
-              [
-                DateFormat(today ? 'h:mm a' : 'MMM d, y • h:mm a')
-                    .format(e.record.createdAt),
-                if (e.mood != null) e.mood!.name,
-                if (e.record.title != null && e.prompt != null)
-                  '\n${e.prompt!.content}',
-                if (e.record.content != null) '\n${e.record.content}',
-              ].join('  '),
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+        return Press(
+          builder: (source) => Card.filled(
+            margin: const EdgeInsets.only(top: 12),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 8,
+              ),
+              onTap: () => edit(source, entry: e),
+              leading: Icon(
+                e.voice ? Icons.graphic_eq : Icons.notes,
+                color: colors.primary,
+              ),
+              title: Text(
+                e.heading,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                [
+                  DateFormat(
+                    today ? 'h:mm a' : 'MMM d, y • h:mm a',
+                  ).format(e.record.createdAt),
+                  if (e.mood != null) e.mood!.name,
+                  if (e.record.title != null && e.prompt != null)
+                    '\n${e.prompt!.content}',
+                  if (e.record.content != null) '\n${e.record.content}',
+                ].join('  '),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
         );
@@ -472,7 +486,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ChoiceChip(
               label: Text('$d days'),
               selected: period == d,
-              onSelected: (_) => setState(() => period = d),
+              onSelected: (_) {
+                if (period != d) {
+                  HapticFeedback.selectionClick();
+                  setState(() => period = d);
+                }
+              },
             ),
         ],
       ),

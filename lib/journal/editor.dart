@@ -1,3 +1,4 @@
+import '../design/entry_route.dart';
 import '../widgets/emotion_wheel.dart';
 import '../widgets/markdown_toolbar.dart';
 
@@ -191,6 +192,7 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
       if (recording) {
         timer?.cancel();
         final path = await mic.stop();
+        HapticFeedback.mediumImpact();
         recording = false;
         if (path == null) throw StateError('Missing recording');
         final data = await File(path).readAsBytes();
@@ -218,6 +220,7 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
         );
         if (!mounted) return;
         seconds = 0;
+        HapticFeedback.mediumImpact();
         recording = true;
         timer = Timer.periodic(const Duration(seconds: 1), (_) {
           setState(() => seconds++);
@@ -282,6 +285,7 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
         ),
       );
       if (accept == true && mounted) {
+        HapticFeedback.selectionClick();
         setState(() {
           mood = value;
           suggested = true;
@@ -304,6 +308,7 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
       builder: (_) => EmotionWheel(selected: mood),
     );
     if (mounted && choice != null) {
+      HapticFeedback.selectionClick();
       setState(() {
         mood = choice;
         suggested = false;
@@ -329,7 +334,9 @@ class _EditorState extends State<Editor> with WidgetsBindingObserver {
             onPressed: close,
             icon: const Icon(Icons.close),
           ),
-          title: Text(widget.entry == null ? 'New entry' : 'Reflection'),
+          title: EntryHandle(
+            child: Text(widget.entry == null ? 'New entry' : 'Reflection'),
+          ),
           actions: [
             if (widget.entry != null)
               IconButton(
