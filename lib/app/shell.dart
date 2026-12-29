@@ -11,6 +11,7 @@ import '../design/entry_route.dart';
 import '../design/press.dart';
 import '../features/browser/browser.dart';
 import '../features/capture/writing.dart';
+import '../features/insights/insights.dart';
 import '../features/setup/setup.dart';
 import '../features/today/daily_card.dart';
 import '../habit/streaks.dart';
@@ -419,7 +420,7 @@ class _ShellState extends ConsumerState<JournalShell> {
                     ),
                   );
                 }
-                if (tab == 2) return Insights(rows: rows);
+                if (tab == 2) return Insights(rows: rows, now: now);
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
                   children: [
@@ -492,36 +493,3 @@ String greeting(DateTime now) => now.hour < 5
         : now.hour < 18
             ? 'Good afternoon'
             : 'Good evening';
-
-class Insights extends StatelessWidget {
-  const Insights({super.key, required this.rows});
-  final List<EntrySummary> rows;
-  @override
-  Widget build(BuildContext context) {
-    final days = rows
-        .map((r) => DateUtils.dateOnly(r.createdAt.toLocal()))
-        .toSet();
-    final totals = <String, int>{};
-    for (final row in rows) {
-      final label = row.cell.label;
-      if (label != null) totals[label] = (totals[label] ?? 0) + 1;
-    }
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text('Insights', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 20),
-        if (rows.isEmpty)
-          const Text(
-            'Your writing patterns will appear after your first entry.',
-          )
-        else
-          Text(
-            'You wrote ${rows.length} ${rows.length == 1 ? "entry" : "entries"} across ${days.length} ${days.length == 1 ? "day" : "days"}.',
-          ),
-        for (final e in totals.entries)
-          ListTile(title: Text(e.key), trailing: Text('${e.value}')),
-      ],
-    );
-  }
-}
