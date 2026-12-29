@@ -194,6 +194,36 @@ String _reason(String role, Prompt q, Pack pack, Signals s) {
   return 'From your pack ${pack.info.name}';
 }
 
+/// A page to read before a therapy session: the mood overview first, then the entries in the order they were written.
+String formatSessionNotes(List<EntrySummary> entries, DateTime since, DateTime now) {
+  String date(DateTime t) => '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+  final rows = [for (final e in entries) if (!e.createdAt.isBefore(since)) e]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+  final b = StringBuffer('Since my last session (${date(since)} to ${date(now)})\n\n');
+  if (rows.isEmpty) return '${b}No entries in this period.\n';
+  final moods = <String, int>{};
+  for (final e in rows) {
+    if (e.chosenMood ?? e.textMood ?? e.voiceMood case final m?) moods[m] = (moods[m] ?? 0) + 1;
+  }
+  final days = {for (final e in rows) date(e.createdAt)};
+  final heavyDays = {for (final e in rows) if (isHeavy(e.chosenMood ?? e.textMood ?? e.voiceMood)) date(e.createdAt)};
+  b.writeln('${rows.length} ${rows.length == 1 ? 'entry' : 'entries'} on ${days.length} ${days.length == 1 ? 'day' : 'days'}.');
+  if (moods.isNotEmpty) {
+    final sorted = moods.entries.toList()..sort((a, c) => c.value.compareTo(a.value));
+    b.writeln('Moods: ${[for (final m in sorted) '${m.key} ${m.value}'].join(', ')}.');
+    b.writeln('Harder days: ${heavyDays.length} of ${days.length}.');
+  }
+  b.writeln('\nThemes I want to discuss\n\n\n');
+  for (final e in rows) {
+    final mood = e.chosenMood ?? e.textMood ?? e.voiceMood;
+    b.writeln('${date(e.createdAt)}${e.title.isEmpty ? '' : ' · ${e.title}'}${mood == null ? '' : ' · $mood'}');
+    if (e.prompt != null) b.writeln('Prompt: ${e.prompt}');
+    b
+      ..writeln(e.body.trim())
+      ..writeln();
+  }
+  return b.toString();
+}
+
 /// Daily sets and prompt packs, backed by the journal folders.
 class LocalGuide implements Guide, PackFiles {
   LocalGuide(this.root, this.journals, this.builtIn);
@@ -249,6 +279,10 @@ class LocalGuide implements Guide, PackFiles {
     await out.writeAsString(Pack.encode(pack.info, pack.prompts));
     return out;
   }
+
+  @override
+  Future<String> sessionNotes(JournalId journal, DateTime since) async =>
+      formatSessionNotes(await journals.store(journal).watch((text: '')).first, since, DateTime.now());
 
   @override
   Future<Routine> plan(JournalId journal, Examination answers) async =>

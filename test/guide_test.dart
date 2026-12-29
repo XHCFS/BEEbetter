@@ -114,4 +114,19 @@ void main() {
     expect(calmExport.prompts.first.source, isNotEmpty);
     expect(() => Pack.decode('{"format":"zip"}'), throwsFormatException);
   });
+
+  test('session notes read oldest first, with a mood overview and only the period asked for', () {
+    final since = DateTime(2026, 12, 20);
+    final notes = formatSessionNotes([
+      EntrySummary(id: 'c', createdAt: DateTime(2026, 12, 28, 9), title: 'Later', body: 'second', chosenMood: 'sad', prompt: 'What weighed on you?'),
+      EntrySummary(id: 'b', createdAt: DateTime(2026, 12, 22, 9), title: '', body: 'first', chosenMood: 'calm'),
+      EntrySummary(id: 'a', createdAt: DateTime(2026, 12, 1), title: 'Old', body: 'too early'),
+    ], since, DateTime(2026, 12, 29));
+    expect(notes, contains('2 entries on 2 days'));
+    expect(notes, contains('Harder days: 1 of 2'));
+    expect(notes.indexOf('first'), lessThan(notes.indexOf('second')));
+    expect(notes, contains('Prompt: What weighed on you?'));
+    expect(notes, isNot(contains('too early')));
+    expect(formatSessionNotes([], since, DateTime(2026, 12, 29)), contains('No entries'));
+  });
 }
