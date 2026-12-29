@@ -1,0 +1,196 @@
+import 'package:beebetter/app/ports.dart';
+import 'package:beebetter/app/preview.dart';
+import 'package:beebetter/main.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class FakePorts extends Preview {
+  bool allow = false;
+  final calls = <String>[];
+  @override
+  Future<bool> authenticate() async => allow;
+  @override
+  Future<Routine> plan(String journal, Examination answers) {
+    calls.add(journal);
+    return super.plan(journal, answers);
+  }
+}
+
+void main() {
+  late FakePorts ports;
+  setUp(() {
+    ports = FakePorts();
+  });
+  tearDown(() => ports.dispose());
+  Future<void> start(WidgetTester t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(390, 900);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [portsProvider.overrideWithValue(ports)],
+        child: const BeeBetter(),
+      ),
+    );
+    await t.pumpAndSettle();
+  }
+
+  Future<void> tap(WidgetTester t, String label) async {
+    final target = find.text(label).first;
+    await t.ensureVisible(target);
+    await t.pumpAndSettle();
+    await t.tap(target);
+    await t.pumpAndSettle();
+  }
+
+  Future<void> stop(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Guided setup passes five ordered answers and preferences to the planner',
+    (t) async {
+      await start(t);
+      await t.enterText(find.byType(TextField).first, 'Self');
+      await tap(t, 'Continue');
+      await tap(t, 'Feel calmer');
+      await tap(t, 'Continue');
+      for (final answer in [
+        'Most of the time',
+        'All of the time',
+        'At no time',
+        'Some of the time',
+        'More than half of the time',
+      ]) {
+        await tap(t, answer);
+        await tap(t, 'Continue');
+      }
+      await tap(t, '15');
+      await tap(t, 'Evening');
+      await tap(t, 'Speaking');
+      await tap(t, 'Open journal');
+      final j = (await ports.watch().first).single;
+      expect(ports.calls, [j.id]);
+      expect(j.settings.answers.baseline, [4, 5, 0, 1, 3]);
+      expect(j.settings.answers.wellBeing, 52);
+      expect(j.settings.answers.goals, {Goal.calm});
+      expect(j.settings.answers.time, 'Evening');
+      expect(j.settings.answers.mode, 'Speaking');
+      expect(find.textContaining('15-minute'), findsOneWidget);
+      await tap(t, 'Another prompt');
+      await tap(t, 'Reflect');
+      await t.enterText(find.byType(TextField).last, 'Morning walk');
+      await tap(t, 'Done');
+      expect(find.textContaining('2 of 3'), findsOneWidget);
+      await stop(t);
+    },
+  );
+  testWidgets('Skip, write and switch to an independent plain journal', (
+    t,
+  ) async {
+    await start(t);
+    await tap(t, 'Skip questions');
+    await tap(t, 'Write freely');
+    await t.enterText(find.byType(TextField).first, 'Private title');
+    await t.enterText(find.byType(TextField).last, 'A thought');
+    await tap(t, 'Done');
+    await tap(t, 'My journal');
+    await tap(t, 'New journal');
+    await t.enterText(find.byType(TextField).first, 'Work');
+    await tap(t, 'Plain journal');
+    await tap(t, 'Open journal');
+    expect(find.text('Reflect'), findsNothing);
+    expect(ports.calls, hasLength(1));
+    await tap(t, 'Journal');
+    await tap(t, 'Honeycomb');
+    await tap(t, 'Timeline');
+    expect(find.text('Private title'), findsNothing);
+    await tap(t, 'Work');
+    await tap(t, 'My journal');
+    await tap(t, 'Journal');
+    await tap(t, 'Honeycomb');
+    await tap(t, 'Timeline');
+    await tap(t, 'Private title');
+    expect(find.text('A thought'), findsOneWidget);
+    await stop(t);
+  });
+  testWidgets('Locked journal gates the route stack on launch and resume', (
+    t,
+  ) async {
+    await ports.create(const JournalSettings('Locked', locked: true));
+    await start(t);
+    await tap(t, 'Unlock Locked');
+    expect(find.text('Reflect'), findsNothing);
+    ports.allow = true;
+    await tap(t, 'Unlock Locked');
+    await tap(t, 'Write freely');
+    await t.enterText(find.byType(TextField).last, 'Hidden');
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await t.pump();
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await t.pumpAndSettle();
+    expect(find.text('Hidden'), findsNothing);
+    await tap(t, 'Unlock Locked');
+    expect(find.text('Hidden'), findsOneWidget);
+    await stop(t);
+  });
+
+  testWidgets('A skipped prompt stays replaced after switching tabs', (
+    t,
+  ) async {
+    final id = await ports.create(const JournalSettings('Routine'));
+    await start(t);
+    final original = await ports.today(id);
+    await tap(t, 'Another prompt');
+    final changed = await ports.today(id);
+    expect(changed.first.id, isNot(original.first.id));
+    expect(changed.last, original.last);
+    await tap(t, 'Journal');
+    await tap(t, 'Today');
+    expect(find.text(changed.first.content), findsOneWidget);
+    await stop(t);
+  });
+
+  testWidgets('Calendar timeline and search open the same reflection', (
+    t,
+  ) async {
+    final id = await ports.create(
+      const JournalSettings('Archive', plain: true),
+    );
+    await ports.store(id).save((
+      id: null,
+      title: 'At the lake',
+      body: 'Still water',
+      prompt: null,
+    ));
+    await start(t);
+    await tap(t, 'Journal');
+    await tap(t, 'Honeycomb');
+    await tap(t, 'Calendar');
+    await tap(t, DateTime.now().day.toString());
+    await tap(t, 'At the lake');
+    expect(find.text('Still water'), findsOneWidget);
+    await tap(t, 'Done');
+    await t.tap(find.byType(CloseButton));
+    await t.pumpAndSettle();
+    await tap(t, 'Calendar');
+    await tap(t, 'Timeline');
+    await tap(t, 'At the lake');
+    await t.enterText(find.byType(TextField).last, 'Autumn water');
+    await tap(t, 'Done');
+    await t.tap(find.byTooltip('Search journal'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).first, 'autumn');
+    await t.pumpAndSettle();
+    await tap(t, 'At the lake');
+    expect(find.text('Autumn water'), findsOneWidget);
+    await stop(t);
+  });
+}
