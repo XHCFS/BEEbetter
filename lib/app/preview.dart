@@ -1,0 +1,154 @@
+import 'dart:async';
+
+import 'package:local_auth/local_auth.dart';
+
+import 'ports.dart';
+
+/// Session-only implementation for exercising the screens before integration.
+/// The prompt examples are fixtures. Production selection belongs to Guide.
+class Preview implements AppPorts, Journals, Guide {
+  final _journals = <JournalId, JournalSettings>{};
+  final _stores = <JournalId, PreviewStore>{};
+  final _updates = StreamController<void>.broadcast();
+  final _choices = <JournalId, int>{};
+  int _next = 0;
+  @override
+  bool get temporary => true;
+  @override
+  Journals get journals => this;
+  @override
+  Guide get guide => this;
+  @override
+  PreviewStore store(JournalId journal) =>
+      _stores.putIfAbsent(journal, PreviewStore.new);
+  @override
+  Future<bool> authenticate() async {
+    try {
+      return await LocalAuthentication().authenticate(
+        localizedReason: 'Unlock this journal',
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  List<JournalInfo> get _list => [
+    for (final row in _journals.entries) (id: row.key, settings: row.value),
+  ];
+  @override
+  Stream<List<JournalInfo>> watch() async* {
+    yield _list;
+    yield* _updates.stream.map((_) => _list);
+  }
+
+  @override
+  Future<JournalId> create(JournalSettings settings) async {
+    final id = (++_next).toString();
+    await update(id, settings);
+    return id;
+  }
+
+  @override
+  Future<void> update(JournalId id, JournalSettings settings) async {
+    _journals[id] = settings;
+    _updates.add(null);
+  }
+
+  @override
+  Future<void> delete(JournalId id) async {
+    _journals.remove(id);
+    _choices.remove(id);
+    _stores.remove(id)?.dispose();
+    _updates.add(null);
+  }
+
+  @override
+  Future<Routine> plan(JournalId journal, Examination answers) async {
+    _choices[journal] = 0;
+    return (minutes: answers.minutes, goals: answers.goals);
+  }
+
+  static const examples = [
+    'What is one small thing you noticed today?',
+    'What would you like to remember about today?',
+    'What took more energy than you expected?',
+    'What would make tomorrow a little easier?',
+  ];
+  DailyPrompt _prompt(JournalId id, int offset) {
+    final i = offset % examples.length;
+    final minutes = _journals[id]!.answers.minutes;
+    return (
+      id: 'sample-$i',
+      content: examples[i],
+      reason: 'A sample reflection for your $minutes-minute routine.',
+      exercise: 'Free writing',
+      source: 'Preview prompt',
+    );
+  }
+
+  @override
+  Future<DailySet> today(JournalId journal) async {
+    final settings = _journals[journal]!;
+    if (settings.plain) return [];
+    final count = switch (settings.answers.minutes) {
+      1 => 1,
+      15 => 3,
+      _ => 2,
+    };
+    return [
+      for (int i = 0; i < count; i++)
+        _prompt(journal, (_choices[journal] ?? 0) + i),
+    ];
+  }
+
+  @override
+  Future<DailyPrompt> another(
+    JournalId journal, {
+    required PromptId skipped,
+  }) async {
+    final index = (_choices[journal] ?? 0) - 1 + examples.length;
+    _choices[journal] = index;
+    return _prompt(journal, index);
+  }
+
+  void dispose() {
+    _updates.close();
+    for (final s in _stores.values) {
+      s.dispose();
+    }
+  }
+}
+
+class PreviewStore implements JournalStore {
+  final _entries = <EntryId, EntrySummary>{};
+  final _updates = StreamController<void>.broadcast();
+  @override
+  Stream<List<EntrySummary>> watch(EntryQuery query) async* {
+    List<EntrySummary> snapshot() => _entries.values.toList().reversed.toList();
+    yield snapshot();
+    yield* _updates.stream.map((_) => snapshot());
+  }
+
+  @override
+  Future<EntrySummary> load(EntryId id) async => _entries[id]!;
+  @override
+  Future<EntryId> save(EntryDraft draft) async {
+    final id = draft.id ?? _entries.length.toString();
+    final old = _entries[id];
+    _entries[id] = EntrySummary(
+      id: id,
+      createdAt: old?.createdAt ?? DateTime.now(),
+      title: draft.title,
+      body: draft.body,
+      prompt: draft.prompt,
+      chosenMood: old?.chosenMood,
+      textMood: old?.textMood,
+      voiceMood: old?.voiceMood,
+      type: old?.type ?? 'Text',
+    );
+    _updates.add(null);
+    return id;
+  }
+
+  void dispose() => _updates.close();
+}
