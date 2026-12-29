@@ -1,9 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Permissions for voice emotion detection -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Only for transcription model files explicitly requested by the user. -->
     <uses-permission android:name="android.permission.INTERNET" />
     
     <application
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:label="beebetter"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
