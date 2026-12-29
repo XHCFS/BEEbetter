@@ -140,6 +140,13 @@ Habit features exist to help people come back, borrowing what works from Duoling
 
 ## Visual language
 
+**Playful, but modern and professionally designed.** The rule that keeps both: play lives in a few chosen places, and everything else is restrained.
+- **Play lives in**: the hand-drawn illustrations and the bee, motion (springs, the filing moment, celebrations), micro-copy, empty states, milestones, and the offset-fill mood chips.
+- **Restraint everywhere else**: the chrome (bars, lists, settings, forms, the editor) is quiet, precise and consistent. One type scale, one 4-point spacing grid, aligned edges, generous whitespace, no ornament on screens where people write or read.
+- **The writing surface is sacred**: while writing, nothing moves, nothing decorates, nothing distracts.
+- **Play steps back on hard days**: celebrations and jokes are muted when the context shows a heavy stretch, and the app is simply calm.
+- **The bar**: the polish of Apple's own apps and Things 3, the warmth of Duolingo and Headspace, and none of the clutter of either.
+
 The app should look like the artist's drawings came to life, so the bee mascot will fit without redesign:
 - **Paper and ink**: a warm paper background (`#FBF7EF`) and ink-purple text and lines (`#2D1E3E`). Dark mode is ink night: background `#1B1325` and paper-coloured text.
 - **Honey** (`#F2B33D`) is the one accent: primary buttons, today's cell, the streak.
