@@ -1,0 +1,372 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart';
+
+import '../../app/ports.dart';
+import '../../design/entry_route.dart';
+import '../../design/press.dart';
+import '../../design/tokens.dart';
+import '../honeycomb/comb_index.dart';
+import '../honeycomb/honeycomb.dart';
+
+enum ViewMode {
+  honeycomb('Honeycomb'),
+  calendar('Calendar'),
+  timeline('Timeline'),
+  search('Search');
+
+  const ViewMode(this.label);
+  final String label;
+}
+
+extension JournalItem on EntrySummary {
+  String get heading =>
+      title.trim().isNotEmpty ? title : prompt ?? 'Untitled entry';
+  CombEntry get cell => CombEntry(
+    id: id,
+    createdAt: createdAt,
+    title: heading,
+    chosenMood: chosenMood,
+    voiceMood: voiceMood,
+    textMood: textMood,
+  );
+}
+
+class Browser extends StatefulWidget {
+  const Browser({
+    super.key,
+    required this.entries,
+    required this.open,
+    required this.today,
+  });
+  final List<EntrySummary> entries;
+  final OpenReflection open;
+  final DateTime today;
+  @override
+  State<Browser> createState() => _BrowserState();
+}
+
+class _BrowserState extends State<Browser> {
+  ViewMode mode = ViewMode.honeycomb;
+  late DateTime month = DateTime(widget.today.year, widget.today.month);
+  final search = TextEditingController();
+  late List<EntrySummary> sorted;
+  late List<CombEntry> cells;
+  late CombIndex index;
+  void populate() {
+    sorted = [...widget.entries]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    cells = sorted.map((e) => e.cell).toList();
+    index = CombIndex(cells);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    populate();
+  }
+
+  @override
+  void didUpdateWidget(Browser old) {
+    super.didUpdateWidget(old);
+    if (old.entries != widget.entries) populate();
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final query = search.text.trim().toLowerCase();
+    final matches = mode != ViewMode.search || query.isEmpty
+        ? sorted
+        : sorted
+              .where(
+                (e) => [e.title, e.prompt, e.body, e.type, e.cell.label]
+                    .whereType<String>()
+                    .any((v) => v.toLowerCase().contains(query)),
+              )
+              .toList();
+    final groups = <DateTime, List<EntrySummary>>{};
+    if (mode == ViewMode.timeline || mode == ViewMode.search) {
+      for (final e in matches) {
+        groups
+            .putIfAbsent(DateUtils.dateOnly(e.createdAt.toLocal()), () => [])
+            .add(e);
+      }
+    }
+    final type = Theme.of(context).textTheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      key: PageStorageKey(mode),
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'Journal',
+              style: type.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            PopupMenuButton<ViewMode>(
+              tooltip: 'Change journal view',
+              initialValue: mode,
+              onSelected: (m) => setState(() => mode = m),
+              itemBuilder: (_) => [
+                for (final m in ViewMode.values)
+                  PopupMenuItem(value: m, child: Text(m.label)),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(mode.label, style: type.titleMedium),
+                    const Icon(Icons.expand_more),
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Search journal',
+              icon: const Icon(Icons.search),
+              onPressed: () => setState(() => mode = ViewMode.search),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (mode == ViewMode.honeycomb)
+          Honeycomb(entries: cells, today: widget.today, onOpen: widget.open)
+        else if (mode == ViewMode.calendar)
+          MonthGrid(
+            month: month,
+            today: widget.today,
+            index: index,
+            onOpen: widget.open,
+            change: (d) => setState(() => month = d),
+          )
+        else ...[
+          if (mode == ViewMode.search)
+            TextField(
+              controller: search,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: 'Search entries or moods',
+                suffixIcon: IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.clear),
+                  onPressed: () => setState(search.clear),
+                ),
+              ),
+            ),
+          if (matches.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                query.isNotEmpty && mode == ViewMode.search
+                    ? 'No matching entries.'
+                    : 'Your first entry will appear here.',
+              ),
+            ),
+          for (final group in groups.entries) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 20, bottom: 10),
+              child: Text(
+                DateFormat.yMMMEd().format(group.key),
+                style: type.titleMedium,
+              ),
+            ),
+            for (final item in group.value)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Press(
+                  builder: (source) => Card(
+                    child: ListTile(
+                      onTap: () => widget.open(source, item.id),
+                      title: Text(item.heading),
+                      subtitle: Text(
+                        [
+                          [
+                            DateFormat.jm().format(item.createdAt.toLocal()),
+                            item.type,
+                            ?item.cell.label,
+                          ].join(' · '),
+                          if (item.body.trim().isNotEmpty)
+                            item.body.trim().split('\n').first,
+                        ].join('\n'),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
+class MonthGrid extends StatelessWidget {
+  const MonthGrid({
+    super.key,
+    required this.month,
+    required this.today,
+    required this.index,
+    required this.onOpen,
+    required this.change,
+  });
+  final DateTime month, today;
+  final CombIndex index;
+  final OpenReflection onOpen;
+  final ValueChanged<DateTime> change;
+  @override
+  Widget build(BuildContext context) {
+    final offset = month.weekday - 1;
+    final n = DateUtils.getDaysInMonth(month.year, month.month);
+    final size = MediaQuery.textScalerOf(context).scale(14);
+    final width = (size * 2.7).clamp(48.0, 88.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'Previous month',
+              onPressed: () => change(DateTime(month.year, month.month - 1)),
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                DateFormat.yMMMM().format(month),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Next month',
+              onPressed: month.isBefore(DateTime(today.year, today.month))
+                  ? () => change(DateTime(month.year, month.month + 1))
+                  : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, b) => SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: b.maxWidth.clamp(7 * width, double.infinity),
+              child: Table(
+                children: [
+                  TableRow(
+                    children: [
+                      for (final name in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Center(child: Text(name)),
+                        ),
+                    ],
+                  ),
+                  for (int r = 0; r < (offset + n + 6) ~/ 7; r++)
+                    TableRow(
+                      children: [
+                        for (int c = 0; c < 7; c++)
+                          dayCell(7 * r + c - offset + 1, n, width),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'A dot marks a day with entries. Select a date to read them.',
+        ),
+      ],
+    );
+  }
+
+  Widget dayCell(int day, int n, double height) {
+    if (day < 1 || day > n) return const SizedBox.shrink();
+    final date = DateTime(month.year, month.month, day);
+    final group = index.at(CombLevel.days, date);
+    final active = DateUtils.isSameDay(date, today);
+    final color =
+        group?.tint ??
+        (active
+            ? BeeTheme.honey
+            : group != null
+            ? BeeTheme.peach
+            : null);
+    return SizedBox(
+      height: height + 8,
+      child: Press(
+        builder: (source) {
+          final ink = color == null
+              ? Theme.of(source).colorScheme.onSurface
+              : BeeTheme.ink;
+          void open() => Navigator.of(source).push(
+            EntryRoute<void>(
+              source: source,
+              builder: (_) => DayEntries(
+                date: date,
+                entries: group?.entries ?? const [],
+                open: onOpen,
+              ),
+            ),
+          );
+          return Semantics(
+            button: true,
+            onTap: open,
+            label: [
+              DateFormat.yMMMMEEEEd().format(date),
+              if (active) 'Today',
+              '${group?.entries.length ?? 0} entries',
+              ...?group?.labels,
+            ].join(', '),
+            child: ExcludeSemantics(
+              child: InkWell(
+                onTap: open,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  margin: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(14),
+                    border: active
+                        ? Border.all(width: 2, color: const Color(0xffaa6900))
+                        : null,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$day',
+                        style: TextStyle(
+                          color: ink,
+                          fontWeight: group != null
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                        ),
+                      ),
+                      if (group != null)
+                        Icon(Icons.circle, size: 5, color: ink),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

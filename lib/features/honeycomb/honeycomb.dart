@@ -107,7 +107,8 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
     final route = EntryRoute<void>(
       source: source,
       hexagon: true,
-      builder: (_) => _Day(date: d, entries: entries, open: widget.onOpen),
+      builder: (_) =>
+          DayEntries(date: d, entries: entries, open: widget.onOpen),
     );
     await Navigator.of(context).push(route);
   }
@@ -560,8 +561,13 @@ class _Outline extends CustomPainter {
   bool shouldRepaint(_Outline old) => ink != old.ink || weight != old.weight;
 }
 
-class _Day extends StatelessWidget {
-  const _Day({required this.date, required this.entries, required this.open});
+class DayEntries extends StatelessWidget {
+  const DayEntries({
+    super.key,
+    required this.date,
+    required this.entries,
+    required this.open,
+  });
   final DateTime date;
   final List<CombEntry> entries;
   final OpenReflection open;
