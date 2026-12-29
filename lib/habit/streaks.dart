@@ -75,14 +75,25 @@ class StreakPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: s.days > 0 ? BeeTheme.honey : type.bodySmall?.color),
+              Icon(
+                icon,
+                size: 18,
+                color: s.days > 0 ? BeeTheme.honey : type.bodySmall?.color,
+              ),
               const SizedBox(width: 6),
-              Text('${s.days}', style: type.headlineMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+              Text(
+                '${s.days}',
+                style: type.headlineMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 2),
           Text(
-            s.freezes > 0 ? '$label · ${s.freezes} ${s.freezes == 1 ? 'freeze' : 'freezes'}' : label,
+            s.freezes > 0
+                ? '$label · ${s.freezes} ${s.freezes == 1 ? 'freeze' : 'freezes'}'
+                : label,
             style: type.bodySmall,
           ),
         ],
@@ -93,15 +104,38 @@ class StreakPanel extends StatelessWidget {
         {1, 7, 30, 100, 365}.contains(journal.days) &&
         entries.any((e) => _day(e.createdAt) == _day(today));
     final note = [
-      if (journal.returning && settings.enabled(Habit.journal)) 'Welcome back. One sentence is enough today.',
+      if (journal.returning && settings.enabled(Habit.journal))
+        'Welcome back. One sentence is enough today.',
       if (milestone)
         "${settings.enabled(Habit.celebrations) ? '✦  ' : ''}${journal.days == 1 ? 'Your first day of writing.' : '${journal.days} days of writing.'}",
     ];
     final stats = [
-      if (settings.enabled(Habit.journal)) stat('Day streak', journal, CupertinoIcons.flame_fill),
-      if (settings.enabled(Habit.prompts)) stat('Set streak', prompts, CupertinoIcons.checkmark_seal_fill),
+      if (settings.enabled(Habit.journal))
+        stat('Day streak', journal, CupertinoIcons.flame_fill),
+      if (settings.enabled(Habit.prompts))
+        stat('Set streak', prompts, CupertinoIcons.checkmark_seal_fill),
     ];
     if (stats.isEmpty && note.isEmpty) return const SizedBox.shrink();
+    // zeros on day one read like a score already lost, so a new journal gets a welcome instead
+    if (entries.isEmpty && stats.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Card(
+          child: ListTile(
+            contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            leading: const Icon(
+              CupertinoIcons.flame,
+              color: BeeTheme.honey,
+              size: 28,
+            ),
+            title: const Text('Your streak starts with one entry'),
+            subtitle: const Text(
+              'A sentence counts. Each week you keep it earns a freeze for a day you miss.',
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Card(
