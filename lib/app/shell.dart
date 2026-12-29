@@ -17,6 +17,7 @@ import '../features/today/daily_card.dart';
 import '../habit/streaks.dart';
 import '../features/settings/settings.dart';
 import 'ports.dart';
+import 'reminders.dart';
 
 class JournalGate extends ConsumerStatefulWidget {
   const JournalGate({super.key});
@@ -40,8 +41,12 @@ class _GateState extends ConsumerState<JournalGate>
     super.dispose();
   }
 
+  // reminders follow journal settings and are planned again on every return to the app
+  void remind() => unawaited(reschedule(ref.read(portsProvider)).catchError((_) {}));
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) remind();
     if (state == AppLifecycleState.paused &&
         unlocked != null &&
         !authenticating) {
@@ -156,7 +161,14 @@ class _GateState extends ConsumerState<JournalGate>
           );
 
   @override
-  Widget build(BuildContext context) => ref
+  Widget build(BuildContext context) {
+    ref.listen(journalsProvider, (_, next) {
+      if (next.hasValue) remind();
+    });
+    return _build(context);
+  }
+
+  Widget _build(BuildContext context) => ref
       .watch(journalsProvider)
       .when(
         loading: () =>
@@ -308,6 +320,7 @@ class _ShellState extends ConsumerState<JournalShell> {
       ),
     );
     final changed = await Navigator.push(source, route);
+    unawaited(reschedule(ports).catchError((_) {}));
     return changed ?? false;
   }
 
