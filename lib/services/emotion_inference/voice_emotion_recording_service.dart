@@ -83,7 +83,6 @@ class VoiceEmotionRecordingService {
   // Better options: Silero VAD (ONNX model) or improved energy-based with ZCR
   static const double _silenceThreshold = 0.01; // RMS threshold for silence detection
   static const double _zcrThreshold = 0.05; // Zero-crossing rate threshold
-  static const int _minVoiceSamples = 8000; // Minimum samples (0.5s) to consider as voice
   
   // Stream controller for results
   final _resultController = StreamController<EmotionResult>.broadcast();
