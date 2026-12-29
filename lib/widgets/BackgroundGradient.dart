@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'dart:math';
 
 // NOTE:
@@ -38,10 +39,13 @@ class _BackgroundGradientState extends State<BackgroundGradient> {
         final canvasSize = Size(constraints.maxWidth, constraints.maxHeight);
 
         // Create the painter only if size changed or it's null
-        if (honeycombPainter == null || lastSize != canvasSize) {
+        if (honeycombPainter == null ||
+            lastSize != canvasSize ||
+            honeycombPainter?.color !=
+                Theme.of(context).colorScheme.primary.withAlpha(16)) {
           honeycombPainter = HoneycombPainter(
             size: canvasSize,
-            color: Theme.of(context).colorScheme.inversePrimary.withAlpha(40),
+            color: Theme.of(context).colorScheme.primary.withAlpha(16),
             hexagonRadius: 37,
             fillProbability: 0.25,
             removeProbability: 0.7,
@@ -57,7 +61,10 @@ class _BackgroundGradientState extends State<BackgroundGradient> {
               height: double.infinity,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [surfaceContainerDark, Theme.of(context).colorScheme.surface],
+                  colors: [
+                    surfaceContainerDark,
+                    Theme.of(context).colorScheme.surface,
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -68,9 +75,7 @@ class _BackgroundGradientState extends State<BackgroundGradient> {
             SizedBox(
               width: canvasSize.width,
               height: canvasSize.height,
-              child: CustomPaint(
-                painter: honeycombPainter!,
-              ),
+              child: CustomPaint(painter: honeycombPainter!),
             ),
 
             widget.body,
@@ -81,14 +86,13 @@ class _BackgroundGradientState extends State<BackgroundGradient> {
   }
 }
 
-
 // -------------------- CustomPainter for Hexagons --------------------
 class HoneycombPainter extends CustomPainter {
   final Color color;
   final double hexagonRadius;
-  final double fillProbability;   // chance a hexagon is filled
+  final double fillProbability; // chance a hexagon is filled
   final double removeProbability; // chance a hexagon is missing
-  final Random random = Random();
+  final Random random = Random(42);
 
   // Precomputed hexagons
   final List<_HexagonInfo> hexagons;
@@ -120,7 +124,13 @@ class HoneycombPainter extends CustomPainter {
         bool isRemoved = random.nextDouble() < removeProbability;
         bool isFilled = !isRemoved && (random.nextDouble() < fillProbability);
 
-        hexagons.add(_HexagonInfo(center: Offset(dx, dy), filled: isFilled, removed: isRemoved));
+        hexagons.add(
+          _HexagonInfo(
+            center: Offset(dx, dy),
+            filled: isFilled,
+            removed: isRemoved,
+          ),
+        );
       }
     }
   }
@@ -130,10 +140,10 @@ class HoneycombPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4;
+      ..strokeWidth = 1.5;
 
     final fillPaint = Paint()
-      ..color = color.withAlpha(40)
+      ..color = color.withAlpha(10)
       ..style = PaintingStyle.fill;
 
     for (var hex in hexagons) {
@@ -150,7 +160,10 @@ class HoneycombPainter extends CustomPainter {
     // Compute all 6 points of the hexagon
     List<Offset> points = List.generate(6, (i) {
       double angle = pi / 3 * i - pi / 6; // flat-top orientation
-      return Offset(center.dx + radius * cos(angle), center.dy + radius * sin(angle));
+      return Offset(
+        center.dx + radius * cos(angle),
+        center.dy + radius * sin(angle),
+      );
     });
 
     for (int i = 0; i < 6; i++) {
@@ -179,14 +192,18 @@ class HoneycombPainter extends CustomPainter {
     return path;
   }
 
-
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(HoneycombPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _HexagonInfo {
   final Offset center;
   final bool filled;
   final bool removed;
-  _HexagonInfo({required this.center, this.filled = false, this.removed = false});
+  _HexagonInfo({
+    required this.center,
+    this.filled = false,
+    this.removed = false,
+  });
 }

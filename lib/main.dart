@@ -1,69 +1,93 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:beebetter/pages/MainPage/MainPage.dart';
-import 'package:beebetter/data/database/app_database.dart';
-import 'package:beebetter/prompting_system/services/prompt_initalizer.dart';
 
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  
-  // Initialize database
-  final db = AppDatabase();
-  
-  // Initialize prompts from JSON
-  try {
-    final initService = PromptInitializationService(db);
-    final jsonContent = await rootBundle.loadString('assets/prompts.json');
-    await initService.initializePromptsFromJson(jsonContent);
-  } catch (e) {
-    debugPrint('Failed to initialize prompts: $e');
-  }
-  
-  // Get or create default user
-  final users = await db.select(db.user).get();
-  int userId;
-  if (users.isEmpty) {
-    userId = await db.into(db.user).insert(
-      UserCompanion.insert(name: 'User'),
+import 'data/database/app_database.dart';
+import 'journal/home.dart';
+import 'journal/journal.dart';
+import 'prompting_system/services/prompt_initalizer.dart';
+
+void main() => runApp(const BeeBetter());
+
+class BeeBetter extends StatelessWidget {
+  const BeeBetter({super.key});
+
+  ThemeData theme(Brightness brightness) {
+    final colors = ColorScheme.fromSeed(
+      seedColor: const Color(0xffda8c11),
+      brightness: brightness,
     );
-  } else {
-    userId = users.first.id;
+    return ThemeData(
+      colorScheme: colors,
+      useMaterial3: true,
+      scaffoldBackgroundColor: colors.surface,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: colors.surfaceContainerLow,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide.none,
+        ),
+      ),
+      filledButtonTheme: const FilledButtonThemeData(
+        style: ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 52))),
+      ),
+    );
   }
-  
-  runApp(MyApp(db: db, userId: userId));
-}
-
-class MyApp extends StatelessWidget {
-  final AppDatabase db;
-  final int userId;
-  
-  const MyApp({super.key, required this.db, required this.userId});
 
   @override
-  Widget build(BuildContext context) {
-    final colorAccent = Colors.orangeAccent;
-    final baseScheme = ColorScheme.fromSeed(seedColor: Colors.orangeAccent);
-    final baseInversePrimary = baseScheme.inversePrimary;
-    final lightInversePrimary = lighten(baseInversePrimary, 0.08);
-    final colorScheme = ColorScheme.fromSeed(seedColor: colorAccent).copyWith(
-      inversePrimary: lightInversePrimary,
-      error: Colors.redAccent,
-    );
-
-    return MaterialApp(
-      title: 'BEEbetter',
-      theme: ThemeData(
-        colorScheme: colorScheme,
-      ),
-      home: MainPage(db: db, userId: userId),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'BEEbetter',
+    debugShowCheckedModeBanner: false,
+    theme: theme(Brightness.light),
+    darkTheme: theme(Brightness.dark),
+    home: const Startup(),
+  );
 }
 
+class Startup extends StatefulWidget {
+  const Startup({super.key});
+  @override
+  State<Startup> createState() => _StartupState();
+}
 
-Color lighten(Color color, [double amount = 0.1]) {
-  // Convert to HSL to adjust lightness
-  final hsl = HSLColor.fromColor(color);
-  final hslLight = hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0));
-  return hslLight.toColor();
+class _StartupState extends State<Startup> {
+  late Future<Journal> opening = open();
+  Future<Journal> open() async {
+    final db = AppDatabase();
+    try {
+      final users = await db.select(db.user).get();
+      final id = users.isEmpty
+          ? await db.into(db.user).insert(UserCompanion.insert(name: 'User'))
+          : users.first.id;
+      try {
+        await PromptInitializationService(db).initializePromptsFromJson(
+          await rootBundle.loadString('assets/prompts.json'),
+        );
+      } catch (_) {
+        // A missing prompt pack must never block access to existing entries.
+      }
+      return Journal(db, id);
+    } catch (_) {
+      await db.close();
+      rethrow;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Journal>(
+    future: opening,
+    builder: (context, snapshot) {
+      if (snapshot.hasData) return Home(journal: snapshot.requireData);
+      return Scaffold(
+        body: Center(
+          child: snapshot.hasError
+              ? FilledButton(
+                  onPressed: () => setState(() => opening = open()),
+                  child: const Text('Couldn’t open journal. Try again'),
+                )
+              : const CircularProgressIndicator(),
+        ),
+      );
+    },
+  );
 }

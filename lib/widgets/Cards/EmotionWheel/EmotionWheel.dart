@@ -1,204 +1,234 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:smooth_page_indicator/smooth_page_indicator.dart';
-import 'package:beebetter/widgets/Cards/EmotionWheel/EmotionsGrid.dart';
+
+import '../../../data/database/tables.dart';
+
+const families = {
+  'Joy': [
+    Mood.cheerful,
+    Mood.content,
+    Mood.proud,
+    Mood.optimistic,
+    Mood.excited,
+    Mood.enthusiastic,
+    Mood.playful,
+    Mood.satisfied,
+    Mood.grateful,
+  ],
+  'Trust': [
+    Mood.secure,
+    Mood.confident,
+    Mood.supported,
+    Mood.accepted,
+    Mood.compassionate,
+    Mood.affectionate,
+    Mood.warm,
+    Mood.sentimental,
+    Mood.tender,
+    Mood.caring,
+    Mood.romantic,
+    Mood.passionate,
+    Mood.faithful,
+    Mood.assured,
+    Mood.reliable,
+  ],
+  'Fear': [
+    Mood.afraid,
+    Mood.anxious,
+    Mood.insecure,
+    Mood.scared,
+    Mood.nervous,
+    Mood.terrified,
+    Mood.panicked,
+    Mood.helpless,
+    Mood.apprehensive,
+  ],
+  'Surprise': [
+    Mood.surprised,
+    Mood.amazed,
+    Mood.astonished,
+    Mood.confused,
+    Mood.shocked,
+    Mood.perplexed,
+    Mood.disoriented,
+    Mood.startled,
+  ],
+  'Sadness': [
+    Mood.sad,
+    Mood.lonely,
+    Mood.disappointed,
+    Mood.hurt,
+    Mood.guilty,
+    Mood.depressed,
+    Mood.grief,
+    Mood.isolated,
+    Mood.hopeless,
+  ],
+  'Disgust': [Mood.disgusted, Mood.contemptuous, Mood.resentful],
+  'Anger': [
+    Mood.angry,
+    Mood.frustrated,
+    Mood.irritated,
+    Mood.enraged,
+    Mood.jealous,
+    Mood.furious,
+    Mood.annoyed,
+  ],
+  'Anticipation': [
+    Mood.interested,
+    Mood.curious,
+    Mood.eager,
+    Mood.hopeful,
+    Mood.alert,
+    Mood.expectant,
+  ],
+};
 
 class EmotionWheel extends StatefulWidget {
-  final List<List<String>> emotionItems;
-  final int levels;
-  final List<String?> selectedEmotions;
-  final void Function(int level, String emotion) onEmotionSelected;
-  final bool canSelectNext;
-  final void Function(int level) onNext;
-  final VoidCallback onBack;
-  final void Function(int level) onLevelChanged;
-
-  const EmotionWheel({
-    super.key,
-    required this.emotionItems,
-    required this.levels,
-    required this.selectedEmotions,
-    required this.onEmotionSelected,
-    required this.canSelectNext,
-    required this.onNext,
-    required this.onBack,
-    required this.onLevelChanged,
-  });
+  final Mood? selected;
+  const EmotionWheel({super.key, this.selected});
 
   @override
-  State<EmotionWheel> createState() => EmotionWheelState();
+  State<EmotionWheel> createState() => _WheelState();
 }
 
-class EmotionWheelState extends State<EmotionWheel> {
-  final PageController pageController = PageController();
-  int currentLevel = 0;
-  // late List<String?> selectedEmotions;
+class _WheelState extends State<EmotionWheel> {
+  String query = '';
+  String? family;
+  final search = TextEditingController();
 
   @override
   void dispose() {
-    pageController.dispose();
+    search.dispose();
     super.dispose();
   }
 
-  void goNext() {
-    widget.onNext(currentLevel);
-
-    if (currentLevel < widget.levels - 1) {
-      setState(() => currentLevel++);
-      widget.onLevelChanged(currentLevel);
-      pageController.animateToPage(
-        currentLevel,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    }
+  Widget group(String name) {
+    final colors = Theme.of(context).colorScheme;
+    final selected = families[name]!.contains(widget.selected);
+    return FilledButton.tonal(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(92, 52),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        backgroundColor: selected ? colors.primary : colors.primaryContainer,
+        foregroundColor: selected
+            ? colors.onPrimary
+            : colors.onPrimaryContainer,
+      ),
+      onPressed: () => setState(() => family = name),
+      child: Text(name),
+    );
   }
 
-  void goBack() {
-    if (currentLevel == 0) {
-      widget.onBack();
-    } else {
-      setState(() => currentLevel--);
-      widget.onLevelChanged(currentLevel);
-      pageController.animateToPage(
-        currentLevel,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
+  Widget wheel(BuildContext context, BoxConstraints bounds) {
+    final names = families.keys.toList();
+    if (bounds.maxWidth < 320 ||
+        MediaQuery.textScalerOf(context).scale(14) > 15) {
+      return Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: names.map(group).toList(),
       );
     }
+    final width = math.min(bounds.maxWidth, 400.0);
+    return Center(
+      child: SizedBox(
+        width: width,
+        height: 300,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              Icons.hive_outlined,
+              size: 44,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            for (int i = 0; i < names.length; i++)
+              Positioned(
+                left: (width - 96) * (1 + math.sin(i * math.pi / 4)) / 2,
+                top: 124 * (1 - math.cos(i * math.pi / 4)),
+                width: 96,
+                child: group(names[i]),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const SizedBox(height: 4),
-          Text(
-            "How are you feeling?",
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: colorScheme.primary),
-          ),
-          const SizedBox(height: 8),
-
-          // ---------------------------------------------------
-          // Emotions Selection
-          // ---------------------------------------------------
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child:
-              PageView(
-                controller: pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                children: List.generate(
-                  widget.levels,
-                      (level) => EmotionsGrid(
-                    items: widget.emotionItems[level],
-                    selectedItem: widget.selectedEmotions[level],
-                    onChanged: (value) {
+    final choices = query.isEmpty
+        ? family == null
+              ? null
+              : families[family]
+        : Mood.values.where((m) => m.name.contains(query)).toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            Row(
+              children: [
+                if (family != null)
+                  IconButton(
+                    tooltip: 'All feelings',
+                    onPressed: () {
+                      search.clear();
                       setState(() {
-                        widget.selectedEmotions[level] = value;
+                        family = null;
+                        query = '';
                       });
-                      widget.onEmotionSelected(level, value ?? "");
                     },
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                Expanded(
+                  child: Text(
+                    family ?? 'How did you feel?',
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
+                const CloseButton(),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: search,
+              onChanged: (s) => setState(() => query = s.trim().toLowerCase()),
+              decoration: const InputDecoration(
+                labelText: 'Find a feeling',
+                prefixIcon: Icon(Icons.search),
               ),
             ),
-          ),
-
-          // ---------------------------------------------------
-          // Back Button
-          // ---------------------------------------------------
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-            child: Row(
+            const SizedBox(height: 16),
+            if (choices == null) ...[
+              LayoutBuilder(builder: wheel),
+              TextButton(
+                onPressed: () => Navigator.pop(context, Mood.neutral),
+                child: const Text('Neutral'),
+              ),
+            ] else if (choices.isEmpty)
+              const Text('No matches. Try another word.')
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
-                  // Back
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        side: BorderSide(
-                          color: colorScheme.secondary.withAlpha(90),
-                          width: 1.2,
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14), // match heights
-                      ),
-                      onPressed: goBack,
-                      child: Text(
-                        "back",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: colorScheme.secondary.withAlpha(160),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                  for (final mood in choices)
+                    ChoiceChip(
+                      label: Text(mood.name),
+                      selected: widget.selected == mood,
+                      onSelected: (_) => Navigator.pop(context, mood),
                     ),
-                  ),
-
-                  const SizedBox(width: 12),
-                  // Next
-                  Expanded(
-                    child:
-                    OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        side: BorderSide.none,
-                      ),
-                      onPressed: widget.canSelectNext ? goNext : null,
-                      child: Ink(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors:  widget.canSelectNext
-                                ? [colorScheme.inversePrimary, colorScheme.primaryContainer]
-                                : [colorScheme.surfaceContainerHighest, colorScheme.surfaceContainerHighest],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          alignment: Alignment.center,
-                          child: Text(
-                            "next",
-                            style: TextStyle(
-                              color: widget.canSelectNext ? colorScheme.secondary : colorScheme.onSurface.withAlpha(160),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ]
-            ),
-          ),
-          const SizedBox(height: 8),
-          // ---------------------------------------------------
-          // Page Indicator
-          // ---------------------------------------------------
-          SmoothPageIndicator(
-            controller: pageController,
-            count: 3,
-            effect: ExpandingDotsEffect(
-              activeDotColor: colorScheme.inversePrimary,
-              dotColor: colorScheme.primary.withAlpha(50),
-              dotHeight: 8,
-              dotWidth: 8,
-              spacing: 8,
-              expansionFactor: 3,
-            ),
-          ),
-          // const SizedBox(height: 16),
-        ],
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }

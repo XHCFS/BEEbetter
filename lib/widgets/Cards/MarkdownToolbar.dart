@@ -4,10 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 class MarkdownToolbar extends StatelessWidget {
   final TextEditingController controller;
 
-  const MarkdownToolbar({
-    super.key,
-    required this.controller,
-  });
+  const MarkdownToolbar({super.key, required this.controller});
 
   // -----------------------------------
   // Helper Functions
@@ -20,7 +17,7 @@ class MarkdownToolbar extends StatelessWidget {
 
   int lineStart() {
     final cursor = safeCursor();
-    if (controller.text.isEmpty) return 0;
+    if (cursor == 0 || controller.text.isEmpty) return 0;
 
     return controller.text.lastIndexOf('\n', cursor - 1) + 1;
   }
@@ -33,13 +30,14 @@ class MarkdownToolbar extends StatelessWidget {
     return text.substring(start, end == -1 ? text.length : end);
   }
 
-
   // -----------------------------------
   // Bold (**)
   // -----------------------------------
 
   void toggleBold() {
-    final sel = controller.selection;
+    final sel = controller.selection.isValid
+        ? controller.selection
+        : TextSelection.collapsed(offset: controller.text.length);
     final text = controller.text;
 
     // Cursor only (no selection)
@@ -53,15 +51,13 @@ class MarkdownToolbar extends StatelessWidget {
           text.substring(cursor, cursor + 2) == '**') {
         // Remove empty bold
         controller.text = text.replaceRange(cursor - 2, cursor + 2, '');
-        controller.selection =
-            TextSelection.collapsed(offset: cursor - 2);
+        controller.selection = TextSelection.collapsed(offset: cursor - 2);
         return;
       }
 
       // Insert "** **" and place cursor inside
       controller.text = text.replaceRange(cursor, cursor, '****');
-      controller.selection =
-          TextSelection.collapsed(offset: cursor + 2);
+      controller.selection = TextSelection.collapsed(offset: cursor + 2);
       return;
     }
 
@@ -69,28 +65,29 @@ class MarkdownToolbar extends StatelessWidget {
     final selected = text.substring(sel.start, sel.end);
 
     // Already wrapped -> unwrap
-    if (selected.startsWith('**') && selected.endsWith('**')) {
+    if (selected.length >= 4 &&
+        selected.startsWith('**') &&
+        selected.endsWith('**')) {
       final inner = selected.substring(2, selected.length - 2);
 
       // If empty remove entirely
       if (inner.isEmpty) {
-        controller.text =
-            text.replaceRange(sel.start, sel.end, '');
+        controller.text = text.replaceRange(sel.start, sel.end, '');
         controller.selection = TextSelection.collapsed(offset: sel.start);
       } else {
         // Normal unwrap
-        controller.text =
-            text.replaceRange(sel.start, sel.end, inner);
-        controller.selection =
-            TextSelection.collapsed(offset: sel.start + inner.length);
+        controller.text = text.replaceRange(sel.start, sel.end, inner);
+        controller.selection = TextSelection.collapsed(
+          offset: sel.start + inner.length,
+        );
       }
     } else {
       // Wrap selection
       final wrapped = '**$selected**';
-      controller.text =
-          text.replaceRange(sel.start, sel.end, wrapped);
-      controller.selection =
-          TextSelection.collapsed(offset: sel.start + wrapped.length);
+      controller.text = text.replaceRange(sel.start, sel.end, wrapped);
+      controller.selection = TextSelection.collapsed(
+        offset: sel.start + wrapped.length,
+      );
     }
   }
 
@@ -99,7 +96,9 @@ class MarkdownToolbar extends StatelessWidget {
   // -----------------------------------
 
   void toggleItalic() {
-    final sel = controller.selection;
+    final sel = controller.selection.isValid
+        ? controller.selection
+        : TextSelection.collapsed(offset: controller.text.length);
     final text = controller.text;
 
     // Cursor only (no selection)
@@ -113,15 +112,13 @@ class MarkdownToolbar extends StatelessWidget {
           text.substring(cursor, cursor + 1) == '_') {
         // Remove empty bold
         controller.text = text.replaceRange(cursor - 1, cursor + 1, '');
-        controller.selection =
-            TextSelection.collapsed(offset: cursor - 1);
+        controller.selection = TextSelection.collapsed(offset: cursor - 1);
         return;
       }
 
       // Insert "__" and place cursor inside
       controller.text = text.replaceRange(cursor, cursor, '__');
-      controller.selection =
-          TextSelection.collapsed(offset: cursor + 1);
+      controller.selection = TextSelection.collapsed(offset: cursor + 1);
       return;
     }
 
@@ -129,31 +126,31 @@ class MarkdownToolbar extends StatelessWidget {
     final selected = text.substring(sel.start, sel.end);
 
     // Already wrapped -> unwrap
-    if (selected.startsWith('_') && selected.endsWith('_')) {
+    if (selected.length >= 2 &&
+        selected.startsWith('_') &&
+        selected.endsWith('_')) {
       final inner = selected.substring(1, selected.length - 1);
 
       // If empty remove entirely
       if (inner.isEmpty) {
-        controller.text =
-            text.replaceRange(sel.start, sel.end, '');
+        controller.text = text.replaceRange(sel.start, sel.end, '');
         controller.selection = TextSelection.collapsed(offset: sel.start);
       } else {
         // Normal unwrap
-        controller.text =
-            text.replaceRange(sel.start, sel.end, inner);
-        controller.selection =
-            TextSelection.collapsed(offset: sel.start + inner.length);
+        controller.text = text.replaceRange(sel.start, sel.end, inner);
+        controller.selection = TextSelection.collapsed(
+          offset: sel.start + inner.length,
+        );
       }
     } else {
       // Wrap selection
       final wrapped = '_${selected}_';
-      controller.text =
-          text.replaceRange(sel.start, sel.end, wrapped);
-      controller.selection =
-          TextSelection.collapsed(offset: sel.start + wrapped.length);
+      controller.text = text.replaceRange(sel.start, sel.end, wrapped);
+      controller.selection = TextSelection.collapsed(
+        offset: sel.start + wrapped.length,
+      );
     }
   }
-
 
   // -----------------------------------
   // Header (#)
@@ -161,7 +158,9 @@ class MarkdownToolbar extends StatelessWidget {
 
   void toggleHeader() {
     final text = controller.text;
-    final sel = controller.selection;
+    final sel = controller.selection.isValid
+        ? controller.selection
+        : TextSelection.collapsed(offset: controller.text.length);
     final start = lineStart();
     final lineEnd = text.indexOf('\n', start);
     final end = lineEnd == -1 ? text.length : lineEnd;
@@ -169,9 +168,12 @@ class MarkdownToolbar extends StatelessWidget {
 
     // Detect current level
     int level = 0;
-    if (line.startsWith('### ')) level = 3;
-    else if (line.startsWith('## ')) level = 2;
-    else if (line.startsWith('# ')) level = 1;
+    if (line.startsWith('### '))
+      level = 3;
+    else if (line.startsWith('## '))
+      level = 2;
+    else if (line.startsWith('# '))
+      level = 1;
 
     // Compute next level (0 -> 1 -> 2 -> 3 -> 0)
     final nextLevel = (level + 1) % 4;
@@ -208,7 +210,9 @@ class MarkdownToolbar extends StatelessWidget {
   // -----------------------------------
   void toggleList() {
     final text = controller.text;
-    final sel = controller.selection;
+    final sel = controller.selection.isValid
+        ? controller.selection
+        : TextSelection.collapsed(offset: controller.text.length);
     final cursor = sel.start < 0 ? 0 : sel.start;
 
     final start = lineStart();
@@ -231,8 +235,7 @@ class MarkdownToolbar extends StatelessWidget {
     // CASE 1: replace Header with List
     if (headerLength > 0) {
       // Remove header
-      controller.text =
-          text.replaceRange(start, start + headerLength, '- ');
+      controller.text = text.replaceRange(start, start + headerLength, '- ');
 
       // Adjust cursor
       if (cursorOffset >= start + headerLength) {
@@ -267,7 +270,9 @@ class MarkdownToolbar extends StatelessWidget {
   // -----------------------------------
   void toggleChecklist() {
     final text = controller.text;
-    final sel = controller.selection;
+    final sel = controller.selection.isValid
+        ? controller.selection
+        : TextSelection.collapsed(offset: controller.text.length);
     final cursor = sel.start < 0 ? 0 : sel.start;
 
     final start = lineStart();
@@ -303,14 +308,12 @@ class MarkdownToolbar extends StatelessWidget {
     }
     // CASE 2: Unchecked -> Checked
     else if (line.startsWith('- [ ] ')) {
-      controller.text =
-          text.replaceRange(start, start + 6, '- [x] ');
+      controller.text = text.replaceRange(start, start + 6, '- [x] ');
       // cursor stays
     }
     // CASE 3: Checked -> Remove checklist
     else if (line.startsWith('- [x] ')) {
-      controller.text =
-          text.replaceRange(start, start + 6, '');
+      controller.text = text.replaceRange(start, start + 6, '');
       if (cursorOffset >= start + 6) {
         cursorOffset -= 6;
       } else if (cursorOffset > start) {
@@ -319,14 +322,12 @@ class MarkdownToolbar extends StatelessWidget {
     }
     // CASE 4: Plain list -> Checklist
     else if (line.startsWith('- ')) {
-      controller.text =
-          text.replaceRange(start, start + 2, '- [ ] ');
+      controller.text = text.replaceRange(start, start + 2, '- [ ] ');
       cursorOffset += 4;
     }
     // CASE 5: Plain text -> Checklist
     else {
-      controller.text =
-          text.replaceRange(start, start, '- [ ] ');
+      controller.text = text.replaceRange(start, start, '- [ ] ');
       cursorOffset += 6;
     }
 
@@ -334,7 +335,6 @@ class MarkdownToolbar extends StatelessWidget {
       offset: cursorOffset.clamp(0, controller.text.length),
     );
   }
-
 
   // -----------------------------------
   // UI
@@ -346,12 +346,11 @@ class MarkdownToolbar extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceBright,
-      ),
+      decoration: BoxDecoration(color: colorScheme.surfaceBright),
       child: SizedBox(
-        height: 40,
-        child: Row(
+        height: 48,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
           children: [
             IconButton(
               tooltip: 'Header',
@@ -361,10 +360,7 @@ class MarkdownToolbar extends StatelessWidget {
                 color: colorScheme.primary,
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: toggleHeader,
             ),
             IconButton(
@@ -374,10 +370,7 @@ class MarkdownToolbar extends StatelessWidget {
                 color: colorScheme.primary,
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: toggleBold,
             ),
             IconButton(
@@ -387,10 +380,7 @@ class MarkdownToolbar extends StatelessWidget {
                 color: colorScheme.primary,
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: toggleItalic,
             ),
             IconButton(
@@ -400,23 +390,14 @@ class MarkdownToolbar extends StatelessWidget {
                 color: colorScheme.primary,
               ),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: toggleList,
             ),
             IconButton(
               tooltip: 'Checklist',
-              icon: Icon(
-                Symbols.checklist_rounded,
-                color: colorScheme.primary,
-              ),
+              icon: Icon(Symbols.checklist_rounded, color: colorScheme.primary),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(
-                minWidth: 32,
-                minHeight: 32,
-              ),
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               onPressed: toggleChecklist,
             ),
           ],

@@ -1,35 +1,45 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:beebetter/data/database/app_database.dart';
+import 'package:beebetter/journal/home.dart';
+import 'package:beebetter/journal/journal.dart';
+import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:beebetter/main.dart';
-import 'package:beebetter/data/database/app_database.dart';
-
 void main() {
-  testWidgets('App initializes successfully', (WidgetTester tester) async {
-    // Create a test database
-    final db = AppDatabase.test();
-    
-    // Create a test user
-    final userId = await db.into(db.user).insert(
-      UserCompanion.insert(name: 'Test User'),
+  testWidgets('Write, reopen, protect unsaved edits and see real totals', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(
+      DatabaseConnection(NativeDatabase.memory()),
     );
-    
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(MyApp(db: db, userId: userId));
+    addTearDown(db.close);
+    final id = await db
+        .into(db.user)
+        .insert(UserCompanion.insert(name: 'Test'));
+    await tester.pumpWidget(MaterialApp(home: Home(journal: Journal(db, id))));
     await tester.pumpAndSettle();
-
-    // Verify that the app loads (check for any text that should be present)
-    // Since we don't know what's on the main page, just verify no errors occurred
-    expect(tester.takeException(), isNull);
-    
-    // Clean up
-    await db.close();
+    await tester.tap(find.text('New entry'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'A walk');
+    await tester.enterText(find.byType(TextField).last, 'A bright morning');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Journal'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('A walk'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Unfinished');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Discard changes'));
+    await tester.pumpAndSettle();
+    expect(find.text('A walk'), findsOneWidget);
+    await tester.tap(find.text('Insights'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 entry across 1 day'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 }
