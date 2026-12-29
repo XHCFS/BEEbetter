@@ -190,6 +190,16 @@ class FileJournalStore implements JournalStore {
     return e.id;
   }
 
+  @override
+  Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice}) async {
+    final entries = await _entries();
+    final (file, old) = entries[id] ?? (throw StateError('No entry $id'));
+    final e = old.withMood(chosen: chosen, text: text, voice: voice);
+    await writeAtomic(file, formatEntry(e, edited: DateTime.now()));
+    entries[id] = (file, e);
+    _changes.add(null);
+  }
+
   static String _folder(DateTime t, String title) {
     String two(int n) => n.toString().padLeft(2, '0');
     final stamp = '${t.year}-${two(t.month)}-${two(t.day)}T${two(t.hour)}-${two(t.minute)}-${two(t.second)}';

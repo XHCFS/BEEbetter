@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
+import '../ai/text_mood.dart';
 import '../core/files.dart';
 import 'ports.dart';
 import '../guide/guide.dart';
@@ -10,6 +11,8 @@ import '../guide/guide.dart';
 /// The real app: journals and entries on disk under [root].
 class LocalPorts implements AppPorts {
   LocalPorts._(this.journals, this.guide);
+
+  TextMood? _mood;
 
   static Future<LocalPorts> open(Directory root) async {
     final journals = FileJournals(root);
@@ -29,6 +32,15 @@ class LocalPorts implements AppPorts {
   bool get temporary => false;
   @override
   FileJournalStore store(JournalId journal) => _stores.putIfAbsent(journal, () => journals.store(journal));
+  @override
+  Future<String?> readMood(String text) async {
+    _mood ??= TextMood(
+      (await rootBundle.load('assets/models/text/emotion.onnx')).buffer.asUint8List(),
+      await rootBundle.loadString('assets/models/text/vocab.txt'),
+    );
+    return _mood!.read(text);
+  }
+
   @override
   Future<bool> authenticate() async {
     try {

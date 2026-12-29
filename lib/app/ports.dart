@@ -133,6 +133,20 @@ class EntrySummary {
   final String title, body, type;
   final SetStep? step;
   final String? prompt, chosenMood, voiceMood, textMood;
+
+  /// A copy with the given moods replaced; a mood left out keeps its value.
+  EntrySummary withMood({String? chosen, String? text, String? voice}) => EntrySummary(
+    id: id,
+    createdAt: createdAt,
+    title: title,
+    body: body,
+    prompt: prompt,
+    step: step,
+    chosenMood: chosen ?? chosenMood,
+    textMood: text ?? textMood,
+    voiceMood: voice ?? voiceMood,
+    type: type,
+  );
 }
 
 typedef EntryDraft = ({
@@ -161,6 +175,7 @@ abstract interface class JournalStore {
   Stream<List<EntrySummary>> watch(EntryQuery query);
   Future<EntrySummary> load(EntryId id);
   Future<EntryId> save(EntryDraft draft);
+  Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice});
 }
 
 abstract interface class AppPorts {
@@ -169,6 +184,9 @@ abstract interface class AppPorts {
   JournalStore store(JournalId journal);
   Future<bool> authenticate();
   bool get temporary;
+
+  /// The mood the written words suggest, read on the device; null when it can't tell.
+  Future<String?> readMood(String text);
 }
 
 final portsProvider = Provider<AppPorts>(

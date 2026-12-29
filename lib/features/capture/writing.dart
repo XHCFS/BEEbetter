@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
 import '../../design/entry_route.dart';
+import '../honeycomb/comb_index.dart';
+
+const feelings = ['happy', 'calm', 'neutral', 'sad', 'anxious', 'angry'];
 
 class Writing extends StatefulWidget {
   const Writing({
@@ -12,8 +15,10 @@ class Writing extends StatefulWidget {
     this.entry,
     this.prompt,
     this.step,
+    this.readMood,
   });
   final JournalStore store;
+  final Future<String?> Function(String text)? readMood;
   final EntrySummary? entry;
   final String? prompt;
   final SetStep? step;
@@ -25,6 +30,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   late final title = TextEditingController(text: widget.entry?.title);
   late final body = TextEditingController(text: widget.entry?.body);
   late String? id = widget.entry?.id;
+  late String? mood = widget.entry?.chosenMood;
   Timer? timer;
   int revision = 0, stored = 0;
   bool failed = false, closing = false;
@@ -80,8 +86,25 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     closing = true;
     timer?.cancel();
     await flush();
-    if (mounted && !failed) Navigator.pop(context, stored > 0);
+    if (mounted && !failed) {
+      final id = this.id;
+      if (id != null) unawaited(moods(id));
+      Navigator.pop(context, stored > 0 || mood != widget.entry?.chosenMood);
+    }
     closing = false;
+  }
+
+  // the picked mood is saved as is; the words are read for a mood only when the writer picked none
+  Future<void> moods(EntryId id) async {
+    try {
+      if (mood != widget.entry?.chosenMood) await widget.store.setMood(id, chosen: mood);
+      if (mood == null && stored > 0) {
+        final read = await widget.readMood?.call('${title.text}\n${body.text}');
+        if (read != null) await widget.store.setMood(id, text: read);
+      }
+    } catch (_) {
+      // the entry is already saved; a mood that fails to read or save is left out
+    }
   }
 
   @override
@@ -106,6 +129,31 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
           leading: BackButton(onPressed: close),
           title: const EntryHandle(child: Text('Reflection')),
           actions: [TextButton(onPressed: close, child: const Text('Done'))],
+        ),
+        bottomNavigationBar: SafeArea(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Row(
+              children: [
+                Text('Feeling', style: text.labelLarge),
+                for (final m in feelings)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ChoiceChip(
+                      label: Text(m[0].toUpperCase() + m.substring(1)),
+                      selected: mood == m,
+                      selectedColor: moodTint(m),
+                      showCheckmark: false,
+                      onSelected: (_) {
+                        if (id == null) changed('');
+                        setState(() => mood = m);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
         body: SafeArea(
           child: Center(

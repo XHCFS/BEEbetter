@@ -289,7 +289,8 @@ class _ShellState extends ConsumerState<JournalShell> {
     EntrySummary? entry,
     DailyPrompt? prompt,
   }) async {
-    final store = ref.read(portsProvider).store(id);
+    final ports = ref.read(portsProvider);
+    final store = ports.store(id);
     final route = EntryRoute<bool>(
       source: source,
       builder: (_) => Writing(
@@ -297,6 +298,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         entry: entry,
         prompt: prompt?.content ?? entry?.prompt,
         step: prompt?.step ?? entry?.step,
+        readMood: ports.readMood,
       ),
     );
     final changed = await Navigator.push(source, route);

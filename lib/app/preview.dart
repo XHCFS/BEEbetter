@@ -19,6 +19,8 @@ class Preview implements AppPorts, Journals, Guide {
   @override
   bool get temporary => true;
   @override
+  Future<String?> readMood(String text) async => null;
+  @override
   Journals get journals => this;
   @override
   Guide get guide => this;
@@ -249,6 +251,12 @@ class PreviewStore implements JournalStore {
     );
     _updates.add(null);
     return id;
+  }
+
+  @override
+  Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice}) async {
+    _entries[id] = _entries[id]!.withMood(chosen: chosen, text: text, voice: voice);
+    _updates.add(null);
   }
 
   void dispose() => _updates.close();
