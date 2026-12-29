@@ -80,11 +80,12 @@ void main() {
       expect(j.settings.answers.time, 'Evening');
       expect(j.settings.answers.mode, 'Speaking');
       expect(find.textContaining('15-minute'), findsOneWidget);
-      await tap(t, 'Another prompt');
+      await t.tap(find.byTooltip('Another prompt'));
+      await t.pumpAndSettle();
       await tap(t, 'Reflect');
       await t.enterText(find.byType(TextField).last, 'Morning walk');
       await tap(t, 'Done');
-      expect(find.textContaining('2 of 5'), findsOneWidget);
+      expect(find.textContaining('2 OF 5'), findsOneWidget);
       await stop(t);
     },
   );
@@ -100,8 +101,7 @@ void main() {
     await tap(t, 'My journal');
     await tap(t, 'New journal');
     await t.enterText(find.byType(TextField).first, 'Work');
-    await tap(t, 'Plain journal');
-    await tap(t, 'Open journal');
+    await tap(t, 'Just write, no prompts or streaks');
     expect(find.text('Reflect'), findsNothing);
     expect(ports.calls, hasLength(1));
     await tap(t, 'Journal');
@@ -148,7 +148,8 @@ void main() {
     final id = await ports.create(const JournalSettings('Routine'));
     await start(t);
     final original = await ports.today(id);
-    await tap(t, 'Another prompt');
+    await t.tap(find.byTooltip('Another prompt'));
+    await t.pumpAndSettle();
     final changed = await ports.today(id);
     expect(changed.first.id, isNot(original.first.id));
     expect(changed.last, original.last);
@@ -245,14 +246,9 @@ void main() {
     await t.enterText(find.byType(TextField).last, 'A little sun');
     await tap(t, 'Done');
     expect(find.text('Today’s set is complete'), findsOneWidget);
-    expect(
-      find.textContaining('Sets · 1 day', findRichText: true),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('Journal · 1 day', findRichText: true),
-      findsOneWidget,
-    );
+    expect(find.text('Set streak'), findsOneWidget);
+    expect(find.text('Day streak'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2));
     await stop(t);
   });
 }

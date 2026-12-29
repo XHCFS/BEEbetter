@@ -189,24 +189,6 @@ class _SetupState extends State<Setup> {
                           hintText: 'My journal',
                         ),
                       ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Plain journal'),
-                        subtitle: const Text(
-                          'Write freely without prompts, streaks or reminders.',
-                        ),
-                        value: plain,
-                        onChanged: (v) => setState(() => plain = v),
-                      ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Require device unlock'),
-                        subtitle: const Text(
-                          'Use the device lock when opening this journal.',
-                        ),
-                        value: locked,
-                        onChanged: (v) => setState(() => locked = v),
-                      ),
                       const SizedBox(height: 16),
                       if (widget.temporary)
                         const Text(
@@ -332,11 +314,25 @@ class _SetupState extends State<Setup> {
                         ),
                       ),
                     ),
-                    if (step == 0 && !plain)
+                    if (step == 0 && !plain) ...[
+                      const SizedBox(height: 8),
                       TextButton(
                         onPressed: busy ? null : () => submit(skip: true),
                         child: const Text('Skip questions'),
                       ),
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () {
+                                plain = true;
+                                submit();
+                              },
+                        child: Text(
+                          'Just write, no prompts or streaks',
+                          style: type.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
