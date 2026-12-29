@@ -166,6 +166,9 @@ abstract interface class Journals {
   Future<JournalId> create(JournalSettings settings);
   Future<void> update(JournalId id, JournalSettings settings);
   Future<void> delete(JournalId id);
+
+  /// A zip of the journal folder: entries as Markdown, voice notes as WAV.
+  Future<List<int>> export(JournalId id);
 }
 
 abstract interface class Guide implements PackLibrary {

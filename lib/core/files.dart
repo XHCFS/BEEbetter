@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -77,6 +78,19 @@ class FileJournals implements Journals {
   }
 
   FileJournalStore store(JournalId id) => FileJournalStore(Directory(p.join(_dir.path, id)));
+
+  // shortcut: the whole zip is built in memory, fine for years of text; stream it once voice notes get large
+  @override
+  Future<List<int>> export(JournalId id) async {
+    final dir = Directory(p.join(_dir.path, id));
+    final zip = Archive();
+    await for (final f in dir.list(recursive: true)) {
+      if (f is File && !p.basename(f.path).endsWith('.tmp')) {
+        zip.addFile(ArchiveFile.bytes(p.relative(f.path, from: dir.path), await f.readAsBytes()));
+      }
+    }
+    return ZipEncoder().encode(zip);
+  }
 }
 
 Map<String, Object?> settingsToJson(JournalSettings s) => {

@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
+import '../../core/files.dart' show slug;
 import '../../design/appearance.dart';
 import '../packs/browser.dart';
 import 'session_notes.dart';
@@ -180,6 +184,27 @@ class _SettingsState extends ConsumerState<SettingsPage> {
           : 'Enable a lock for this journal in setup.',
       open: widget.configure,
     );
+    if (!ref.read(portsProvider).temporary) {
+      add(
+        'Privacy',
+        'Export journal',
+        'Save every entry and voice note as plain files in a zip.',
+        open: () async {
+          try {
+            final bytes = await ref.read(portsProvider).journals.export(widget.id);
+            final day = DateTime.now().toIso8601String().substring(0, 10);
+            await FilePicker.saveFile(
+              fileName: '${slug(settings.name).isEmpty ? 'journal' : slug(settings.name)}-$day.zip',
+              bytes: Uint8List.fromList(bytes),
+            );
+          } catch (_) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t export the journal. Try again.')));
+            }
+          }
+        },
+      );
+    }
     add(
       'Privacy',
       'Local journal',

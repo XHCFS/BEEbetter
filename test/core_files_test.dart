@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:beebetter/app/ports.dart';
 import 'package:beebetter/core/files.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,23 @@ void main() {
     final e = await again.load(id);
     expect([e.type, e.voiceMood], ['Voice', 'sad']);
     expect((await again.voiceOf(id))!.readAsBytesSync(), [1, 2, 3]);
+  });
+
+  test('export zips the journal folder as plain files', () async {
+    final journals = FileJournals(root);
+    final id = await journals.create(const JournalSettings('Me'));
+    final store = journals.store(id);
+    final e = await store.save((id: null, title: 'Lake', body: 'Still water', prompt: null, step: null));
+    await store.attachVoice(e, File('${root.path}/r.wav')..writeAsBytesSync([7]));
+    File('${root.path}/journals/$id/stray.tmp').writeAsStringSync('half written');
+    final zip = ZipDecoder().decodeBytes(await journals.export(id));
+    final names = zip.files.map((f) => f.name).toList();
+    expect(names, contains('journal.json'));
+    expect(names.where((n) => n.endsWith('entry.md')), hasLength(1));
+    expect(names.where((n) => n.endsWith('voice.wav')), hasLength(1));
+    expect(names.where((n) => n.endsWith('.tmp')), isEmpty);
+    final md = zip.files.firstWhere((f) => f.name.endsWith('entry.md'));
+    expect(String.fromCharCodes(md.content), contains('Still water'));
   });
 
   test('a damaged entry is skipped and left untouched', () async {
