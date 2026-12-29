@@ -203,7 +203,7 @@ class _SetupState extends State<Setup> {
                         value: locked,
                         onChanged: (v) => setState(() => locked = v),
                       ),
-                      const SizedBox(height:16),
+                      const SizedBox(height: 16),
                       if (widget.temporary)
                         const Text(
                           'Preview · Closing the app clears this session.',
