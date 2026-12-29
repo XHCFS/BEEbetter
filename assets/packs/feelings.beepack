@@ -1,0 +1,273 @@
+{
+ "format": "beepack",
+ "version": 1,
+ "id": "feelings",
+ "name": "Understand my feelings",
+ "author": "BEEbetter",
+ "description": "Name what you feel, find where it comes from, and notice its patterns.",
+ "goals": [
+  "feelings"
+ ],
+ "prompts": [
+  {
+   "id": "feelings-001",
+   "text": "Which three words come closest to how you feel right now? Pick the most precise ones you can.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-002",
+   "text": "Where in your body do you notice today's feelings? Describe the sensation, not the reason.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "feelings-003",
+   "text": "Before the day starts: what is the weather inside you this morning?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-004",
+   "text": "If today had a colour and a texture, what would they be?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-005",
+   "text": "Name the feeling that has been loudest today. You don't have to explain it yet.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-006",
+   "text": "Take one feeling from today and trace it back: when did it start, and what was happening just before?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-007",
+   "text": "Was there a moment today when your feeling changed quickly? What shifted it?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-008",
+   "text": "Which feeling did you show other people today, and which one did you keep inside?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-009",
+   "text": "Think of a feeling you often get but rarely name. What does it usually come with?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-010",
+   "text": "Write about something that has been on your mind lately. Let yourself write about both what happened and how it feels, without worrying about spelling or order.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "feelings-011",
+   "text": "Is there a feeling underneath the obvious one? For example, anger with hurt underneath, or tiredness with sadness underneath.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-012",
+   "text": "Describe today's strongest feeling as if you were a kind friend watching yourself. Use your own name instead of \"I\".",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "feelings-013",
+   "text": "Look back at the last week. Which feeling came up most, and what situations kept bringing it?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-014",
+   "text": "Pick a moment that stirred you today. What did you tell yourself in that moment, and how did that thought colour the feeling?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "feelings-015",
+   "text": "Write about a feeling you have been avoiding. Stay with it for ten minutes on paper and notice whether it changes as you write.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "feelings-016",
+   "text": "What does this feeling want from you? What would it ask for if it could speak?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-017",
+   "text": "Is there a feeling from the past that today's feeling reminds you of? Write about both and how they are connected.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "feelings-018",
+   "text": "On a scale from 1 to 10, how strong is the hardest feeling right now? What would move it down by just one point?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-019",
+   "text": "What would you say to a friend who felt exactly what you feel today? Write it to yourself.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "feelings-020",
+   "text": "Walk through today from morning to now. Mark each part with the feeling that went with it.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-021",
+   "text": "Which needs of yours were met today, and which were not? How did each show up as a feeling?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "feelings-022",
+   "text": "Imagine yourself a year from now reading this entry. What do you think that future you would notice about how you feel today?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "feelings-023",
+   "text": "After writing, has the feeling changed at all? Name it again in one or two words.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "feelings-024",
+   "text": "What is one thing you understand a little better about yourself after writing this?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "feelings-025",
+   "text": "You named something hard today. Write one sentence of kindness to yourself before you close.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "feelings-026",
+   "text": "What feeling would you like to take into tomorrow, and which one can you set down tonight?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  }
+ ]
+}

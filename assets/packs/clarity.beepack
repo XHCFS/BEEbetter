@@ -1,0 +1,193 @@
+{
+ "format": "beepack",
+ "version": 1,
+ "id": "clarity",
+ "name": "Think through decisions",
+ "author": "BEEbetter",
+ "description": "Lay out choices, check your reasoning, and act from your values.",
+ "goals": [
+  "clarity"
+ ],
+ "prompts": [
+  {
+   "id": "clarity-001",
+   "text": "What decision or question is on your mind right now?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-002",
+   "text": "What matters most to you today?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-003",
+   "text": "Write freely for two minutes about whatever is in your head, to clear space.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "clarity-004",
+   "text": "Write down the decision as a clear question. Then list every option, including ones that seem unlikely.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-005",
+   "text": "For each option: what is the best outcome, the worst outcome, and the most likely outcome?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-006",
+   "text": "Which of your values does each option serve, and which does it go against?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-007",
+   "text": "What would you advise a friend in exactly this situation?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "clarity-008",
+   "text": "What information would change your mind? How could you get it?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-009",
+   "text": "Ten minutes, ten months, ten years: how will you feel about each option at each of those times?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-010",
+   "text": "Imagine you chose and it went badly. What most likely went wrong? Does that change your choice?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-011",
+   "text": "Which feelings are pulling you toward or away from each option? Are they telling you something useful?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "clarity-012",
+   "text": "Write about the person you want to be. Which choice would that person make?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-013",
+   "text": "Look back at a decision you made recently. What did you expect, and what actually happened?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-014",
+   "text": "If this decision feels too big today, what is a smaller decision you could make now?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-015",
+   "text": "List your five most important values. Rank them. Which ones are hardest to live by right now?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "clarity-016",
+   "text": "What is your decision for now, or the next step toward one?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "clarity-017",
+   "text": "What became clearer as you wrote?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "clarity-018",
+   "text": "When will you look back at this decision to see how it turned out?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  }
+ ]
+}

@@ -1,0 +1,203 @@
+{
+ "format": "beepack",
+ "version": 1,
+ "id": "progress",
+ "name": "Reach a personal goal",
+ "author": "BEEbetter",
+ "description": "Turn wishes into plans, and plans into the next small step.",
+ "goals": [
+  "progress"
+ ],
+ "prompts": [
+  {
+   "id": "progress-001",
+   "text": "What is one thing you want to make progress on today?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-002",
+   "text": "What is something you want more of in your life right now?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Best possible self",
+   "source": "King 2001, Personality and Social Psychology Bulletin"
+  },
+  {
+   "id": "progress-003",
+   "text": "What did you move forward today, even slightly?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-004",
+   "text": "Wish: name one goal that matters to you and is challenging but possible.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-005",
+   "text": "Outcome: imagine you reached that goal. What is the best thing about it? Picture it vividly.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-006",
+   "text": "Obstacle: what inside you, like a habit, feeling or belief, is most likely to get in the way?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-007",
+   "text": "Plan: write it as \"If (obstacle), then I will (action).\" Make the action small and specific.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-008",
+   "text": "Imagine your life a few years from now, after everything has gone as well as it reasonably could. Write about what that life looks like.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Best possible self",
+   "source": "King 2001, Personality and Social Psychology Bulletin"
+  },
+  {
+   "id": "progress-009",
+   "text": "What is the smallest possible next step toward your goal, something you could do in ten minutes?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-010",
+   "text": "Why does this goal matter to you? Keep asking \"and why does that matter?\" until you reach something important.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "progress-011",
+   "text": "Pre-mortem: imagine it is a year from now and the goal failed. What most likely went wrong? How can you prevent it?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "progress-012",
+   "text": "Did your if-then plan come up today? What happened?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-013",
+   "text": "Progress is not a straight line. What would a kind coach say about where you are with this goal today?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "progress-014",
+   "text": "What strengths of yours will help you most with this goal? When have you used them before?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Best possible self",
+   "source": "King 2001, Personality and Social Psychology Bulletin"
+  },
+  {
+   "id": "progress-015",
+   "text": "What is one thing you could stop doing that would free up time or energy for your goal?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-016",
+   "text": "Who could help you with this goal, and what would you ask them?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Decision journal",
+   "source": "Kahneman, Lovallo & Sibony 2011, Harvard Business Review; Klein 2007 pre-mortem, Harvard Business Review"
+  },
+  {
+   "id": "progress-017",
+   "text": "Write your next step and when you will do it.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "WOOP (mental contrasting with implementation intentions)",
+   "source": "Oettingen 2014, Rethinking Positive Thinking; Gollwitzer 1999, American Psychologist"
+  },
+  {
+   "id": "progress-018",
+   "text": "How do you feel about this goal after writing about it?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "progress-019",
+   "text": "Rest is part of progress. What is enough for today?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  }
+ ]
+}
