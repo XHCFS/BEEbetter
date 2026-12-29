@@ -4,22 +4,44 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import 'motion.dart';
+import 'hexagon.dart';
 
 /// The editor lays out once at full size. Only a translation, a rounded clip
 /// and a fade change during flight, keeping the caret and text wrap stable.
 class EntryRoute<T> extends PageRouteBuilder<T> {
-  EntryRoute({required BuildContext source, required WidgetBuilder builder})
-    : origin = _bounds(source),
-      reduced = MediaQuery.disableAnimationsOf(source),
-      super(
-        fullscreenDialog: true,
-        transitionDuration: Duration.zero,
-        reverseTransitionDuration: Duration.zero,
-        pageBuilder: (context, _, _) =>
-            RepaintBoundary(child: builder(context)),
-      );
+  EntryRoute({
+    required BuildContext source,
+    required WidgetBuilder builder,
+    this.hexagon = false,
+    this.fileTo,
+  }) : origin = _bounds(source),
+       reduced = MediaQuery.disableAnimationsOf(source),
+       super(
+         fullscreenDialog: true,
+         transitionDuration: Duration.zero,
+         reverseTransitionDuration: Duration.zero,
+         pageBuilder: (context, _, _) =>
+             RepaintBoundary(child: builder(context)),
+       );
 
-  final Rect origin;
+  Rect origin;
+  final bool hexagon;
+  final BuildContext? Function(T?)? fileTo;
+  bool filing = false;
+
+  @override
+  bool didPop(T? result) {
+    final target = fileTo?.call(result);
+    if (target != null && target.mounted && !reduced) {
+      final rect = _bounds(target);
+      if ((Offset.zero & MediaQuery.sizeOf(target)).contains(rect.center)) {
+        origin = rect;
+        filing = true;
+      }
+    }
+    return super.didPop(result);
+  }
+
   final bool reduced;
   double? release;
   double? dragPosition;
@@ -66,7 +88,12 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
         -c.velocity * origin.top,
       );
     }
-    return Motion.spring(Motion.smooth, c.value, end, release ?? c.velocity);
+    return Motion.spring(
+      filing ? Motion.bouncy : Motion.smooth,
+      c.value,
+      end,
+      release ?? c.velocity,
+    );
   }
 
   void begin() {
@@ -119,6 +146,7 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
     travel = math.max(origin.top, size.height * .4);
     final t = animation.value;
     final rect = Rect.lerp(origin, Offset.zero & size, t)!;
+    final content = Opacity(opacity: t, child: child);
     final radius = 24 * (1 - t);
     final color = DefaultTextStyle.of(context).style.color;
     return Stack(
@@ -132,11 +160,16 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
           ),
         ),
         Transform.translate(
-          offset: Offset(rect.left, top(t)),
-          child: ClipRRect(
-            clipper: _Reveal(rect.size, radius),
-            child: Opacity(opacity: t, child: child),
-          ),
+          offset: Offset(rect.left, filing ? rect.top : top(t)),
+          child: hexagon || filing
+              ? ClipPath(
+                  clipper: _CellReveal(rect.size, t),
+                  child: ColoredBox(
+                    color: const Color(0xfff2b33d),
+                    child: content,
+                  ),
+                )
+              : ClipRRect(clipper: _Reveal(rect.size, radius), child: content),
         ),
       ],
     );
@@ -178,4 +211,15 @@ class EntryHandle extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CellReveal extends CustomClipper<Path> {
+  const _CellReveal(this.size, this.progress);
+  final Size size;
+  final double progress;
+  @override
+  Path getClip(Size bounds) => hexPath(size, progress);
+  @override
+  bool shouldReclip(_CellReveal old) =>
+      size != old.size || progress != old.progress;
 }
