@@ -1,7 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ports.dart';
+import '../design/motion.dart';
 import '../design/tokens.dart';
 
 // Use local calendar components, so a daylight saving change costs no days.
@@ -81,10 +83,13 @@ class StreakPanel extends StatelessWidget {
                 color: s.days > 0 ? BeeTheme.honey : type.bodySmall?.color,
               ),
               const SizedBox(width: 6),
-              Text(
-                '${s.days}',
-                style: type.headlineMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              _Pop(
+                value: s.days,
+                child: Text(
+                  '${s.days}',
+                  style: type.headlineMedium?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],
@@ -117,8 +122,9 @@ class StreakPanel extends StatelessWidget {
     ];
     if (stats.isEmpty && note.isEmpty) return const SizedBox.shrink();
     // zeros on day one read like a score already lost, so a new journal gets a welcome instead
+    final Widget card;
     if (entries.isEmpty && stats.isNotEmpty) {
-      return Padding(
+      card = Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Card(
           child: ListTile(
@@ -135,24 +141,73 @@ class StreakPanel extends StatelessWidget {
           ),
         ),
       );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (stats.isNotEmpty) Row(children: stats),
-              for (final n in note) ...[
-                if (stats.isNotEmpty) const SizedBox(height: 12),
-                Text(n, style: type.bodyMedium),
+    } else {
+      card = Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (stats.isNotEmpty) Row(children: stats),
+                for (final n in note) ...[
+                  if (stats.isNotEmpty) const SizedBox(height: 12),
+                  Text(n, style: type.bodyMedium),
+                ],
               ],
-            ],
+            ),
           ),
         ),
+      );
+    }
+    // the welcome card grows into the stats card when the first entry lands
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      switchInCurve: Curves.easeOutBack,
+      transitionBuilder: (child, t) => FadeTransition(
+        opacity: t,
+        child: ScaleTransition(
+          scale: Tween(begin: .92, end: 1.0).animate(t),
+          child: child,
+        ),
       ),
+      child: KeyedSubtree(key: ValueKey(entries.isEmpty), child: card),
     );
   }
+}
+
+/// Springs [child] in with a light tap whenever [value] goes up, so a growing streak is felt.
+class _Pop extends StatefulWidget {
+  const _Pop({required this.value, required this.child});
+  final int value;
+  final Widget child;
+  @override
+  State<_Pop> createState() => _PopState();
+}
+
+class _PopState extends State<_Pop> with SingleTickerProviderStateMixin {
+  late final scale = AnimationController.unbounded(vsync: this, value: 1);
+
+  @override
+  void didUpdateWidget(_Pop old) {
+    super.didUpdateWidget(old);
+    if (widget.value > old.value) {
+      HapticFeedback.mediumImpact();
+      scale.animateWith(Motion.spring(Motion.bouncy, .6, 1, 0));
+    }
+  }
+
+  @override
+  void dispose() {
+    scale.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(
+    scale: scale,
+    alignment: Alignment.centerLeft,
+    child: widget.child,
+  );
 }
