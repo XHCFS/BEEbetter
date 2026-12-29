@@ -8,7 +8,7 @@
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:label="beebetter"
+        android:label="BEEbetter"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
