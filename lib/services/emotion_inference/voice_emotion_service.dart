@@ -2,6 +2,7 @@ import 'model.dart';
 // lib/services/emotion_inference/voice_emotion_service.dart
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:onnxruntime/onnxruntime.dart';
 import 'package:flutter/services.dart';
