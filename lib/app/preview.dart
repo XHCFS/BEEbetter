@@ -10,7 +10,7 @@ class Preview implements AppPorts, Journals, Guide {
   final _journals = <JournalId, JournalSettings>{};
   final _stores = <JournalId, PreviewStore>{};
   final _updates = StreamController<void>.broadcast();
-  final _choices = <JournalId, int>{};
+  final _choices = <JournalId, List<int>>{};
   int _next = 0;
   @override
   bool get temporary => true;
@@ -64,7 +64,7 @@ class Preview implements AppPorts, Journals, Guide {
 
   @override
   Future<Routine> plan(JournalId journal, Examination answers) async {
-    _choices[journal] = 0;
+    _choices.remove(journal);
     return (minutes: answers.minutes, goals: answers.goals);
   }
 
@@ -80,7 +80,7 @@ class Preview implements AppPorts, Journals, Guide {
     return (
       id: 'sample-$i',
       content: examples[i],
-      reason: 'A sample reflection for your $minutes-minute routine.',
+      reason: 'Fits your $minutes-minute routine.',
       exercise: 'Free writing',
       source: 'Preview prompt',
     );
@@ -95,10 +95,11 @@ class Preview implements AppPorts, Journals, Guide {
       15 => 3,
       _ => 2,
     };
-    return [
-      for (int i = 0; i < count; i++)
-        _prompt(journal, (_choices[journal] ?? 0) + i),
-    ];
+    final picks = _choices.putIfAbsent(
+      journal,
+      () => List.generate(count, (i) => i),
+    );
+    return [for (final pick in picks) _prompt(journal, pick)];
   }
 
   @override
@@ -106,9 +107,15 @@ class Preview implements AppPorts, Journals, Guide {
     JournalId journal, {
     required PromptId skipped,
   }) async {
-    final index = (_choices[journal] ?? 0) - 1 + examples.length;
-    _choices[journal] = index;
-    return _prompt(journal, index);
+    final picks = _choices[journal]!;
+    final position = picks.indexWhere((n) => _prompt(journal, n).id == skipped);
+    if (position < 0) throw StateError('Unknown preview prompt');
+    final replacement = List.generate(
+      examples.length,
+      (i) => i,
+    ).firstWhere((i) => !picks.contains(i));
+    picks[position] = replacement;
+    return _prompt(journal, replacement);
   }
 
   void dispose() {

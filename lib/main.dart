@@ -1,0 +1,57 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app/ports.dart';
+import 'app/preview.dart';
+import 'app/shell.dart';
+import 'design/tokens.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Noto Sans',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
+  runApp(
+    ProviderScope(
+      overrides: [
+        portsProvider.overrideWith((ref) {
+          final demo = Preview();
+          ref.onDispose(demo.dispose);
+          return demo;
+        }),
+      ],
+      child: const BeeBetter(),
+    ),
+  );
+}
+
+class BeeBetter extends StatefulWidget {
+  const BeeBetter({super.key});
+  @override
+  State<BeeBetter> createState() => _BeeBetterState();
+}
+
+class _BeeBetterState extends State<BeeBetter> {
+  late final router = GoRouter(
+    routes: [GoRoute(path: '/', builder: (_, _) => const JournalGate())],
+  );
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    routerConfig: router,
+    title: 'BEEbetter',
+    debugShowCheckedModeBanner: false,
+    theme: BeeTheme.theme(Brightness.light),
+    darkTheme: BeeTheme.theme(Brightness.dark),
+  );
+}

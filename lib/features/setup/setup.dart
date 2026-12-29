@@ -107,7 +107,7 @@ class _SetupState extends State<Setup> {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final baseline = step >= 2 && step <= 6;
-    final i=step-2;
+    final i = step - 2;
     final heading = switch (step) {
       0 => widget.first ? 'Your first journal' : 'Journal setup',
       1 => 'What brings you here?',
@@ -203,9 +203,10 @@ class _SetupState extends State<Setup> {
                         value: locked,
                         onChanged: (v) => setState(() => locked = v),
                       ),
+                      const SizedBox(height:16),
                       if (widget.temporary)
                         const Text(
-                          'Preview · Entries and settings last only until the app closes.',
+                          'Preview · Closing the app clears this session.',
                         ),
                     ] else if (step == 1) ...[
                       const Text(
