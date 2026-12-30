@@ -11,7 +11,7 @@ void main() {
   test('hiss is turned down, in pieces, without losing a sample', () async {
     final dir = Directory.systemTemp.createTempSync('bee-clean');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final model = openModel(File('assets/models/clean/voice.onnx').readAsBytesSync());
+    final model = openModel(File('assets/models/clean/voice.onnx').readAsBytes);
     final random = math.Random(1);
     const piece = VoiceCleaner.piece;
     // two pieces and a bit that is not a whole step

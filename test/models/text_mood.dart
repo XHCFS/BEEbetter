@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('reads clear moods from journal sentences', () async {
     final mood = TextMood(
-      await openModel(File('assets/models/text/emotion.onnx').readAsBytesSync()),
+      await openModel(File('assets/models/text/emotion.onnx').readAsBytes),
       File('assets/models/text/vocab.txt').readAsStringSync(),
     );
     expect(await mood.read('I miss my grandmother. Her birthday would have been today.'), 'sad');

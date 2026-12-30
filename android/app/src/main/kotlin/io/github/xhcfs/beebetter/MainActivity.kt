@@ -6,7 +6,10 @@ import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.BasicMessageChannel
+import io.flutter.plugin.common.BinaryCodec
 import io.flutter.plugin.common.MethodChannel
+import java.nio.ByteBuffer
 
 class MainActivity : FlutterFragmentActivity() {
     private var scrub: Scrub? = null
@@ -32,6 +35,9 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 result.success(null)
             }
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        BasicMessageChannel(messenger, "beebetter/asset", BinaryCodec.INSTANCE, messenger.makeBackgroundTaskQueue())
+            .setMessageHandler { name, reply -> reply.reply(name?.let { asset(Charsets.UTF_8.decode(it).toString()) }) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beebetter/scrub")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -49,6 +55,18 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 result.success(null)
             }
+    }
+
+    // unpacks a model away from the thread that draws, straight into memory the app can read without another copy
+    private fun asset(name: String): ByteBuffer = assets.open("flutter_assets/$name").use {
+        val all = ByteBuffer.allocateDirect(it.available())
+        val part = ByteArray(1 shl 16)
+        while (true) {
+            val n = it.read(part)
+            if (n < 0) return all
+            all.put(part, 0, n)
+        }
+        all
     }
 
     private fun quiet() {
