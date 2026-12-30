@@ -2,7 +2,9 @@
 
 A free, private journal that listens, and a companion both to therapy and to ordinary life. Everything it suggests is backed by psychology research, because the point is to help people.
 
-A private journal that listens. You write or speak, and it understands how you felt from both what you said and how you sounded. It files every entry as a real file on your phone, finds anything you ever wrote by meaning, and helps you keep the habit with streaks, reminders and guided prompts. It has no account and no server: everything that touches your entries runs on the phone.
+A private journal that listens. You write or speak, and it understands how you felt from what you said. It files every entry as a real file on your phone, finds anything you ever wrote by meaning, and helps you keep the habit with streaks, reminders and guided prompts. It has no account and no server: everything that touches your entries runs on the phone.
+
+It is five things, each good enough to stand alone and better together: a written journal, a voice journal, prompts that adapt over the long term, an emotion tracker, and a habit tracker that adapts to its writer.
 
 How it should feel: calm, warm and tactile, like a paper notebook that is quietly clever. Opening it should take less than a second, and recording a thought should take one tap.
 
@@ -43,7 +45,7 @@ Every part of the app adapts to the person. One local component, the **context**
 
 The app holds several journals, like user accounts on a computer. Each journal is a separate world:
 - its own entries, calendar, streak, goals, guided routine and insights
-- its own optional lock
+- its own optional lock, which also covers open pages and the recent apps preview
 - its own folder on disk (`journals/<journal-id>/`), so one journal can be exported, backed up or deleted alone
 
 A person might keep "Me", "Work" and "Grief", or a couple might share one phone. A switcher at the top of the home screen moves between journals. The first journal is created during setup.
@@ -59,7 +61,7 @@ A person might keep "Me", "Work" and "Grief", or a couple might share one phone.
 
 ### 2. Understand
 - **Mood from two signals**: a voice model reads how you sounded, and a text model reads what you said or wrote. They are shown together, and when they disagree the app says so ("you sounded calm, your words read as sad"). Words weigh more by default. You can always correct the mood, and your correction is what gets saved.
-- **Insights**: mood over time, mood by weekday and time of day, the words and tags that come with each mood, and how journaling streaks relate to mood. Every chart says in one sentence what it shows.
+- **Insights**: mood over time, mood by weekday and time of day, the words and tags that come with each mood, and how journaling streaks relate to mood. Every chart says in one sentence what it shows. **How your prompts adapt** is shown here too: the depth reached and what opens the next step, the kinds answered most in six months, the kinds resting because they are swapped away (with a way to bring them back), and when prompts are kept gentle.
 - **Weekly reflection**: on Sunday, a short summary of the week, built on the phone from the week's entries and moods.
 
 ### 3. Find
