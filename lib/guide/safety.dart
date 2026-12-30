@@ -12,7 +12,9 @@ final _crisis = RegExp(
 );
 
 /// Whether [text] contains words that often come with thoughts of suicide or self-harm.
-bool soundsLikeCrisis(String text) => _crisis.hasMatch(text);
+/// Bold marks, line breaks and curly apostrophes inside a phrase do not hide it.
+bool soundsLikeCrisis(String text) =>
+    _crisis.hasMatch(text.replaceAll('’', "'").replaceAll(RegExp(r'[*_~`]+'), '').replaceAll(RegExp(r'\s+'), ' '));
 
 const _lines = [
   ('Anywhere', 'Emergency services', 'Call your local emergency number if you might act on these thoughts.', null),
