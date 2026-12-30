@@ -33,6 +33,9 @@ abstract final class Motion {
 
   /// Things below moving to make room for something new.
   static const settle = Duration(milliseconds: 220);
+
+  /// Honey rising in a cell of the hive.
+  static const pour = Duration(milliseconds: 700);
   static const pressedScale = .97;
   static const stagger = Duration(milliseconds: 30);
   static const maxStaggerItems = 6;

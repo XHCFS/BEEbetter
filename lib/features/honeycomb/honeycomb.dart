@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../design/bee.dart';
+import '../../design/comb.dart' show HexClip;
 import '../../design/entry_route.dart';
 import '../../design/motion.dart';
 import '../../design/hexagon.dart';
@@ -524,7 +525,7 @@ class _Tile extends StatelessWidget {
       onTap: onTap,
       child: ExcludeSemantics(
         child: ClipPath(
-          clipper: const _HexClip(),
+          clipper: const HexClip(),
           child: _Tint(
             color: fill,
             child: InkWell(
@@ -553,14 +554,6 @@ class _Tile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _HexClip extends CustomClipper<Path> {
-  const _HexClip();
-  @override
-  Path getClip(Size size) => hexPath(size, 0);
-  @override
-  bool shouldReclip(_HexClip old) => false;
 }
 
 class _Outline extends CustomPainter {
