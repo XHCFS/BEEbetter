@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/markdown.dart';
+import '../../design/waiting.dart';
 import '../../design/tokens.dart';
 import '../honeycomb/comb_index.dart' show moodTint;
 import 'voice.dart';
@@ -168,6 +169,8 @@ class EntryMarkdown extends StatelessWidget {
           fit: BoxFit.cover,
           semanticLabel: alt,
           cacheWidth: 1600,
+          gaplessPlayback: true,
+          frameBuilder: fadeInPicture,
         ),
       ),
     );

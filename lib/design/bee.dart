@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'waiting.dart';
+
 /// The hand-drawn bee, one of `write`, `ride` or `worried`.
 /// It is decoration, so screen readers skip it.
 class Bee extends StatefulWidget {
@@ -41,6 +43,8 @@ class _BeeState extends State<Bee> with SingleTickerProviderStateMixin {
       height: widget.size,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
+      gaplessPlayback: true,
+      frameBuilder: fadeInPicture,
     );
     return AnimatedBuilder(
       animation: float,

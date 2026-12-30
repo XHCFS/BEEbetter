@@ -2,6 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:whisper_ggml/whisper_ggml.dart';
 
+import '../../design/waiting.dart';
 import '../../ai/speech.dart';
 
 /// Pick, download and remove the on-device transcription model, and the spoken language.
@@ -65,59 +66,61 @@ class _SpeechPageState extends State<SpeechPage> {
       appBar: AppBar(title: const Text('Transcription')),
       body: s == null
           ? const SizedBox.shrink()
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-              children: [
-                header('Model'),
-                Card(
-                  child: Column(
-                    children: [
-                      for (final (m, name, detail) in Speech.models)
-                        ListTile(
-                          title: Text(name),
-                          subtitle: Text('$detail · ${size(m)}'),
-                          onTap: installed.contains(m) ? () => widget.speech.choose(m, s.lang).then((_) => refresh()) : null,
-                          trailing: loading == m
-                              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                              : !installed.contains(m)
-                                  ? TextButton(onPressed: loading == null ? () => download(m) : null, child: const Text('Download'))
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (s.model == m) const Icon(CupertinoIcons.checkmark_alt),
-                                        IconButton(
-                                          tooltip: 'Remove $name model',
-                                          onPressed: () => widget.speech.remove(m).then((_) => refresh()),
-                                          icon: const Icon(CupertinoIcons.trash, size: 20),
-                                        ),
-                                      ],
-                                    ),
-                        ),
-                    ],
+          : FadeIn(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                children: [
+                  header('Model'),
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final (m, name, detail) in Speech.models)
+                          ListTile(
+                            title: Text(name),
+                            subtitle: Text('$detail · ${size(m)}'),
+                            onTap: installed.contains(m) ? () => widget.speech.choose(m, s.lang).then((_) => refresh()) : null,
+                            trailing: loading == m
+                                ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                                : !installed.contains(m)
+                                    ? TextButton(onPressed: loading == null ? () => download(m) : null, child: const Text('Download'))
+                                    : Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (s.model == m) const Icon(CupertinoIcons.checkmark_alt),
+                                          IconButton(
+                                            tooltip: 'Remove $name model',
+                                            onPressed: () => widget.speech.remove(m).then((_) => refresh()),
+                                            icon: const Icon(CupertinoIcons.trash, size: 20),
+                                          ),
+                                        ],
+                                      ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: Text(
-                    'Models come from the open whisper.cpp project and are checked before use. '
-                    'Recordings and their words stay on this device.',
-                    style: type.bodySmall,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text(
+                      'Models come from the open whisper.cpp project and are checked before use. '
+                      'Recordings and their words stay on this device.',
+                      style: type.bodySmall,
+                    ),
                   ),
-                ),
-                header('Spoken language'),
-                Card(
-                  child: Column(
-                    children: [
-                      for (final MapEntry(key: code, value: name) in Speech.languages.entries)
-                        ListTile(
-                          title: Text(name),
-                          trailing: s.lang == code ? const Icon(CupertinoIcons.checkmark_alt) : null,
-                          onTap: () => widget.speech.choose(s.model, code).then((_) => refresh()),
-                        ),
-                    ],
+                  header('Spoken language'),
+                  Card(
+                    child: Column(
+                      children: [
+                        for (final MapEntry(key: code, value: name) in Speech.languages.entries)
+                          ListTile(
+                            title: Text(name),
+                            trailing: s.lang == code ? const Icon(CupertinoIcons.checkmark_alt) : null,
+                            onTap: () => widget.speech.choose(s.model, code).then((_) => refresh()),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
     );
   }
