@@ -1,14 +1,16 @@
-import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
 import '../../design/tokens.dart';
+import '../../design/waiting.dart';
+import 'playback.dart';
 import 'recorder.dart';
 
-export 'recorder.dart' show clock, playAlone, recordVoice;
+export 'playback.dart' show playAlone;
+export 'recorder.dart' show clock, recordVoice;
 
 /// The honey voice-note button beside [idle]; it opens the recording studio and hands back what was kept.
 class RecordBar extends StatelessWidget {
@@ -59,69 +61,32 @@ class VoicePlayer extends StatefulWidget {
 }
 
 class _VoicePlayerState extends State<VoicePlayer> {
-  AudioPlayer? player;
-  final subs = <StreamSubscription<Object?>>[];
   // 16 kHz mono 16-bit audio is 32,000 bytes a second after the 44-byte header
-  late Duration length = Duration(
-    milliseconds: widget.file.existsSync() ? ((widget.file.lengthSync() - 44).clamp(0, 1 << 40) / 32).round() : 0,
+  late final note = Playback(
+    widget.file,
+    Duration(milliseconds: widget.file.existsSync() ? ((widget.file.lengthSync() - 44).clamp(0, 1 << 40) / 32).round() : 0),
   );
-  Duration at = Duration.zero;
-  bool playing = false;
 
   static const speeds = [1.0, 1.25, 1.5, 2.0];
-  double speed = 1;
-
-  // the player is made on first use, so showing a voice note costs nothing
-  Future<AudioPlayer> ready() async {
-    if (player case final p?) return p;
-    // keeps the note loaded at its end, so it can be played again
-    final p = player = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
-    subs
-      ..add(p.onPositionChanged.listen((d) => setState(() => at = d)))
-      ..add(p.onDurationChanged.listen((d) => setState(() => length = d)))
-      ..add(p.onPlayerStateChanged.listen((s) => setState(() => playing = s == PlayerState.playing)))
-      ..add(p.onPlayerComplete.listen((_) => setState(() => at = Duration.zero)));
-    await p.setSource(DeviceFileSource(widget.file.path));
-    await p.setPlaybackRate(speed);
-    if (at > Duration.zero) await p.seek(at);
-    return p;
-  }
-
-  Future<void> toggle() async {
-    final p = await ready();
-    if (playing) return p.pause();
-    await playAlone(p);
-    await p.resume();
-  }
-
-  Future<void> seek(Duration to) async {
-    setState(() => at = to < Duration.zero ? Duration.zero : (to > length ? length : to));
-    await player?.seek(at).catchError((_) {});
-  }
-
-  Future<void> faster() async {
-    setState(() => speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length]);
-    await player?.setPlaybackRate(speed);
-  }
 
   @override
   void dispose() {
-    for (final s in subs) {
-      s.cancel();
-    }
-    player?.dispose();
+    note.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(listenable: note, builder: (context, _) => controls(context));
+
+  Widget controls(BuildContext context) {
+    final Playback(:at, :length, :playing, :speed) = note;
     final type = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final time = type.bodySmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
     final total = length.inMilliseconds.toDouble();
     final play = IconButton(
       tooltip: playing ? 'Pause' : 'Play voice note',
-      onPressed: toggle,
+      onPressed: note.toggle,
       icon: Icon(playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, color: scheme.onSurface),
     );
     final track = Expanded(
@@ -138,7 +103,8 @@ class _VoicePlayerState extends State<VoicePlayer> {
           value: total == 0 ? 0 : at.inMilliseconds.clamp(0, total).toDouble(),
           max: total == 0 ? 1 : total,
           semanticFormatterCallback: (_) => '${clock(at)} of ${clock(length)}',
-          onChanged: total == 0 ? null : (v) => seek(Duration(milliseconds: v.round())),
+          onChanged: total == 0 ? null : (v) => note.drag(Duration(milliseconds: v.round())),
+          onChangeEnd: (_) => note.drop(),
         ),
       ),
     );
@@ -156,7 +122,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
     }
     Widget skip(String label, IconData icon, int seconds) => IconButton(
       tooltip: label,
-      onPressed: () => seek(at + Duration(seconds: seconds)),
+      onPressed: () => note.seek(at + Duration(seconds: seconds)),
       icon: Icon(icon, size: 22, color: scheme.onSurface),
     );
     return Card(
@@ -183,7 +149,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   tooltip: playing ? 'Pause' : 'Play voice note',
-                  onPressed: toggle,
+                  onPressed: note.toggle,
                   style: IconButton.styleFrom(
                     backgroundColor: BeeTheme.honey,
                     foregroundColor: BeeTheme.ink,
@@ -197,7 +163,7 @@ class _VoicePlayerState extends State<VoicePlayer> {
                 SizedBox(
                   width: 56,
                   child: TextButton(
-                    onPressed: faster,
+                    onPressed: () => note.setSpeed(speeds[(speeds.indexOf(speed) + 1) % speeds.length]),
                     style: TextButton.styleFrom(
                       padding: EdgeInsets.zero,
                       foregroundColor: scheme.onSurface,
@@ -217,8 +183,11 @@ class _VoicePlayerState extends State<VoicePlayer> {
 
 /// The voice notes of one entry, loaded once and played in place in a list.
 class EntryVoices extends StatefulWidget {
-  const EntryVoices({super.key, required this.load});
+  const EntryVoices({super.key, required this.load, this.count = 1});
   final Future<List<File>> Function() load;
+
+  /// How many notes to keep room for while they load, so nothing below them moves.
+  final int count;
   @override
   State<EntryVoices> createState() => _EntryVoicesState();
 }
@@ -228,8 +197,12 @@ class _EntryVoicesState extends State<EntryVoices> {
   @override
   Widget build(BuildContext context) => FutureBuilder<List<File>>(
     future: files,
-    builder: (_, got) => Column(
-      children: [for (final f in got.data ?? const <File>[]) VoicePlayer(key: ValueKey(f.path), file: f, compact: true)],
-    ),
+    builder: (_, got) => got.connectionState != ConnectionState.done
+        ? SizedBox(height: 48.0 * math.max(1, widget.count))
+        : FadeIn(
+            child: Column(
+              children: [for (final f in got.data ?? const <File>[]) VoicePlayer(key: ValueKey(f.path), file: f, compact: true)],
+            ),
+          ),
   );
 }

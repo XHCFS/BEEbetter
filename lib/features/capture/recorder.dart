@@ -3,14 +3,16 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart' show HapticFeedback, MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../../design/motion.dart';
 import '../../design/tokens.dart';
+import 'playback.dart';
 
 String clock(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
@@ -53,16 +55,6 @@ Future<int> _dataStart(File take) async {
   return math.min(44, b.length);
 }
 
-AudioPlayer? _live;
-
-/// Makes [next] the only thing playing. Null just silences the last one, before recording.
-Future<void> playAlone(AudioPlayer? next) async {
-  final last = _live;
-  _live = next;
-  // the last player may be gone with its page already
-  if (last != null && last != next) await last.pause().catchError((_) {});
-}
-
 // Android turns the microphone off with the screen, so the screen stays on while recording
 void _keepScreenOn(bool on) =>
     unawaited(const MethodChannel('beebetter/screen').invokeMethod<void>('keepOn', on).catchError((_) {}));
@@ -78,7 +70,7 @@ class VoiceRecorder extends StatefulWidget {
   State<VoiceRecorder> createState() => _VoiceRecorderState();
 }
 
-class _VoiceRecorderState extends State<VoiceRecorder> {
+class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProviderStateMixin {
   final recorder = AudioRecorder();
   final takes = <File>[];
   // loudness bars from 0 to 1, and where each take's bars begin
@@ -87,18 +79,25 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   Duration kept = Duration.zero;
   DateTime? since;
   StreamSubscription<Amplitude>? levels;
-  Timer? ticker;
   double level = 0;
+
+  // how many bars have scrolled in, in fractions, so the wave glides between two measurements
+  final scrolled = ValueNotifier(0.0);
+  late final Ticker ticker = createTicker((now) {
+    final step = (now - ticked).inMicroseconds / (_beat.inMicroseconds);
+    ticked = now;
+    final next = scrolled.value + step;
+    scrolled.value = next + (bars.length - next) * .06;
+  });
+  Duration ticked = Duration.zero;
+  static const _beat = Duration(milliseconds: 70);
   bool recording = false, leaving = false;
   // the one start, pause or undo in flight, which saving waits for
   Future<void>? work;
   late final AppLifecycleListener lifecycle;
 
-  AudioPlayer? player;
-  final subs = <StreamSubscription<Object?>>[];
-  File? draft;
-  Duration at = Duration.zero;
-  bool playing = false;
+  // the whole draft, ready to play while paused
+  Playback? note;
 
   Duration get length => kept + (since == null ? Duration.zero : DateTime.now().difference(since!));
 
@@ -143,12 +142,14 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     _keepScreenOn(true);
     HapticFeedback.mediumImpact();
     starts.add(bars.length);
-    levels = recorder.onAmplitudeChanged(const Duration(milliseconds: 70)).listen((a) {
+    levels = recorder.onAmplitudeChanged(_beat).listen((a) {
       // decibels from about -50 (quiet room) to 0 (loud) mapped to 0 to 1
       level = ((a.current + 50) / 50).clamp(0.0, 1.0);
       bars.add(level);
     });
-    ticker = Timer.periodic(const Duration(milliseconds: 100), (_) => setState(() {}));
+    scrolled.value = bars.length.toDouble();
+    ticked = Duration.zero;
+    unawaited(ticker.start());
     recording = true;
     since = DateTime.now();
   });
@@ -156,66 +157,52 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   // each pause closes a take, so the whole draft can always be played
   Future<void> pause() => once(() async {
     if (!recording) return;
+    final before = kept;
     kept = length;
     since = null;
     recording = false;
     level = 0;
     levels?.cancel();
-    ticker?.cancel();
+    ticker.stop();
     _keepScreenOn(false);
     if (mounted) setState(() {});
-    final path = await recorder.stop();
-    HapticFeedback.lightImpact();
-    if (path == null) {
-      starts.removeLast();
-    } else {
-      takes.add(File(path));
+    String? path;
+    try {
+      path = await recorder.stop();
+    } finally {
+      // without a take there is nothing to undo, play or save
+      if (path == null) {
+        bars.removeRange(starts.removeLast(), bars.length);
+        kept = before;
+      }
     }
+    HapticFeedback.lightImpact();
+    if (path != null) takes.add(File(path));
     await rebuild();
   });
 
   Future<void> rebuild() async {
-    await player?.release();
-    final old = draft;
-    draft = null;
+    // let go first, so a full phone can't leave the old draft playing
+    final old = note;
+    note = null;
+    old?.dispose();
+    await old?.file.delete().catchError((_) => old.file);
     if (takes.isEmpty) {
-      at = kept = Duration.zero;
+      kept = Duration.zero;
     } else {
       final dir = await getTemporaryDirectory();
       final next = await joinWav(takes, File('${dir.path}/bee-draft-${DateTime.now().microsecondsSinceEpoch}.wav'));
       // 16 kHz mono 16-bit is 32,000 bytes a second after the 44-byte header
       kept = Duration(milliseconds: ((await next.length() - 44) / 32).round());
-      draft = next;
       // rests at the end like the recording just did, and playing from there starts at the top
-      at = kept;
+      note = Playback(next, kept, at: kept, restAtEnd: true);
     }
-    await old?.delete().catchError((_) => old);
   }
 
+  // the pause just tapped may still be closing its take
   Future<void> play() async {
-    if (draft == null || recording) return;
-    final p = player ??= _player();
-    if (playing) return p.pause();
-    if (at >= kept - const Duration(milliseconds: 100)) at = Duration.zero;
-    await playAlone(p);
-    await p.play(DeviceFileSource(draft!.path), position: at);
-  }
-
-  AudioPlayer _player() {
-    // keeps the note loaded at its end, so it can be played again
-    final p = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
-    subs
-      ..add(p.onPositionChanged.listen((d) => setState(() => at = d > kept ? kept : d)))
-      ..add(p.onPlayerStateChanged.listen((s) => setState(() => playing = s == PlayerState.playing)))
-      ..add(p.onPlayerComplete.listen((_) => setState(() => at = kept)));
-    return p;
-  }
-
-  void seek(double fraction) {
-    if (recording || draft == null) return;
-    at = kept * fraction.clamp(0.0, 1.0);
-    player?.seek(at).catchError((_) {});
-    setState(() {});
+    await work;
+    if (!recording) await note?.toggle();
   }
 
   Future<void> undo() => once(() async {
@@ -233,7 +220,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     await work;
     await pause();
     // joining can fail on a full phone, and works again once there is room
-    if (draft == null && takes.isNotEmpty) {
+    if (note == null && takes.isNotEmpty) {
       try {
         await rebuild();
       } catch (_) {
@@ -241,10 +228,10 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       }
     }
     if (!mounted) return;
-    if (draft == null) {
+    if (note == null) {
       leaving = false;
     } else {
-      Navigator.pop(context, draft);
+      Navigator.pop(context, note!.file);
     }
   }
 
@@ -266,7 +253,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       leaving = true;
       await work;
       if (recording) await recorder.cancel().catchError((_) {});
-      await draft?.delete().catchError((_) => File(''));
+      await note?.file.delete().catchError((_) => File(''));
     }
     if (mounted) Navigator.pop(context);
   }
@@ -275,13 +262,10 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   void dispose() {
     lifecycle.dispose();
     _keepScreenOn(false);
-    if (_live == player) _live = null;
     levels?.cancel();
-    ticker?.cancel();
-    for (final s in subs) {
-      s.cancel();
-    }
-    player?.dispose();
+    ticker.dispose();
+    scrolled.dispose();
+    note?.dispose();
     recorder.dispose();
     // takes live on only inside the joined draft
     for (final t in takes) {
@@ -294,7 +278,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final type = Theme.of(context).textTheme;
-    final reviewing = !recording && draft != null;
+    final reviewing = !recording && starts.isNotEmpty;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (popped, _) {
@@ -308,7 +292,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton(
-                onPressed: takes.isEmpty && !recording ? null : save,
+                onPressed: starts.isEmpty ? null : save,
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 38)),
                 child: const Text('Save'),
               ),
@@ -318,103 +302,120 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            child: Column(
-              children: [
-                const Spacer(),
-                Text(
-                  recording ? 'Recording' : reviewing ? (playing ? 'Playing back' : 'Paused') : 'Getting ready',
-                  style: type.labelMedium?.copyWith(color: recording ? const Color(0xffff3b30) : scheme.onSurfaceVariant),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  clock(reviewing ? at : length),
-                  style: type.displaySmall?.copyWith(fontSize: 56, fontWeight: FontWeight.w300, fontFeatures: const [FontFeature.tabularFigures()]),
-                ),
-                // keeps its room at the end, so the page doesn't jump
-                Text(reviewing && at < kept ? 'of ${clock(kept)}' : '', style: type.bodySmall),
-                const SizedBox(height: 28),
-                Semantics(
-                  label: reviewing ? 'Voice note, drag to move through it' : 'Recording level',
-                  child: LayoutBuilder(
-                    builder: (_, box) => GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (d) => seek(d.localPosition.dx / box.maxWidth),
-                    onHorizontalDragUpdate: (d) => seek(d.localPosition.dx / box.maxWidth),
-                    child: SizedBox(
-                      height: 150,
-                      width: double.infinity,
-                      child: CustomPaint(
-                        painter: _Wave(
-                          bars,
-                          live: recording,
-                          played: reviewing && kept.inMilliseconds > 0 ? at.inMilliseconds / kept.inMilliseconds : null,
-                          on: BeeTheme.honey,
-                          off: scheme.onSurface.withValues(alpha: .16),
-                          head: BeeTheme.honey,
-                        ),
+            child: ListenableBuilder(
+              listenable: Listenable.merge([scrolled, note]),
+              builder: (_, _) {
+                final at = note?.at ?? kept, playing = note?.playing ?? false;
+                return Column(
+                  children: [
+                    const Spacer(),
+                    Text(
+                      recording ? 'Recording' : reviewing ? (playing ? 'Playing back' : 'Paused') : 'Ready',
+                      style: type.labelMedium?.copyWith(color: recording ? const Color(0xffff3b30) : scheme.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      clock(reviewing ? at : length),
+                      style: type.displaySmall?.copyWith(fontSize: 56, fontWeight: FontWeight.w300, fontFeatures: const [FontFeature.tabularFigures()]),
+                    ),
+                    // keeps its room at the end, so the page doesn't jump
+                    Text(reviewing && at < kept ? 'of ${clock(kept)}' : '', style: type.bodySmall),
+                    const SizedBox(height: 28),
+                    Semantics(
+                      label: reviewing ? 'Voice note, drag to move through it' : 'Recording level',
+                      child: LayoutBuilder(
+                        builder: (_, box) {
+                          void drag(Offset to) => note?.drag(kept * (to.dx / box.maxWidth).clamp(0.0, 1.0));
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTapDown: (d) => drag(d.localPosition),
+                            onTapUp: (_) => note?.drop(),
+                            onTapCancel: () => note?.drop(),
+                            onHorizontalDragUpdate: (d) => drag(d.localPosition),
+                            onHorizontalDragEnd: (_) => note?.drop(),
+                            child: SizedBox(
+                              height: 150,
+                              // the scrolling wave melts into the whole note once it is paused
+                              child: AnimatedSwitcher(
+                                duration: Motion.fadeIn,
+                                child: CustomPaint(
+                                  key: ValueKey(recording),
+                                  size: Size.infinite,
+                                  painter: _Wave(
+                                    bars,
+                                    scrolled: recording ? scrolled.value : null,
+                                    played: reviewing && kept > Duration.zero ? at.inMicroseconds / kept.inMicroseconds : null,
+                                    on: BeeTheme.honey,
+                                    off: scheme.onSurface.withValues(alpha: .16),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                  ),
-                  ),
-                ),
-                const Spacer(),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _Side(
-                      icon: CupertinoIcons.arrow_uturn_left,
-                      label: 'Undo take',
-                      onTap: reviewing && takes.isNotEmpty ? undo : null,
-                    ),
-                    // the one big honey button, swelling a little with your voice while it records
-                    Semantics(
-                      button: true,
-                      label: recording ? 'Pause recording' : 'Record',
-                      child: GestureDetector(
-                        onTap: recording ? pause : record,
-                        child: AnimatedScale(
-                          scale: recording ? 1 + .12 * level : 1,
-                          duration: const Duration(milliseconds: 90),
-                          child: Container(
-                            width: 84,
-                            height: 84,
-                            decoration: BoxDecoration(
-                              color: recording ? const Color(0xffff3b30) : BeeTheme.honey,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (recording ? const Color(0xffff3b30) : BeeTheme.honey).withValues(alpha: .35),
-                                  blurRadius: 24,
+                    const Spacer(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _Side(
+                          icon: CupertinoIcons.arrow_uturn_left,
+                          label: 'Undo take',
+                          onTap: reviewing ? undo : null,
+                        ),
+                        // the one big honey button, swelling a little with your voice while it records
+                        Semantics(
+                          button: true,
+                          label: recording ? 'Pause recording' : 'Record',
+                          child: GestureDetector(
+                            onTap: recording ? pause : record,
+                            child: AnimatedScale(
+                              scale: recording ? 1 + .12 * level : 1,
+                              duration: const Duration(milliseconds: 90),
+                              child: AnimatedContainer(
+                                duration: Motion.fadeIn,
+                                width: 84,
+                                height: 84,
+                                decoration: BoxDecoration(
+                                  color: recording ? const Color(0xffff3b30) : BeeTheme.honey,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: (recording ? const Color(0xffff3b30) : BeeTheme.honey).withValues(alpha: .35),
+                                      blurRadius: 24,
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            child: Icon(
-                              recording ? CupertinoIcons.pause_fill : CupertinoIcons.mic_fill,
-                              size: 34,
-                              color: recording ? Colors.white : BeeTheme.ink,
+                                child: Icon(
+                                  recording ? CupertinoIcons.pause_fill : CupertinoIcons.mic_fill,
+                                  size: 34,
+                                  color: recording ? Colors.white : BeeTheme.ink,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                        _Side(
+                          icon: playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+                          label: playing ? 'Pause' : 'Play',
+                          onTap: reviewing ? play : null,
+                        ),
+                      ],
                     ),
-                    _Side(
-                      icon: playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
-                      label: playing ? 'Pause' : 'Play',
-                      onTap: reviewing ? play : null,
+                    const SizedBox(height: 14),
+                    Text(
+                      recording
+                          ? 'Tap to pause. You can listen back and carry on.'
+                          : reviewing
+                          ? 'Tap the honey button to add more.'
+                          : 'Tap the honey button to record.',
+                      style: type.bodySmall,
+                      textAlign: TextAlign.center,
                     ),
                   ],
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  recording
-                      ? 'Tap to pause. You can listen back and carry on.'
-                      : takes.isEmpty
-                      ? 'Tap the honey button to record.'
-                      : 'Tap the honey button to add more.',
-                  style: type.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
-              ],
+                );
+              },
             ),
           ),
         ),
@@ -451,54 +452,65 @@ class _Side extends StatelessWidget {
   }
 }
 
-/// Loudness bars: the newest ones while recording, the whole note fitted to the width while reviewing.
+/// Loudness bars: the newest ones gliding in from the right while recording, the whole note fitted to the width while reviewing.
 class _Wave extends CustomPainter {
-  _Wave(this.bars, {required this.live, required this.played, required this.on, required this.off, required this.head})
+  _Wave(this.bars, {required this.scrolled, required this.played, required this.on, required this.off})
     : count = bars.length;
   final List<double> bars;
-  final bool live;
+
+  /// How many bars have come in while recording, in fractions, null while reviewing.
+  final double? scrolled;
   final double? played;
-  final Color on, off, head;
+  final Color on, off;
   // the list grows in place, so its length when painted tells when there is something new to draw
   final int count;
 
+  static const _pitch = 5.0, _width = 3.0;
+
   @override
   void paint(Canvas canvas, Size size) {
-    const pitch = 5.0, width = 3.0;
-    final slots = (size.width / pitch).floor();
-    final List<double> shown;
-    if (live || bars.length <= slots) {
-      shown = bars.length > slots ? bars.sublist(bars.length - slots) : bars;
-    } else {
-      // fit the whole note: each slot shows the loudest moment it covers
-      shown = [
-        for (var i = 0; i < slots; i++)
-          bars.sublist(i * bars.length ~/ slots, math.max(i * bars.length ~/ slots + 1, (i + 1) * bars.length ~/ slots)).reduce(math.max),
-      ];
-    }
     final mid = size.height / 2;
     final paint = Paint()
-      ..strokeWidth = width
+      ..strokeWidth = _width
       ..strokeCap = StrokeCap.round;
-    // live bars scroll in from the right, a finished note spreads across the whole width
-    final step = live || shown.isEmpty ? pitch : size.width / shown.length;
-    final left = live ? size.width - shown.length * pitch : 0.0;
-    for (var i = 0; i < shown.length; i++) {
-      final x = left + i * step + width / 2;
-      final h = math.max(3.0, shown[i] * size.height * .9) / 2;
-      paint.color = live || played == null || i / shown.length <= played! ? on : off;
+    void bar(double x, double loud) {
+      final h = math.max(3.0, loud * size.height * .9) / 2;
       canvas.drawLine(Offset(x, mid - h), Offset(x, mid + h), paint);
     }
-    if (played case final p? when !live) {
-      final x = p * size.width;
-      canvas.drawLine(Offset(x, 6), Offset(x, size.height - 6), Paint()..color = head..strokeWidth = 3..strokeCap = StrokeCap.round);
-      canvas.drawCircle(Offset(x, 6), 6, Paint()..color = head);
-    }
+
     if (bars.isEmpty) {
       canvas.drawLine(Offset(0, mid), Offset(size.width, mid), Paint()..color = off..strokeWidth = 2);
+      return;
     }
+    if (scrolled case final now?) {
+      canvas.clipRect(Offset.zero & size);
+      paint.color = on;
+      // the newest bar starts at the right edge
+      for (var i = bars.length - 1; i >= 0; i--) {
+        final x = size.width - (now - 1 - i) * _pitch;
+        if (x < -_width) break;
+        bar(x, bars[i]);
+      }
+      return;
+    }
+    // fit the whole note: each slot shows the loudest moment it covers
+    final slots = math.min(bars.length, (size.width / _pitch).floor());
+    final p = played ?? 1;
+    for (var i = 0; i < slots; i++) {
+      final from = i * bars.length ~/ slots, to = math.max(from + 1, (i + 1) * bars.length ~/ slots);
+      // each bar fills as the line crosses it instead of switching at once
+      paint.color = Color.lerp(off, on, (p * slots - i).clamp(0.0, 1.0))!;
+      bar(i * size.width / slots + _width / 2, bars.sublist(from, to).reduce(math.max));
+    }
+    final x = p * size.width;
+    final head = Paint()
+      ..color = on
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(x, 6), Offset(x, size.height - 6), head);
+    canvas.drawCircle(Offset(x, 6), 6, head);
   }
 
   @override
-  bool shouldRepaint(_Wave old) => old.count != bars.length || old.played != played || old.live != live || old.on != on;
+  bool shouldRepaint(_Wave old) => old.count != bars.length || old.played != played || old.scrolled != scrolled || old.on != on;
 }

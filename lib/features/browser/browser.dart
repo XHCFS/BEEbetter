@@ -185,7 +185,7 @@ class _BrowserState extends State<Browser> {
               if (item.type == 'Voice' && widget.voices != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  child: EntryVoices(key: ValueKey((item.id, item.voiceCount)), load: () => widget.voices!(item.id)),
+                  child: EntryVoices(key: ValueKey((item.id, item.voiceCount)), count: item.voiceCount, load: () => widget.voices!(item.id)),
                 ),
             ],
           ),
