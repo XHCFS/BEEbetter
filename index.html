@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BEEbetter: a private journal for Android</title>
-<meta name="description" content="A free, open source journal for Android. Write or speak, follow how you feel, and keep every word on your own phone.">
+<title>BEEbetter, a journaling app for Android</title>
+<meta name="description" content="A free, open source journaling app for Android with voice notes, prompts and mood tracking. There's no account and everything stays on your phone.">
 <meta name="theme-color" content="#f5a524">
-<meta property="og:title" content="BEEbetter: a private journal for Android">
-<meta property="og:description" content="Write or speak, follow how you feel, and keep every word on your own phone. Free and open source.">
+<meta property="og:title" content="BEEbetter, a journaling app for Android">
+<meta property="og:description" content="A free, open source journaling app for Android with voice notes, prompts and mood tracking. There's no account and everything stays on your phone.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://xhcfs.github.io/beebetter/">
 <meta property="og:image" content="https://xhcfs.github.io/beebetter/img/share.png">
@@ -17,124 +17,105 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="hero">
-<div class="wrap">
-<nav aria-label="Main">
-<a class="name" href="./">BEEbetter</a>
-<a href="privacy.html">Privacy</a>
-<a href="https://github.com/XHCFS/beebetter">GitHub</a>
-</nav>
+<header class="wrap"><a class="name" href="./">BEEbetter</a><nav aria-label="Main"><a href="privacy.html">Privacy</a><a href="https://github.com/XHCFS/beebetter">GitHub</a></nav></header>
+
+<main class="wrap">
 <div class="top">
-<div class="text">
-<h1>A journal that stays on your phone.</h1>
-<p>BEEbetter is a private journal for Android. Write or speak, answer a short prompt when you want one, and see how you have been feeling over time.</p>
-<div class="actions">
-<!-- Once the app is live, replace this span with:
-<a class="button" href="https://play.google.com/store/apps/details?id=io.github.xhcfs.beebetter">Get it on Google Play</a> -->
-<span class="button">Coming soon to Google Play</span>
-<a class="button plain" href="https://github.com/XHCFS/beebetter">View the source</a>
+<div>
+<h1>I've found that journaling apps on Android always have some sort of paywall or account, or don't have the features I want. So I decided I would build one.</h1>
+<p>It's called BEEbetter. It's free and open source, you don't make an account, and everything happens on your phone.</p>
+<!-- Once the app is live, replace this paragraph with:
+<p><a class="get" href="https://play.google.com/store/apps/details?id=io.github.xhcfs.beebetter">Get it on Google Play</a></p> -->
+<p>I'm currently working on getting it into the Play Store but that will take a bit. Until then, <a href="https://github.com/XHCFS/beebetter">it's all on GitHub</a>.</p>
 </div>
+<figure>
+<canvas id="disc" role="slider" tabindex="0" aria-label="A voice note" aria-valuemin="0" aria-valuemax="26" aria-valuenow="15"></canvas>
+<noscript><img src="img/voice.webp" width="720" height="1280" alt="A voice note drawn as rings of honey cells on a disc"></noscript>
+<figcaption>This is the voice recorder, with 26 seconds of talking on it. You can turn it.</figcaption>
+</figure>
 </div>
-<div class="stage">
-<svg viewBox="0 0 600 620" aria-hidden="true" fill="#fff" stroke="#fff" stroke-width="26" stroke-linejoin="round"><path d="M300 20l112 65v130l-112 65-112-65V85z"/><path d="M168 262l112 65v130l-112 65-112-65V327z"/><path opacity=".45" d="M432 262l112 65v130l-112 65-112-65V327z"/></svg>
-<div class="phone"><img src="img/today.webp" width="720" height="1280" alt="The Today page, with a daily prompt and buttons to write freely or record a voice note"></div>
-</div>
-</div>
-</div>
-</header>
 
-<main>
 <section>
-<div class="wrap">
-<div class="lead">
-<h2>What BEEbetter promises</h2>
-<picture><source srcset="img/bee-ride-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/bee-ride-light.webp" width="332" height="480" alt=""></picture>
-</div>
-<div class="promises">
-<div><h3>Everything stays on your device</h3><p class="quiet">There is no account and no server. Transcription, mood suggestions and search all run on the phone. The app only downloads something when you choose to add a transcription model.</p></div>
-<div><h3>No charge</h3><p class="quiet">Every feature is free. There are no ads, no subscription and nothing to buy inside the app.</p></div>
-<div><h3>Open source</h3><p class="quiet">The code is public under the MIT license, so anyone can check that these promises are kept.</p></div>
-<div><h3>Open to everyone</h3><p class="quiet">Contributions and feature requests are welcome, whether or not you write code.</p></div>
-</div>
-</div>
+<h2>Voice notes</h2>
+<p>I often ended up wanting to record voice notes, and I would usually use the WhatsApp "You" chat to do my journaling for the day. So the app has a recorder, and it works like a disc that you turn with your finger. Turn it back to hear what you said, or to record over it.</p>
+<p>It turns down the background noise. If you download a transcription model it will also write out what you said, in English or Arabic or eleven other languages (on device, of course).</p>
 </section>
 
-<section class="soft">
-<div class="wrap">
-<h2>What you can do with it</h2>
-<div class="features" tabindex="0" role="group" aria-label="Features">
-<div><div class="phone"><img src="img/write.webp" width="720" height="1280" loading="lazy" alt="An entry being written under the prompt: How are you holding up today, honestly, in a few words?"></div><h3>Write or speak</h3><p class="quiet">Type an entry, or record a voice note and have it written out for you.</p></div>
-<div><div class="phone"><img src="img/insights.webp" width="720" height="1280" loading="lazy" alt="The Insights page, with the week told in a few sentences and a month of moods as a honeycomb"></div><h3>See how you feel</h3><p class="quiet">Log one emotion or several, and follow your mood across the month.</p></div>
-<div><div class="phone"><img src="img/honeycomb.webp" width="720" height="1280" loading="lazy" alt="The Journal page, with a month shown as a honeycomb and the written days filled in"></div><h3>Look back</h3><p class="quiet">Days fill a honeycomb as you write. Zoom out to weeks, months and years.</p></div>
-</div>
-<ul class="more">
-<li>More than 300 prompts based on well-studied techniques, which adapt to what suits you.</li>
-<li>Search by meaning, not only by exact words.</li>
-<li>Streaks and reminders that never make you feel guilty, and a plain mode without them.</li>
-<li>Several separate journals, and you can lock any of them.</li>
-<li>Session notes you can prepare for a therapist.</li>
-<li>Entries saved as plain files, and a full export whenever you want it.</li>
+<section class="with bee">
+<div>
+<h2>Prompts</h2>
+<p>Each day you get a set of prompts to complete, to get you writing for that day. There are 327 in the app, and every one of them tells you which exercise it comes from. These are five of them.</p>
+<ul class="prompts">
+<li>Describe today as a weather forecast. <small>Free writing, Elbow 1973</small></li>
+<li>What would you say to a friend who made the mistake you are judging yourself for? <small>Self-compassion writing, Neff 2003</small></li>
+<li>Write down tomorrow's worries now, so they have a place to wait overnight. <small>Worry postponement, Borkovec et al. 1983</small></li>
+<li>Which everyday comfort would you miss most if it disappeared? <small>Gratitude journaling, Emmons &amp; McCullough 2003</small></li>
+<li>Imagine it is a year from now and the decision went badly. What most likely went wrong? <small>Decision journal, Klein 2007</small></li>
 </ul>
+<p>You can also write your own prompt packs for specific things. If you keep skipping one kind of prompt it stops coming up, until you ask for it back.</p>
 </div>
+<picture><source srcset="img/bee-ride-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/bee-ride-light.webp" width="332" height="480" loading="lazy" alt="A drawing of a bee riding a pencil"></picture>
+</section>
+
+<section class="with">
+<div>
+<h2>Moods</h2>
+<p>I wanted a daily mood tracker that would let me use more complex emotion models, such as Plutchik's wheel, where you can pick several emotions at once and say how strong each one is. There's also a mood meter, a feelings wheel, and six plain moods for the days when that's all you want.</p>
+<p>The app guesses your mood too, from what you wrote and from your tone of voice. It gets it wrong sometimes, so what you pick always wins.</p>
+<h2>Looking back</h2>
+<p>Every day is a cell in a honeycomb, and it fills up as you write. You can zoom out to weeks, months and years.</p>
+<p>It will also tell you things like "October was the heaviest month, and June the lightest", but only when the difference is bigger than you would get by chance. There's no score.</p>
+</div>
+<img src="img/year.webp" width="720" height="1280" loading="lazy" alt="A year of moods as twelve honeycomb cells, and the feelings that came up most as a cluster of cells">
 </section>
 
 <section>
-<div class="wrap insights voice">
-<div>
-<h2>A recorder you turn by hand</h2>
-<p>Your voice fills a turning disc with honey while you speak. Put a finger on it to wind back and forth, and hear the recording move with your hand.</p>
-<ul>
-<li><b>Say it again.</b> Turn back to where you want to start over and record from there.</li>
-<li><b>Cut or undo</b> anything you change your mind about before you save.</li>
-<li><b>Less background noise,</b> so your voice stands out.</li>
-<li><b>Your words written out,</b> in many languages.</li>
-<li><b>If a call comes in,</b> what you said so far is kept.</li>
-</ul>
-<p>All of it happens on the phone. Nothing you say is sent anywhere.</p>
-</div>
-<div class="phone"><img src="img/voice.webp" width="720" height="1280" loading="lazy" alt="The voice recorder, with a voice note as rings of honey cells on a disc, wound back to 15 of 26 seconds"></div>
-</div>
-</section>
+<h2>The entries</h2>
+<p>The editor is Markdown. You can link to other entries, and write down emotions as you go. Every entry is saved as a file on your phone that any text editor can open, and it looks like this.</p>
+<pre tabindex="0" aria-label="An entry as it is saved">2026/12/30/2026-12-30T22-31-38_walk-home/entry.md
 
-<section class="warm">
-<div class="wrap insights">
-<div>
-<h2>See what your entries add up to</h2>
-<p>Insights reads your journal on the phone and tells you what it finds in plain sentences, drawn as a hive.</p>
-<ul>
-<li><b>Your week</b> in a few sentences.</li>
-<li><b>Your moods</b> by day or month, up to a year back. Tap a cell to read those entries.</li>
-<li><b>The feelings</b> that came up most, with closer words to try.</li>
-<li><b>The words</b> that go with lighter and heavier days.</li>
-<li><b>After a heavy day,</b> how often a lighter one followed.</li>
-<li><b>A day to revisit,</b> because ordinary days are good to read again.</li>
-</ul>
-<p>It never gives you a score, and it only names a pattern when the difference is bigger than chance would explain. What it shows, and in which order, draws on <a href="https://github.com/XHCFS/beebetter/blob/main/design/PRODUCT.md">published psychology research</a>.</p>
-</div>
-<div class="phone"><img src="img/year.webp" width="720" height="1280" loading="lazy" alt="A year of moods as twelve honeycomb cells, and the feelings that came up most as a cluster around the most frequent one"></div>
-</div>
+---
+id: hpkm9id1n0-398d1
+created: 2026-12-30T22:31:38.580108
+edited: 2026-12-30T22:34:01.273343
+type: Text
+title: "Walk home"
+mood:
+  chosen: relieved
+---
+Long day. The meeting went badly and I kept replaying it on
+the walk home, :anxious 6: again. Dinner with Omar helped.
+It was the same thing as [[Last Tuesday]].</pre>
+<p>You can keep several journals that stay separate, for different goals, and lock them with your fingerprint. When you want everything out of the app you export it as a zip.</p>
 </section>
 
 <section>
-<div class="wrap join">
+<h2>Reminders</h2>
+<p>I kind of wanted a less invasive "Duolingo" style habit tracker. It has streaks and it sends you reminders, but if you're away for a week it stops sending them (maybe you just don't want to journal). You can also turn all of it off.</p>
+</section>
+
+<section class="with bee">
 <div>
-<h2>Help make it better</h2>
-<p class="quiet">Tell us what is missing, report something that is broken, or send a change of your own. Everything happens in the open on GitHub.</p>
-<div class="actions">
-<a class="button" href="https://github.com/XHCFS/beebetter/issues/new">Request a feature</a>
-<a class="button plain" href="https://github.com/XHCFS/beebetter#contributing">Contribute</a>
+<h2>What it doesn't do</h2>
+<p>It doesn't sync, so if you lose your phone you lose whatever you didn't export. You can't import a journal back into the app yet either.</p>
+<p>It only guesses moods from English text. I want it to do that in Arabic too, since that's my second language.</p>
+<p>If an entry sounds like you're in a bad place it shows you help lines, but it only knows the English phrases for that and it can miss them. It's a journal, so please don't use it as a medical device or a crisis service.</p>
+<p>There's no iPhone version.</p>
 </div>
+<picture><source srcset="img/bee-worried-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/bee-worried-light.webp" width="338" height="434" loading="lazy" alt="A drawing of a worried bee"></picture>
+</section>
+
+<section class="with bee">
+<div>
+<h2>Where it came from</h2>
+<p>This was a university project that we were writing and never got to finish. I picked it back up a year and a half later. The bees are my drawings, they're there for good morale, and I plan on adding more of them.</p>
+<p>If there's something you want in it, or something is broken, <a href="https://github.com/XHCFS/beebetter/issues/new">open an issue</a>. You're welcome to <a href="https://github.com/XHCFS/beebetter#contributing">send code</a> as well.</p>
 </div>
-<picture><source srcset="img/bee-write-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/bee-write-light.webp" width="469" height="480" loading="lazy" alt=""></picture>
-</div>
+<picture><source srcset="img/bee-write-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/bee-write-light.webp" width="469" height="480" loading="lazy" alt="A drawing of a bee holding a notepad and a pencil"></picture>
 </section>
 </main>
 
-<footer>
-<div class="wrap">
-<ul><li><a href="privacy.html">Privacy policy</a></li><li><a href="https://github.com/XHCFS/beebetter">Source code</a></li><li><a href="https://github.com/XHCFS/beebetter/blob/main/LICENSE">MIT license</a></li></ul>
-<p class="quiet">BEEbetter is a journal. It is not a medical device or a crisis service.</p>
-</div>
-</footer>
+<footer class="wrap"><a href="privacy.html">Privacy policy</a><a href="https://github.com/XHCFS/beebetter">Source code</a><a href="https://github.com/XHCFS/beebetter/blob/main/LICENSE">MIT license</a></footer>
+<script src="disc.js"></script>
 </body>
 </html>
