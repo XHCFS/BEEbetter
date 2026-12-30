@@ -39,11 +39,10 @@ class LocalPorts implements AppPorts {
   final LocalGuide guide;
   @override
   final Speech speech;
-  final _stores = <JournalId, FileJournalStore>{};
   @override
   bool get temporary => false;
   @override
-  FileJournalStore store(JournalId journal) => _stores.putIfAbsent(journal, () => journals.store(journal));
+  FileJournalStore store(JournalId journal) => journals.store(journal);
   @override
   Future<String?> readMood(String text) async {
     final mood = await _mood();
