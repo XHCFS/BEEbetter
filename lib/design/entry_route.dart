@@ -161,10 +161,7 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
           child: hexagon || filing
               ? ClipPath(
                   clipper: _CellReveal(rect.size, t),
-                  child: ColoredBox(
-                    color: const Color(0xfff2b33d),
-                    child: content,
-                  ),
+                  child: content,
                 )
               : ClipRRect(clipper: _Reveal(rect.size, radius), child: content),
         ),
