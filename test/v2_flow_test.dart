@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:beebetter/app/ports.dart';
 import 'package:beebetter/app/preview.dart';
 import 'package:beebetter/main.dart';
@@ -5,9 +8,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+class SlowStore extends PreviewStore {
+  @override
+  Future<List<File>> voicesOf(EntryId id) => Future.delayed(const Duration(milliseconds: 50), () => const []);
+}
+
 class FakePorts extends Preview {
+  PreviewStore? slow;
+  @override
+  PreviewStore store(String journal) => slow ?? super.store(journal);
   bool allow = false;
   final calls = <String>[];
+  Future<void>? hold;
+  @override
+  Future<DailySet> today(String journal) async {
+    await hold;
+    return super.today(journal);
+  }
+
   @override
   Future<bool> authenticate() async => allow;
   @override
@@ -256,6 +274,32 @@ void main() {
     await stop(t);
   });
 
+  testWidgets('Leaving while an unlocked journal is still being read keeps it locked', (t) async {
+    ports.allow = true;
+    await ports.journals.create(const JournalSettings('Private', habits: {Habit.daily}, locked: true));
+    await start(t);
+    final reading = Completer<void>();
+    ports.hold = reading.future;
+    await t.tap(find.text('Unlock'));
+    await t.pump();
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    reading.complete();
+    await t.pump();
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    await t.pumpAndSettle();
+    expect(find.text('Private is locked'), findsOneWidget);
+    expect(find.text('Write freely'), findsNothing);
+    // the next unlock opens it with the prompt already there
+    await t.tap(find.text('Unlock'));
+    await t.pumpAndSettle();
+    expect(find.text('Reflect'), findsOneWidget);
+    await stop(t);
+  });
+
   testWidgets('Device unlock turns on only once confirmed and then covers open pages', (t) async {
     await ports.journals.create(const JournalSettings('Private', plain: true));
     await start(t);
@@ -306,6 +350,64 @@ void main() {
     await t.tap(find.text('Kept safe'));
     await t.pumpAndSettle();
     expect(find.text('Done'), findsOneWidget);
+    await stop(t);
+  });
+
+  testWidgets('Two settings changed at once are both kept', (t) async {
+    await ports.journals.create(const JournalSettings('Mine', habits: {}));
+    await start(t);
+    t.view.physicalSize = const Size(390, 1600);
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(SwitchListTile, Habit.journal.title));
+    await t.tap(find.widgetWithText(SwitchListTile, Habit.daily.title));
+    await t.pumpAndSettle();
+    expect((await ports.journals.watch().first).single.settings.habits, {Habit.journal, Habit.daily});
+    await stop(t);
+  });
+
+  testWidgets('A double tap opens an entry once', (t) async {
+    await ports.journals.create(const JournalSettings('Mine', habits: {}));
+    await (ports.slow = SlowStore()).save((id: null, title: 'Walk', body: 'by the river', prompt: null, step: null));
+    await start(t);
+    await tap(t, 'Journal');
+    await tap(t, 'List');
+    await t.tap(find.text('Walk'));
+    await t.tap(find.text('Walk'));
+    await t.pumpAndSettle();
+    expect(find.text('Done', skipOffstage: false), findsOneWidget);
+    await stop(t);
+  });
+
+  testWidgets('Tabs and settings change without a flash of loading or greying', (t) async {
+    await ports.journals.create(const JournalSettings('Mine', habits: {Habit.daily, Habit.journal}));
+    await start(t);
+    void steady() {
+      expect(find.byType(LinearProgressIndicator).hitTestable(), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+    }
+    expect(find.byTooltip('Another prompt'), findsOneWidget);
+    for (final tab in ['Journal', 'Insights', 'Today']) {
+      await t.tap(find.text(tab).last);
+      await t.pump();
+      steady();
+    }
+    // the very first frame back on Today has its prompt in place
+    expect(find.byTooltip('Another prompt'), findsOneWidget);
+    await t.tap(find.byTooltip('Another prompt'));
+    await t.pump();
+    steady();
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Reflect')).enabled, isTrue);
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+    // some switches are off limits for good, the rest never grey out while one is saved
+    List<bool> open() => [for (final s in t.widgetList<Switch>(find.byType(Switch))) s.onChanged != null];
+    final before = open();
+    await t.tap(find.widgetWithText(SwitchListTile, Habit.journal.title));
+    await t.pump();
+    expect(open(), before);
+    await t.pumpAndSettle();
     await stop(t);
   });
 }

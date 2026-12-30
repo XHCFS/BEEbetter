@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'app/local.dart';
 import 'app/prefs.dart';
 import 'app/shell.dart';
+import 'app/warm.dart';
 import 'design/tokens.dart';
 import 'design/appearance.dart';
 
@@ -26,12 +27,11 @@ Future<void> main() async {
   final root = await getApplicationSupportDirectory();
   final ports = await LocalPorts.open(root);
   final prefs = await Prefs.open(root);
-  runApp(
-    ProviderScope(
-      overrides: [portsProvider.overrideWithValue(ports), prefsProvider.overrideWithValue(prefs)],
-      child: const BeeBetter(),
-    ),
+  final scope = ProviderContainer(
+    overrides: [portsProvider.overrideWithValue(ports), prefsProvider.overrideWithValue(prefs)],
   );
+  await warm(scope);
+  runApp(UncontrolledProviderScope(container: scope, child: const BeeBetter()));
 }
 
 class BeeBetter extends ConsumerStatefulWidget {

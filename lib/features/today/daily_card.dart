@@ -25,7 +25,9 @@ class _DailyCardState extends ConsumerState<DailyCard> {
   final replacements = <PromptId, DailyPrompt>{};
   bool busy = false;
   Future<void> another(DailyPrompt original, DailyPrompt shown) async {
-    setState(() => busy = true);
+    // it takes a moment too short to show, so a second tap is simply ignored
+    if (busy) return;
+    busy = true;
     try {
       final next = await ref
           .read(portsProvider)
@@ -41,7 +43,7 @@ class _DailyCardState extends ConsumerState<DailyCard> {
         );
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      busy = false;
     }
   }
 
@@ -78,7 +80,8 @@ class _DailyCardState extends ConsumerState<DailyCard> {
     return ref
         .watch(dailyProvider(widget.id))
         .when(
-          loading: () => const LinearProgressIndicator(),
+          // an empty card of the usual size, so nothing below it moves when the prompt lands
+          loading: () => const Card(child: SizedBox(height: 218, width: double.infinity)),
           error: (_, _) => TextButton(
             onPressed: () => ref.invalidate(dailyProvider(widget.id)),
             child: const Text('Retry daily prompts'),
@@ -135,17 +138,30 @@ class _DailyCardState extends ConsumerState<DailyCard> {
                     const SizedBox(height: 6),
                     Padding(
                       padding: const EdgeInsets.only(right: 12),
-                      child: AnimatedSwitcher(
-                        duration: Motion.fadeIn,
-                        reverseDuration: Motion.fadeOut,
-                        child: Column(
-                          key: ValueKey(prompt.id),
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(prompt.content, style: type.headlineSmall),
-                            const SizedBox(height: 8),
-                            Text(prompt.reason, style: type.bodySmall),
-                          ],
+                      // a longer prompt eases the card open instead of snapping it
+                      child: AnimatedSize(
+                        duration: Motion.settle,
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: AnimatedSwitcher(
+                          duration: Motion.fadeIn,
+                          reverseDuration: Motion.fadeOut,
+                          layoutBuilder: (now, before) => Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              for (final old in before) Positioned(top: 0, left: 0, right: 0, child: old),
+                              ?now,
+                            ],
+                          ),
+                          child: Column(
+                            key: ValueKey(prompt.id),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(prompt.content, style: type.headlineSmall),
+                              const SizedBox(height: 8),
+                              Text(prompt.reason, style: type.bodySmall),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -157,7 +173,7 @@ class _DailyCardState extends ConsumerState<DailyCard> {
                           Expanded(
                             child: Press(
                               builder: (source) => FilledButton(
-                                onPressed: busy ? null : () => widget.write(source, prompt),
+                                onPressed: () => widget.write(source, prompt),
                                 child: const Text('Reflect'),
                               ),
                             ),
@@ -170,10 +186,8 @@ class _DailyCardState extends ConsumerState<DailyCard> {
                               backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
                               foregroundColor: Theme.of(context).colorScheme.onSurface,
                             ),
-                            onPressed: busy ? null : () => another(original, prompt),
-                            icon: busy
-                                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Icon(CupertinoIcons.shuffle, size: 20),
+                            onPressed: () => another(original, prompt),
+                            icon: const Icon(CupertinoIcons.shuffle, size: 20),
                           ),
                         ],
                       ),

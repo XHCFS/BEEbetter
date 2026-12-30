@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/packs.dart';
 import '../../app/ports.dart';
 import '../../design/tokens.dart';
+import '../../design/waiting.dart';
 import 'editor.dart';
 
 class PackBrowser extends ConsumerStatefulWidget {
@@ -22,7 +23,9 @@ class _Packs extends ConsumerState<PackBrowser> {
   bool busy = false;
   Future<void> run(Future<void> Function() action) async {
     if (busy) return;
-    setState(() => busy = true);
+    // one thing at a time, without greying out a page that is on its way out
+    if (busy) return;
+    busy = true;
     try {
       await action();
     } catch (_) {
@@ -36,7 +39,7 @@ class _Packs extends ConsumerState<PackBrowser> {
         );
       }
     } finally {
-      if (mounted) setState(() => busy = false);
+      busy = false;
     }
   }
 
@@ -184,7 +187,7 @@ class _Packs extends ConsumerState<PackBrowser> {
             child: ref
                 .watch(packsProvider)
                 .when(
-                  loading: () => const CircularProgressIndicator(),
+                  loading: () => const Waiting(),
                   error: (_, _) => TextButton(
                     onPressed: () => ref.invalidate(packsProvider),
                     child: const Text('Retry library'),
@@ -208,16 +211,12 @@ class _Packs extends ConsumerState<PackBrowser> {
                                 runSpacing: 8,
                                 children: [
                                   FilledButton.icon(
-                                    onPressed: busy
-                                        ? null
-                                        : () => run(() => edit()),
+                                    onPressed: () => run(() => edit()),
                                     icon: const Icon(CupertinoIcons.add),
                                     label: const Text('New pack'),
                                   ),
                                   OutlinedButton(
-                                    onPressed: !supported || busy
-                                        ? null
-                                        : () => run(pick),
+                                    onPressed: supported ? () => run(pick) : null,
                                     child: const Text('Import .beepack'),
                                   ),
                                 ],
@@ -229,7 +228,6 @@ class _Packs extends ConsumerState<PackBrowser> {
                                     'File import and export are unavailable in this preview.',
                                   ),
                                 ),
-                              if (busy) const Padding(padding: EdgeInsets.only(top: 16), child: LinearProgressIndicator()),
                               const SizedBox(height: 20),
                             ],
                           );
@@ -250,37 +248,34 @@ class _Packs extends ConsumerState<PackBrowser> {
                             subtitle: Text(
                               '${p.author} · ${p.prompts.length} ${p.prompts.length == 1 ? 'prompt' : 'prompts'}${active ? ' · Active' : ''}',
                             ),
-                            onTap: busy
-                                ? null
-                                : () => run(() async {
-                                    if (!await review(
-                                          p,
-                                          active
-                                              ? 'Stop using in this journal'
-                                              : 'Use in this journal',
-                                        ) ||
-                                        !mounted) {
-                                      return;
-                                    }
-                                    final ids = {...settings.packIds};
-                                    active ? ids.remove(p.id) : ids.add(p.id);
-                                    await ref
-                                        .read(portsProvider)
-                                        .journals
-                                        .update(
-                                          widget.id,
-                                          settings.copyWith(packIds: ids),
-                                        );
-                                    if (mounted) {
-                                      ref.invalidate(dailyProvider(widget.id));
-                                    }
-                                  }),
+                            onTap: () => run(() async {
+                              if (!await review(
+                                    p,
+                                    active
+                                        ? 'Stop using in this journal'
+                                        : 'Use in this journal',
+                                  ) ||
+                                  !mounted) {
+                                return;
+                              }
+                              final ids = {...settings.packIds};
+                              active ? ids.remove(p.id) : ids.add(p.id);
+                              await ref
+                                  .read(portsProvider)
+                                  .journals
+                                  .update(
+                                    widget.id,
+                                    settings.copyWith(packIds: ids),
+                                  );
+                              if (mounted) {
+                                ref.invalidate(dailyProvider(widget.id));
+                              }
+                            }),
                             trailing: p.builtIn && !supported
                                 ? null
                                 : PopupMenuButton<String>(
                                     tooltip: 'More for ${p.name}',
                                     icon: const Icon(CupertinoIcons.ellipsis),
-                                    enabled: !busy,
                                     onSelected: (v) => run(
                                       () => v == 'edit' ? edit(p) : export(p),
                                     ),

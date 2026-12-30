@@ -87,20 +87,27 @@ class _BrowserState extends State<Browser> {
   final searchFocus = FocusNode();
   Timer? wait;
   List<EntryId> close = const [];
+  bool looking = false;
 
   // meaning search waits for a pause in typing, and a stale answer never replaces a newer one
   void searched(String text) {
-    setState(() => close = const []);
     wait?.cancel();
     final q = text.trim();
-    if (q.length < 3 || widget.related == null) return;
+    // the last answer stays up until the next one lands, so the list doesn't blink with every letter
+    setState(() {
+      looking = q.length >= 3 && widget.related != null;
+      if (!looking) close = const [];
+    });
+    if (!looking) return;
     wait = Timer(const Duration(milliseconds: 350), () async {
       try {
         final ids = await widget.related!(q, sorted);
         if (mounted && search.text.trim() == q) setState(() => close = ids);
       } catch (_) {
         // word search still works when the model can't run
+        if (mounted && search.text.trim() == q) close = const [];
       }
+      if (mounted && search.text.trim() == q) setState(() => looking = false);
     });
   }
 
@@ -201,7 +208,6 @@ class _BrowserState extends State<Browser> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      key: PageStorageKey(mode),
       children: [
         Row(
           children: [
@@ -252,7 +258,7 @@ class _BrowserState extends State<Browser> {
                 ),
               ),
             ),
-          if (matches.isEmpty && extra.isEmpty)
+          if (matches.isEmpty && extra.isEmpty && !looking)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
               child: Column(

@@ -13,6 +13,7 @@ import '../../app/prefs.dart';
 import '../../core/emotions.dart' show corners, emotions, moodName;
 import '../../core/markdown.dart';
 import '../../design/entry_route.dart';
+import '../../design/motion.dart';
 import '../../design/tokens.dart';
 import '../honeycomb/comb_index.dart';
 import '../../guide/safety.dart';
@@ -36,6 +37,8 @@ class Writing extends StatefulWidget {
     super.key,
     required this.store,
     this.entry,
+    this.voices = const [],
+    this.folder,
     this.prompt,
     this.step,
     this.readMood,
@@ -57,6 +60,10 @@ class Writing extends StatefulWidget {
   final void Function(String title)? openLinked;
   final MoodMethod moodMethod;
   final EntrySummary? entry;
+
+  /// The entry's recordings and folder when already read, so the page opens complete.
+  final List<File> voices;
+  final Directory? folder;
   final String? prompt;
   final SetStep? step;
   @override
@@ -74,8 +81,8 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   late bool toneOnly = widget.entry?.textMood == null && widget.entry?.voiceMood != null;
   Timer? guessing;
   late bool reading = widget.entry?.body.trim().isNotEmpty ?? false;
-  Directory? folder;
-  List<File> voices = const [];
+  late Directory? folder = widget.folder;
+  late List<File> voices = widget.voices;
   bool transcribing = false, untranscribed = false;
   Timer? timer;
   int revision = 0, stored = 0;
@@ -86,7 +93,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (id case final id?) {
+    if (id case final id? when folder == null) {
       widget.store.voicesOf(id).then((f) {
         if (mounted) setState(() => voices = f);
       }, onError: (_) {});
@@ -555,33 +562,44 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                             child: Text(widget.prompt!, style: text.titleLarge),
                           ),
                         // while editing every note plays from here, while reading only notes the text doesn't place
-                        for (final voice in voices)
-                          if (!reading || !body.text.contains(voice.path.split('/').last))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: reading
-                                  ? VoicePlayer(key: ValueKey(voice.path), file: voice)
-                                  : Card(
-                                      key: ValueKey(voice.path),
-                                      child: VoicePlayer(file: voice, compact: true),
-                                    ),
-                            ),
-                        if (transcribing)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: Text(
-                              'Turning your voice into text on this device…',
-                              style: text.bodySmall,
-                            ),
-                          )
-                        else if (untranscribed)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 16),
-                            child: Text(
-                              'No words found. To get text from voice notes, download a model in Settings, Transcription.',
-                              style: text.bodySmall,
-                            ),
+                        // it all eases open and shut, so the words being typed never jump
+                        AnimatedSize(
+                          duration: Motion.settle,
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.topCenter,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final voice in voices)
+                                if (!reading || !body.text.contains(voice.path.split('/').last))
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 12),
+                                    child: reading
+                                        ? VoicePlayer(key: ValueKey(voice.path), file: voice)
+                                        : Card(
+                                            key: ValueKey(voice.path),
+                                            child: VoicePlayer(file: voice, compact: true),
+                                          ),
+                                  ),
+                              if (transcribing)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: Text(
+                                    'Turning your voice into text on this device…',
+                                    style: text.bodySmall,
+                                  ),
+                                )
+                              else if (untranscribed)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 16),
+                                  child: Text(
+                                    'No words found. To get text from voice notes, download a model in Settings, Transcription.',
+                                    style: text.bodySmall,
+                                  ),
+                                ),
+                            ],
                           ),
+                        ),
                         if (reading) ...[
                           if (title.text.trim().isNotEmpty) ...[
                             Text(

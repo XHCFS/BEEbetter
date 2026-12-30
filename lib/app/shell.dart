@@ -13,6 +13,7 @@ import '../design/bee.dart';
 import '../design/entry_route.dart';
 import '../design/tokens.dart';
 import '../design/press.dart';
+import '../design/waiting.dart';
 import '../features/browser/browser.dart';
 import '../core/emotions.dart' show moodName;
 import '../features/capture/mood_dot.dart';
@@ -28,6 +29,7 @@ import '../features/settings/settings.dart';
 import 'ports.dart';
 import 'prefs.dart';
 import 'reminders.dart';
+import 'warm.dart';
 import '../guide/safety.dart';
 
 class JournalGate extends ConsumerStatefulWidget {
@@ -40,6 +42,8 @@ class _GateState extends ConsumerState<JournalGate>
     with WidgetsBindingObserver {
   JournalId? selected, unlocked;
   bool authenticating = false;
+  // counts trips to the background, so nothing unlocks after one that began before it
+  int away = 0;
   @override
   void initState() {
     super.initState();
@@ -58,10 +62,9 @@ class _GateState extends ConsumerState<JournalGate>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) remind();
-    if (state == AppLifecycleState.paused &&
-        unlocked != null &&
-        !authenticating) {
-      setState(() => unlocked = null);
+    if (state == AppLifecycleState.paused && !authenticating) {
+      away++;
+      if (unlocked != null) setState(() => unlocked = null);
     }
   }
 
@@ -87,6 +90,8 @@ class _GateState extends ConsumerState<JournalGate>
     return true;
   }
 
+  Future<void> ready(JournalInfo journal) => warm(ProviderScope.containerOf(context, listen: false), journal: journal);
+
   void select(JournalId id, {bool authorized = false}) {
     if (mounted) {
       setState(() {
@@ -107,6 +112,7 @@ class _GateState extends ConsumerState<JournalGate>
             !await authenticate()) {
           throw StateError('Authentication cancelled');
         }
+        final visit = away;
         final id = journal?.id ?? await ports.journals.create(settings);
         if (journal != null) await ports.journals.update(id, settings);
         if (!settings.plain) {
@@ -126,6 +132,8 @@ class _GateState extends ConsumerState<JournalGate>
         }
         if (!mounted) return;
         ref.invalidate(dailyProvider(id));
+        await ready((id: id, settings: settings));
+        if (!mounted) return;
         if (!first) {
           if (journal == null) {
             Navigator.pop(context);
@@ -133,7 +141,7 @@ class _GateState extends ConsumerState<JournalGate>
             _navigator.currentState?.pop();
           }
         }
-        select(id, authorized: settings.locked);
+        select(id, authorized: settings.locked && visit == away);
       },
     );
   }
@@ -173,6 +181,9 @@ class _GateState extends ConsumerState<JournalGate>
     if (choice.isEmpty) {
       await configure();
     } else if (choice != current) {
+      // a locked one is read only after it is unlocked
+      final next = journals.firstWhere((j) => j.id == choice);
+      if (!next.settings.locked) await ready(next);
       select(choice);
     }
   }
@@ -198,7 +209,7 @@ class _GateState extends ConsumerState<JournalGate>
       .watch(journalsProvider)
       .when(
         loading: () =>
-            const Scaffold(body: Center(child: CircularProgressIndicator())),
+            const Scaffold(body: Waiting()),
         error: (_, _) => Scaffold(
           body: Center(
             child: FilledButton(
@@ -273,9 +284,10 @@ class _GateState extends ConsumerState<JournalGate>
                         const SizedBox(height: 20),
                         FilledButton(
                           onPressed: () async {
-                            if (await authenticate() &&
-                                mounted &&
-                                (selected ?? list.first.id) == journal.id) {
+                            if (!await authenticate() || !mounted) return;
+                            final visit = away;
+                            await ready(journal);
+                            if (mounted && visit == away && (selected ?? list.first.id) == journal.id) {
                               select(journal.id, authorized: true);
                             }
                           },
@@ -317,6 +329,9 @@ class JournalShell extends ConsumerStatefulWidget {
 
 class _ShellState extends ConsumerState<JournalShell> {
   int tab = 0;
+  bool opening = false;
+  // tabs keep their place once visited, and one out of sight waits with rebuilding until it is shown
+  final pages = <Widget>[for (var i = 0; i < 3; i++) const SizedBox.shrink()];
   DateTime now = DateTime.now();
   Timer? midnight;
   JournalId get id => widget.journal.id;
@@ -437,16 +452,26 @@ class _ShellState extends ConsumerState<JournalShell> {
     final ports = ref.read(portsProvider);
     final store = ports.store(id);
     final method = ref.read(moodMethodProvider);
+    // read before the page opens, so it arrives complete, and a second tap meanwhile is ignored
+    if (opening) return false;
+    opening = true;
+    final voices = entry == null ? const <File>[] : await store.voicesOf(entry.id).catchError((_) => const <File>[]);
+    final folder = entry == null ? null : await store.folderOf(entry.id).catchError((_) => null);
+    final speechReady = entry?.type == 'Voice' ? await ports.speech?.ready().catchError((_) => false) : null;
+    opening = false;
+    if (!source.mounted) return false;
     // an older entry marked as voice may hold a title or a prompt, which only the editor shows
     if (entry != null && entry.type == 'Voice' && entry.title.trim().isEmpty && entry.prompt == null) {
       final changed = await Navigator.of(source).push<bool>(MaterialPageRoute(
             builder: (_) => VoiceEntry(
               store: store,
               entry: entry,
+              voices: voices,
               method: method,
               writing: writing,
               writeOut: (file, link) => writeOut(ports, store, entry.id, file, link),
               speech: ports.speech,
+              speechReady: speechReady,
             ),
           )) ??
           false;
@@ -467,6 +492,8 @@ class _ShellState extends ConsumerState<JournalShell> {
       builder: (_) => Writing(
         store: store,
         entry: entry,
+        voices: voices,
+        folder: folder,
         prompt: prompt?.content ?? entry?.prompt,
         step: prompt?.step ?? entry?.step,
         readMood: ports.readMood,
@@ -496,7 +523,8 @@ class _ShellState extends ConsumerState<JournalShell> {
     final type = Theme.of(context).textTheme;
     final entries = ref.watch(entriesProvider(id));
     final settings = widget.journal.settings;
-    final temporary = ref.watch(portsProvider).temporary;
+    // watched on every tab, so Insights opens with it already there
+    final fit = settings.enabled(Habit.daily) ? ref.watch(fitProvider(id)).value : null;
     return Scaffold(
       appBar: AppBar(
         title: Press(
@@ -554,7 +582,12 @@ class _ShellState extends ConsumerState<JournalShell> {
             ),
             child: NavigationBar(
               selectedIndex: tab,
-              onDestinationSelected: (i) => setState(() => tab = i),
+              onDestinationSelected: (i) {
+                if (i == tab) return;
+                FocusManager.instance.primaryFocus?.unfocus();
+                unawaited(playAlone(null));
+                setState(() => tab = i);
+              },
               destinations: const [
                 NavigationDestination(
                   icon: Icon(CupertinoIcons.sun_max),
@@ -581,7 +614,7 @@ class _ShellState extends ConsumerState<JournalShell> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: entries.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Waiting(),
               error: (_, _) => Center(
                 child: TextButton(
                   onPressed: () => ref.invalidate(entriesProvider(id)),
@@ -589,142 +622,150 @@ class _ShellState extends ConsumerState<JournalShell> {
                 ),
               ),
               data: (rows) {
-                final today = rows.where(
-                  (e) => DateUtils.isSameDay(now, e.createdAt.toLocal()),
-                );
-                if (tab == 1) {
-                  return Browser(
-                    entries: rows,
-                    voices: ref.read(portsProvider).store(id).voicesOf,
-                    related: ref.read(portsProvider).related,
-                    today: now,
-                    open: (source, key) => write(
-                      source,
-                      entry: rows.firstWhere((e) => e.id == key),
-                    ),
-                  );
-                }
-                if (tab == 2) {
-                  return Insights(
-                    rows: rows,
-                    now: now,
-                    voices: ref.read(portsProvider).store(id).voicesOf,
-                    open: (source, key) => write(source, entry: rows.firstWhere((e) => e.id == key)),
-                    fit: settings.enabled(Habit.daily) ? ref.watch(fitProvider(id)).value : null,
-                    bringBack: (exercise) async {
-                      await ref.read(portsProvider).guide.bringBack(id, exercise);
-                      ref.invalidate(fitProvider(id));
-                    },
-                    reminder: !settings.plain && settings.enabled(Habit.reminders) ? settings.reminder : null,
-                    remindAt: (minute) async {
-                      final ports = ref.read(portsProvider);
-                      await ports.journals.update(id, settings.copyWith(reminder: minute));
-                      remind(ports);
-                    },
-                  );
-                }
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
-                  children: [
-                    Text(
-                      DateFormat('EEEE, MMMM d').format(now).toUpperCase(),
-                      style: type.labelSmall?.copyWith(letterSpacing: 0.4, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(greeting(now), style: type.headlineLarge),
-                    const SizedBox(height: 20),
-                    if (!settings.plain)
-                      StreakPanel(
-                        settings: settings,
-                        entries: rows,
-                        today: now,
-                      ),
-                    if (settings.enabled(Habit.daily)) ...[
-                      DailyCard(
-                        key: ValueKey((id, now.day, settings)),
-                        id: id,
-                        answered: today
-                            .map((e) => e.step)
-                            .whereType<SetStep>()
-                            .toSet(),
-                        write: (source, prompt) =>
-                            write(source, prompt: prompt),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    // writing and speaking sit side by side as equal ways to begin
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Press(
-                            builder: (source) => _Start(
-                              icon: CupertinoIcons.pencil,
-                              label: 'Write freely',
-                              strong: !settings.enabled(Habit.daily),
-                              onTap: () => write(source),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Press(
-                            builder: (source) => _Start(
-                              icon: CupertinoIcons.mic_fill,
-                              label: 'Voice note',
-                              honey: true,
-                              onTap: () => speak(source),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _MoodRow(
-                      last: today.where((e) => e.moodOnly).firstOrNull,
-                      onTap: logMood,
-                    ),
-                    for (final e in rows.where((e) => e.type == 'Voice' && DateUtils.isSameDay(e.createdAt.toLocal(), now)))
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Press(
-                          builder: (source) => Card(
-                            child: Column(
-                              children: [
-                                ListTile(
-                                  leading: const Icon(CupertinoIcons.waveform),
-                                  title: Text('Voice note', style: type.titleMedium),
-                                  subtitle: Text(
-                                    [DateFormat.jm().format(e.createdAt.toLocal()), if (e.preview.isNotEmpty) e.preview].join('\n'),
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  onTap: () => write(source, entry: e),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                                  child: EntryVoices(key: ValueKey((e.id, e.voiceCount)), load: () => ref.read(portsProvider).store(id).voicesOf(e.id)),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (temporary)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        child: Text(
-                          'Preview · Entries last only for this session.',
-                          style: type.bodySmall,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                  ],
-                );
+                // a page under the editor waits too, so saving while you type costs nothing here
+                if (pages[tab] is SizedBox || ModalRoute.isCurrentOf(context) != false) pages[tab] = page(rows, fit);
+                return IndexedStack(index: tab, sizing: StackFit.expand, children: [...pages]);
               },
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget page(List<EntrySummary> rows, PromptFit? fit) {
+    final type = Theme.of(context).textTheme;
+    final settings = widget.journal.settings;
+    final today = rows.where(
+      (e) => DateUtils.isSameDay(now, e.createdAt.toLocal()),
+    );
+    if (tab == 1) {
+      return Browser(
+        entries: rows,
+        voices: ref.read(portsProvider).store(id).voicesOf,
+        related: ref.read(portsProvider).related,
+        today: now,
+        open: (source, key) => write(
+          source,
+          entry: rows.firstWhere((e) => e.id == key),
+        ),
+      );
+    }
+    if (tab == 2) {
+      return Insights(
+        rows: rows,
+        now: now,
+        voices: ref.read(portsProvider).store(id).voicesOf,
+        open: (source, key) => write(source, entry: rows.firstWhere((e) => e.id == key)),
+        fit: fit,
+        bringBack: (exercise) async {
+          await ref.read(portsProvider).guide.bringBack(id, exercise);
+          ref.invalidate(fitProvider(id));
+        },
+        reminder: !settings.plain && settings.enabled(Habit.reminders) ? settings.reminder : null,
+        remindAt: (minute) async {
+          final ports = ref.read(portsProvider);
+          await ports.journals.update(id, settings.copyWith(reminder: minute));
+          remind(ports);
+        },
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
+      children: [
+        Text(
+          DateFormat('EEEE, MMMM d').format(now).toUpperCase(),
+          style: type.labelSmall?.copyWith(letterSpacing: 0.4, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 2),
+        Text(greeting(now), style: type.headlineLarge),
+        const SizedBox(height: 20),
+        if (!settings.plain)
+          StreakPanel(
+            settings: settings,
+            entries: rows,
+            today: now,
+          ),
+        if (settings.enabled(Habit.daily)) ...[
+          DailyCard(
+            key: ValueKey((id, now.day, settings)),
+            id: id,
+            answered: today
+                .map((e) => e.step)
+                .whereType<SetStep>()
+                .toSet(),
+            write: (source, prompt) =>
+                write(source, prompt: prompt),
+          ),
+          const SizedBox(height: 12),
+        ],
+        // writing and speaking sit side by side as equal ways to begin
+        Row(
+          children: [
+            Expanded(
+              child: Press(
+                builder: (source) => _Start(
+                  icon: CupertinoIcons.pencil,
+                  label: 'Write freely',
+                  strong: !settings.enabled(Habit.daily),
+                  onTap: () => write(source),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Press(
+                builder: (source) => _Start(
+                  icon: CupertinoIcons.mic_fill,
+                  label: 'Voice note',
+                  honey: true,
+                  onTap: () => speak(source),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _MoodRow(
+          last: today.where((e) => e.moodOnly).firstOrNull,
+          onTap: logMood,
+        ),
+        for (final e in rows.where((e) => e.type == 'Voice' && DateUtils.isSameDay(e.createdAt.toLocal(), now)))
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Press(
+              builder: (source) => Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(CupertinoIcons.waveform),
+                      title: Text('Voice note', style: type.titleMedium),
+                      subtitle: Text(
+                        [DateFormat.jm().format(e.createdAt.toLocal()), if (e.preview.isNotEmpty) e.preview].join('\n'),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => write(source, entry: e),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                      child: EntryVoices(key: ValueKey((e.id, e.voiceCount)), count: e.voiceCount, load: () => ref.read(portsProvider).store(id).voicesOf(e.id)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (ref.read(portsProvider).temporary)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              'Preview · Entries last only for this session.',
+              style: type.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+          ),
+      ],
     );
   }
 }

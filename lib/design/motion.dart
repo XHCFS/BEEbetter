@@ -30,6 +30,9 @@ abstract final class Motion {
   static const pressedScale = .97;
   static const stagger = Duration(milliseconds: 30);
   static const maxStaggerItems = 6;
+
+  /// Things below moving to make room for something new.
+  static const settle = Duration(milliseconds: 220);
   static const fadeCurve = Curves.easeOut;
 
   static SpringSimulation spring(

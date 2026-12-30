@@ -84,20 +84,21 @@ class _NotesState extends ConsumerState<SessionNotes> {
       return;
     }
     if (!mounted) return;
-    setState(() => busy = true);
+    if (busy) return;
+    busy = true;
     try {
       final body = await ref
           .read(portsProvider)
           .guide
           .sessionNotes(widget.id, start);
       if (!mounted) return;
-      since = start;
+      setState(() => since = start);
       text.text = body;
       save();
     } catch (_) {
       message('Couldn’t prepare your notes. Try again.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      busy = false;
     }
   }
 
@@ -108,7 +109,8 @@ class _NotesState extends ConsumerState<SessionNotes> {
   }
 
   Future<void> export() async {
-    setState(() => busy = true);
+    if (busy) return;
+    busy = true;
     try {
       final path = await FilePicker.saveFile(
         fileName: 'session-notes.txt',
@@ -119,7 +121,7 @@ class _NotesState extends ConsumerState<SessionNotes> {
     } catch (_) {
       message('Couldn’t export your notes. Try again.');
     } finally {
-      if (mounted) setState(() => busy = false);
+      busy = false;
     }
   }
 
@@ -139,7 +141,7 @@ class _NotesState extends ConsumerState<SessionNotes> {
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: busy ? null : prepare,
+                onPressed: prepare,
                 icon: const Icon(CupertinoIcons.calendar),
                 label: Text(
                   since == null
@@ -147,12 +149,10 @@ class _NotesState extends ConsumerState<SessionNotes> {
                       : 'Since ${DateFormat.yMMMd().format(since!)}',
                 ),
               ),
-              if (busy) const LinearProgressIndicator(),
               if (since != null) ...[
                 const SizedBox(height: 16),
                 TextField(
                   controller: text,
-                  readOnly: busy,
                   minLines: 10,
                   maxLines: null,
                   onChanged: (_) => save(),
@@ -165,7 +165,7 @@ class _NotesState extends ConsumerState<SessionNotes> {
                 ),
                 const SizedBox(height: 16),
                 FilledButton(
-                  onPressed: busy ? null : export,
+                  onPressed: export,
                   child: const Text('Export notes'),
                 ),
               ],

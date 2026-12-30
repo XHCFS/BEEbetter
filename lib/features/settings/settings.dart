@@ -27,12 +27,19 @@ class SettingsPage extends ConsumerStatefulWidget {
 
 class _SettingsState extends ConsumerState<SettingsPage> {
   String query = '';
-  bool saving = false;
-  Future<void> update(JournalSettings next) async {
-    if (saving) return;
-    setState(() => saving = true);
+  Future<void> saves = Future.value();
+
+  // changes wait their turn and build on the one before, so quick taps are never lost
+  // saving is too quick to show, and greying the switches for it only flickers
+  Future<void> update(JournalSettings Function(JournalSettings now) change) {
+    final journals = ref.read(portsProvider).journals;
+    return saves = saves.then((_) => _save(journals, change));
+  }
+
+  Future<void> _save(Journals journals, JournalSettings Function(JournalSettings now) change) async {
     try {
-      await ref.read(portsProvider).journals.update(widget.id, next);
+      final now = (await journals.watch().first).firstWhere((j) => j.id == widget.id).settings;
+      await journals.update(widget.id, change(now));
       if (mounted) ref.invalidate(dailyProvider(widget.id));
     } catch (_) {
       if (mounted) {
@@ -42,8 +49,6 @@ class _SettingsState extends ConsumerState<SettingsPage> {
           ),
         );
       }
-    } finally {
-      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -98,7 +103,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
                 title: Text(title),
                 subtitle: Text(detail),
                 value: value,
-                onChanged: saving ? null : change,
+                onChanged: change,
               ),
       );
       if (extra != null) list.add(extra);
@@ -118,7 +123,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       'Plain journal mode',
       'Pause all prompts, streaks, reminders and celebrations.',
       value: settings.plain,
-      change: (v) => update(settings.copyWith(plain: v)),
+      change: (v) => update((now) => now.copyWith(plain: v)),
       icon: CupertinoIcons.doc_plaintext,
       tint: const Color(0xff8E8E93),
     );
@@ -173,11 +178,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
         },
         change: blocked
             ? null
-            : (v) {
-                final habits = {...settings.habits};
-                v ? habits.add(h) : habits.remove(h);
-                update(settings.copyWith(habits: habits));
-              },
+            : (v) => update((now) => now.copyWith(habits: v ? {...now.habits, h} : ({...now.habits}..remove(h)))),
       );
     }
     if (settings.plain) {
@@ -203,9 +204,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
             if (choice == null || !mounted) return;
             final m = choice.hour * 60 + choice.minute;
             await update(
-              second
-                  ? settings.copyWith(evening: m)
-                  : settings.copyWith(reminder: m),
+              (now) => second ? now.copyWith(evening: m) : now.copyWith(reminder: m),
             );
           },
         );
@@ -218,7 +217,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
         'Offer a second invitation to write.',
         value: settings.evening != null,
         change: (v) =>
-            update(settings.copyWith(evening: 1200, clearEvening: !v)),
+            update((now) => now.copyWith(evening: 1200, clearEvening: !v)),
       );
       if (settings.evening != null) time(settings.evening!, true);
       if (ref.watch(portsProvider).temporary) {

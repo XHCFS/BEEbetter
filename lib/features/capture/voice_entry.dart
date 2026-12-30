@@ -10,6 +10,7 @@ import '../../ai/speech.dart';
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
 import '../../core/emotions.dart' show moodName;
+import '../../design/motion.dart';
 import '../settings/speech.dart';
 import 'mood_dot.dart';
 import 'mood_picker.dart';
@@ -86,10 +87,15 @@ class VoiceEntry extends StatefulWidget {
     required this.method,
     required this.writing,
     required this.writeOut,
+    this.voices,
     this.speech,
+    this.speechReady,
   });
   final JournalStore store;
   final EntrySummary entry;
+
+  /// The entry's recordings when already read, so the page opens with its players in place.
+  final List<File>? voices;
   final MoodMethod method;
 
   /// Entries whose words are being written out right now.
@@ -98,6 +104,9 @@ class VoiceEntry extends StatefulWidget {
   /// Writes out one voice note into the entry, under the line that places it.
   final Future<void> Function(File file, String link) writeOut;
   final Speech? speech;
+
+  /// Whether [speech] can write words out, when already known.
+  final bool? speechReady;
   @override
   State<VoiceEntry> createState() => _VoiceEntryState();
 }
@@ -108,7 +117,9 @@ class _VoiceEntryState extends State<VoiceEntry> {
   late Future<List<File>> voices = widget.store.voicesOf(entry.id);
   StreamSubscription<Object?>? updates;
   Timer? saving;
-  bool changed = false, leaving = false, ready = false, failed = false;
+  bool changed = false, leaving = false, failed = false;
+  // null until it is known, so the card below never changes its mind on screen
+  late bool? ready = widget.speechReady;
 
   // the body as this page last read or wrote it, so its own saves are never taken for new words
   late String known = entry.body;
@@ -234,7 +245,7 @@ class _VoiceEntryState extends State<VoiceEntry> {
   Future<void> setUpSpeech() async {
     await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SpeechPage(speech: widget.speech!)));
     await checkSpeech();
-    if (ready && mounted) await writeAll();
+    if (ready == true && mounted) await writeAll();
   }
 
   @override
@@ -289,6 +300,7 @@ class _VoiceEntryState extends State<VoiceEntry> {
                   ),
                   FutureBuilder<List<File>>(
                     future: voices,
+                    initialData: widget.voices,
                     builder: (_, got) => Column(
                       children: [
                         for (final f in got.data ?? const <File>[])
@@ -342,31 +354,36 @@ class _VoiceEntryState extends State<VoiceEntry> {
                   ),
                   ValueListenableBuilder(
                     valueListenable: widget.writing,
-                    builder: (_, busy, _) => busy.contains(entry.id)
-                        ? Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
-                            child: Row(
-                              children: [
-                                const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-                                const SizedBox(width: 10),
-                                Text('Writing out your words on this phone…', style: type.bodySmall),
-                              ],
-                            ),
-                          )
-                        : words.text.trim().isNotEmpty || widget.speech == null
-                        ? const SizedBox.shrink()
-                        : Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Card(
-                              child: ListTile(
-                                leading: Icon(CupertinoIcons.text_quote, color: scheme.onSurface),
-                                title: Text(ready ? 'Write out what I said' : 'Turn on transcription'),
-                                subtitle: ready ? null : const Text('BEEbetter can write out your words here. It works offline.'),
-                                trailing: const Icon(CupertinoIcons.chevron_right, size: 18),
-                                onTap: ready ? writeAll : setUpSpeech,
+                    builder: (_, busy, _) => AnimatedSize(
+                      duration: Motion.settle,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: busy.contains(entry.id)
+                          ? Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+                              child: Row(
+                                children: [
+                                  const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                                  const SizedBox(width: 10),
+                                  Text('Writing out your words on this phone…', style: type.bodySmall),
+                                ],
+                              ),
+                            )
+                          : words.text.trim().isNotEmpty || widget.speech == null || ready == null
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Card(
+                                child: ListTile(
+                                  leading: Icon(CupertinoIcons.text_quote, color: scheme.onSurface),
+                                  title: Text(ready! ? 'Write out what I said' : 'Turn on transcription'),
+                                  subtitle: ready! ? null : const Text('BEEbetter can write out your words here. It works offline.'),
+                                  trailing: const Icon(CupertinoIcons.chevron_right, size: 18),
+                                  onTap: ready! ? writeAll : setUpSpeech,
+                                ),
                               ),
                             ),
-                          ),
+                    ),
                   ),
                 ],
               ),
