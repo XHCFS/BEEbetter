@@ -1,6 +1,8 @@
 package io.github.xhcfs.beebetter
 
+import android.os.Build
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -10,8 +12,14 @@ class MainActivity : FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beebetter/screen")
             .setMethodCallHandler { call, result ->
-                if (call.method != "keepOn") return@setMethodCallHandler result.notImplemented()
-                if (call.arguments == true) window.addFlags(FLAG_KEEP_SCREEN_ON) else window.clearFlags(FLAG_KEEP_SCREEN_ON)
+                val on = call.arguments == true
+                when (call.method) {
+                    "keepOn" -> if (on) window.addFlags(FLAG_KEEP_SCREEN_ON) else window.clearFlags(FLAG_KEEP_SCREEN_ON)
+                    // keeps a locked journal out of the recent apps preview, before Android 13 this blocks screenshots too
+                    "hide" -> if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!on)
+                        else if (on) window.addFlags(FLAG_SECURE) else window.clearFlags(FLAG_SECURE)
+                    else -> return@setMethodCallHandler result.notImplemented()
+                }
                 result.success(null)
             }
     }

@@ -6,8 +6,10 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:material_ui/material_ui.dart';
 
+import '../design/bee.dart';
 import '../design/entry_route.dart';
 import '../design/tokens.dart';
 import '../design/press.dart';
@@ -70,6 +72,18 @@ class _GateState extends ConsumerState<JournalGate>
     } finally {
       authenticating = false;
     }
+  }
+
+  Future<bool> lock(JournalId id, bool on) async {
+    if (!await authenticate() || !mounted) return false;
+    // already unlocked for this visit, so the lock screen doesn't flash up at once
+    select(id, authorized: true);
+    final journals = ref.read(portsProvider).journals;
+    final now = ref.read(journalsProvider).requireValue.firstWhere((j) => j.id == id).settings;
+    await journals.update(id, now.copyWith(locked: on));
+    // like every other settings change, so a swapped prompt doesn't come back
+    if (mounted) ref.invalidate(dailyProvider(id));
+    return true;
   }
 
   void select(JournalId id, {bool authorized = false}) {
@@ -203,6 +217,13 @@ class _GateState extends ConsumerState<JournalGate>
             _navigator = GlobalKey<NavigatorState>();
           }
           final locked = journal.settings.locked && journal.id != unlocked;
+          if (!locked) _shown = journal.id;
+          if (_hidden != journal.settings.locked) {
+            _hidden = journal.settings.locked;
+            unawaited(
+              const MethodChannel('beebetter/screen').invokeMethod<void>('hide', _hidden).catchError((_) {}),
+            );
+          }
           // Keep the entire nested route stack behind the lock, including the editor.
           return Stack(
             fit: StackFit.expand,
@@ -221,7 +242,8 @@ class _GateState extends ConsumerState<JournalGate>
                         pages: [
                           MaterialPage<void>(
                             key: ValueKey(journal.id),
-                            child: locked
+                            // once unlocked it stays alive out of sight, since open pages still call into it
+                            child: locked && _shown != journal.id
                                 ? const SizedBox.shrink()
                                 : JournalShell(
                                     key: ValueKey(journal.id),
@@ -229,6 +251,7 @@ class _GateState extends ConsumerState<JournalGate>
                                     switchJournal: () =>
                                         switcher(list, journal.id),
                                     configure: () => configure(journal),
+                                    lock: (on) => lock(journal.id, on),
                                   ),
                           ),
                         ],
@@ -243,7 +266,9 @@ class _GateState extends ConsumerState<JournalGate>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(CupertinoIcons.lock, size: 44),
+                        const Bee('ride', size: 140),
+                        const SizedBox(height: 20),
+                        Text('${journal.settings.name} is locked', style: Theme.of(context).textTheme.titleLarge),
                         const SizedBox(height: 20),
                         FilledButton(
                           onPressed: () async {
@@ -253,7 +278,7 @@ class _GateState extends ConsumerState<JournalGate>
                               select(journal.id, authorized: true);
                             }
                           },
-                          child: Text('Unlock ${journal.settings.name}'),
+                          child: const Text('Unlock'),
                         ),
                         TextButton(
                           onPressed: () => switcher(list, journal.id),
@@ -268,7 +293,8 @@ class _GateState extends ConsumerState<JournalGate>
         },
       );
   var _navigator = GlobalKey<NavigatorState>();
-  JournalId? _owner;
+  JournalId? _owner, _shown;
+  bool _hidden = false;
 }
 
 class JournalShell extends ConsumerStatefulWidget {
@@ -277,9 +303,13 @@ class JournalShell extends ConsumerStatefulWidget {
     required this.journal,
     required this.switchJournal,
     required this.configure,
+    required this.lock,
   });
   final JournalInfo journal;
   final VoidCallback switchJournal, configure;
+
+  /// Turns the device lock for this journal on or off, false when it could not confirm who is asking.
+  final Future<bool> Function(bool on) lock;
   @override
   ConsumerState<JournalShell> createState() => _ShellState();
 }
@@ -504,7 +534,7 @@ class _ShellState extends ConsumerState<JournalShell> {
               context,
               MaterialPageRoute(
                 builder: (_) =>
-                    SettingsPage(id: id, configure: () => widget.configure()),
+                    SettingsPage(id: id, configure: () => widget.configure(), lock: (on) => widget.lock(on)),
               ),
             ),
             icon: const Icon(CupertinoIcons.gear),

@@ -126,10 +126,10 @@ void main() {
   ) async {
     await ports.create(const JournalSettings('Locked', locked: true));
     await start(t);
-    await tap(t, 'Unlock Locked');
+    await tap(t, 'Unlock');
     expect(find.text('Reflect'), findsNothing);
     ports.allow = true;
-    await tap(t, 'Unlock Locked');
+    await tap(t, 'Unlock');
     await tap(t, 'Write freely');
     await t.enterText(find.byType(TextField).last, 'Hidden');
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -141,7 +141,7 @@ void main() {
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await t.pumpAndSettle();
     expect(find.text('Hidden'), findsNothing);
-    await tap(t, 'Unlock Locked');
+    await tap(t, 'Unlock');
     expect(find.text('Hidden'), findsOneWidget);
     await stop(t);
   });
@@ -253,6 +253,59 @@ void main() {
     expect(find.text('Set streak'), findsOneWidget);
     expect(find.text('Day streak'), findsOneWidget);
     expect(find.text('1'), findsNWidgets(2));
+    await stop(t);
+  });
+
+  testWidgets('Device unlock turns on only once confirmed and then covers open pages', (t) async {
+    await ports.journals.create(const JournalSettings('Private', plain: true));
+    await start(t);
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+    Future<bool> saved() async => (await ports.journals.watch().first).single.settings.locked;
+    await tap(t, 'Device unlock');
+    expect(await saved(), isFalse);
+    expect(find.textContaining('confirm it’s you'), findsOneWidget);
+
+    ports.allow = true;
+    await tap(t, 'Device unlock');
+    expect(await saved(), isTrue);
+    expect(find.text('Private is locked'), findsNothing);
+
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    for (final s in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    await t.pumpAndSettle();
+    expect(find.text('Private is locked'), findsOneWidget);
+    expect(find.text('Device unlock'), findsNothing);
+    await stop(t);
+  });
+
+  testWidgets('A day left open behind the lock still opens its entries afterwards', (t) async {
+    ports.allow = true;
+    final id = await ports.journals.create(const JournalSettings('Private', plain: true, locked: true));
+    await ports.store(id).save((id: null, title: 'Kept safe', body: 'words', prompt: null, step: null));
+    await start(t);
+    // nothing of a locked journal is built before the first unlock
+    expect(find.text('Write freely', skipOffstage: false), findsNothing);
+    await tap(t, 'Unlock');
+    await t.tap(find.text('Journal').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('TODAY'));
+    await t.pumpAndSettle();
+    expect(find.text('Kept safe'), findsOneWidget);
+    for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused,
+        AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+      t.binding.handleAppLifecycleStateChanged(s);
+    }
+    await t.pumpAndSettle();
+    expect(find.text('Kept safe'), findsNothing);
+    await tap(t, 'Unlock');
+    await t.tap(find.text('Kept safe'));
+    await t.pumpAndSettle();
+    expect(find.text('Done'), findsOneWidget);
     await stop(t);
   });
 }

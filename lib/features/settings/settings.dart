@@ -17,9 +17,10 @@ import 'speech.dart';
 import '../../guide/safety.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
-  const SettingsPage({super.key, required this.id, required this.configure});
+  const SettingsPage({super.key, required this.id, required this.configure, required this.lock});
   final JournalId id;
   final VoidCallback configure;
+  final Future<bool> Function(bool on) lock;
   @override
   ConsumerState<SettingsPage> createState() => _SettingsState();
 }
@@ -241,10 +242,14 @@ class _SettingsState extends ConsumerState<SettingsPage> {
     add(
       'Privacy',
       'Device unlock',
-      settings.locked
-          ? 'Required to open this journal. Change in setup.'
-          : 'Enable a lock for this journal in setup.',
-      open: widget.configure,
+      'Ask for your fingerprint, face or passcode to open this journal.',
+      value: settings.locked,
+      change: (on) async {
+        if (await widget.lock(on) || !context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t confirm it’s you. Check that this phone has a screen lock.')),
+        );
+      },
       icon: CupertinoIcons.lock_fill,
       tint: const Color(0xff34C759),
     );

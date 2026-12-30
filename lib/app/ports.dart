@@ -70,6 +70,7 @@ class JournalSettings {
     int? reminder,
     int? evening,
     bool clearEvening = false,
+    bool? locked,
     Set<Habit>? habits,
     Set<String>? packIds,
   }) => JournalSettings(
@@ -77,7 +78,7 @@ class JournalSettings {
     plain: plain ?? this.plain,
     reminder: reminder ?? this.reminder,
     evening: clearEvening ? null : evening ?? this.evening,
-    locked: locked,
+    locked: locked ?? this.locked,
     answers: answers,
     habits: habits ?? this.habits,
     packIds: packIds ?? this.packIds,
