@@ -603,7 +603,25 @@ class _ShellState extends ConsumerState<JournalShell> {
                     ),
                   );
                 }
-                if (tab == 2) return Insights(rows: rows, now: now);
+                if (tab == 2) {
+                  return Insights(
+                    rows: rows,
+                    now: now,
+                    voices: ref.read(portsProvider).store(id).voicesOf,
+                    open: (source, key) => write(source, entry: rows.firstWhere((e) => e.id == key)),
+                    fit: settings.enabled(Habit.daily) ? ref.watch(fitProvider(id)).value : null,
+                    bringBack: (exercise) async {
+                      await ref.read(portsProvider).guide.bringBack(id, exercise);
+                      ref.invalidate(fitProvider(id));
+                    },
+                    reminder: !settings.plain && settings.enabled(Habit.reminders) ? settings.reminder : null,
+                    remindAt: (minute) async {
+                      final ports = ref.read(portsProvider);
+                      await ports.journals.update(id, settings.copyWith(reminder: minute));
+                      remind(ports);
+                    },
+                  );
+                }
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
                   children: [

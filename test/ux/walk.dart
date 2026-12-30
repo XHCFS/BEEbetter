@@ -132,7 +132,7 @@ void main() {
   });
 
   testWidgets('insights after a month of entries', (t) async {
-    t.view.physicalSize = const Size(1080, 1920);
+    t.view.physicalSize = const Size(1080, 4000);
     t.view.devicePixelRatio = 1080 / 412;
     addTearDown(t.view.reset);
     final now = DateTime(2026, 12, 29, 20);
@@ -144,16 +144,33 @@ void main() {
             id: '$d',
             createdAt: DateTime(2026, 12, 29 - d, d.isEven ? 21 : 8),
             title: '',
-            body: 'a few words about the day',
+            body: d.isEven && d % 4 == 0 ? 'The deadline at work kept me awake' : 'A walk in the garden with my sister',
             chosenMood: d.isEven && d % 4 == 0 ? 'anxious' : moods[d % 7],
           ),
     ];
-    await t.pumpWidget(RepaintBoundary(
-      key: frame,
-      child: MaterialApp(debugShowCheckedModeBanner: false, theme: BeeTheme.theme(Brightness.light), home: Scaffold(body: SafeArea(child: Insights(rows: rows, now: now)))),
-    ));
-    await t.pump();
-    await shot(t, 'insights-month');
+    for (final look in Brightness.values) {
+      await t.pumpWidget(RepaintBoundary(
+        key: frame,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: BeeTheme.theme(look),
+          home: Scaffold(
+            body: SafeArea(
+              child: Insights(rows: rows, now: now, open: (_, _) async => false, reminder: 8 * 60, remindAt: (_) {}, fit: (
+                depth: 4,
+                deeperIn: 3,
+                gentle: false,
+                answered: const {'Gratitude journaling': 9, 'Values clarification': 5, 'Self-compassion writing': 4},
+                favourite: 'Gratitude journaling',
+                resting: const {'Thought record'},
+              )),
+            ),
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await shot(t, 'insights-month-${look.name}');
+    }
   });
 }
 

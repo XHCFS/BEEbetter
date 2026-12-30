@@ -250,6 +250,11 @@ final entriesProvider = StreamProvider.autoDispose
     .family<List<EntrySummary>, JournalId>(
       (ref, id) => ref.watch(portsProvider).store(id).watch((text: '')),
     );
+// worked out again with every new entry, so the page never lags behind what was just answered
+final fitProvider = FutureProvider.autoDispose.family<PromptFit, JournalId>((ref, id) {
+  ref.watch(entriesProvider(id));
+  return ref.watch(portsProvider).guide.fit(id);
+});
 final dailyProvider = FutureProvider.autoDispose.family<DailySet, JournalId>(
   (ref, id) => ref.watch(portsProvider).guide.today(id),
 );

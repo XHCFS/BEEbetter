@@ -587,22 +587,29 @@ class DayEntries extends StatelessWidget {
     required this.entries,
     required this.open,
     this.voices,
+    this.feeling,
   });
   final DateTime date;
+
+  /// When set, the entries share this feeling instead of a day.
+  final String? feeling;
   final List<CombEntry> entries;
   final OpenReflection open;
   final Future<List<File>> Function(String id)? voices;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: EntryHandle(child: Text(DateFormat.yMMMd().format(date))),
+      title: EntryHandle(child: Text(feeling == null ? DateFormat.yMMMd().format(date) : 'Last 30 days')),
     ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            DateFormat.EEEE().format(date),
+            switch (feeling) {
+              final f? => 'Feeling $f',
+              null => DateFormat.EEEE().format(date),
+            },
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 16),
@@ -628,8 +635,9 @@ class DayEntries extends StatelessWidget {
                     title: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
                       [
+                        if (feeling != null) DateFormat.MMMEd().format(e.createdAt.toLocal()),
                         DateFormat.jm().format(e.createdAt.toLocal()),
-                        if (e.label != null && e.title != 'Feeling ${e.label}') e.label!,
+                        if (feeling == null && e.label != null && e.title != 'Feeling ${e.label}') e.label!,
                       ].join(' · '),
                     ),
                     trailing: switch (e.tint) {
