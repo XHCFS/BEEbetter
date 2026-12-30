@@ -230,12 +230,13 @@ class Findings {
     if (all < 3) return null;
     final known = found.where((m) => m.$3 >= 5).toList()..sort((a, b) => (b.$2 / b.$3).compareTo(a.$2 / a.$3));
     if (known.length > 1 && _apart((known.first.$2, known.first.$3), (known.last.$2, known.last.$3))) {
-      // months that tie at one end are not named
-      String? alone(int i, int next) =>
-          known[i].$2 / known[i].$3 == known[next].$2 / known[next].$3 ? null : DateFormat.MMMM().format(known[i].$1);
-      final top = alone(0, 1), low = alone(known.length - 1, known.length - 2);
-      if (top != null) return '$top was the heaviest month${low == null ? '' : ', and $low the lightest'}.';
-      if (low != null) return '$low was the lightest month.';
+      // named only when no other month ties or goes further, the ones with few moods included
+      double share((DateTime, int, int) m) => m.$2 / m.$3;
+      final top = known.first, low = known.last;
+      final heaviest = found.every((m) => m == top || share(m) < share(top)) ? DateFormat.MMMM().format(top.$1) : null;
+      final lightest = found.every((m) => m == low || share(m) > share(low)) ? DateFormat.MMMM().format(low.$1) : null;
+      if (heaviest != null) return '$heaviest was the heaviest month${lightest == null ? '' : ', and $lightest the lightest'}.';
+      if (lightest != null) return '$lightest was the lightest month.';
     }
     return hard == 0 ? 'None of the $all moods you logged were heavy.' : '$hard of the $all moods you logged ${hard == 1 ? 'was' : 'were'} heavy.';
   }
