@@ -10,7 +10,7 @@ abstract final class BeeTheme {
   static const nightCard = Color(0xff1c1c1e);
   static const honey = Color(0xfff5a524);
   // honey dark enough to read as text on white
-  static const honeyText = Color(0xffa35f00);
+  static const honeyText = Color(0xffd98a00);
   static const honeySoft = Color(0xfffff1d6);
   static const green = Color(0xff34c759);
 
