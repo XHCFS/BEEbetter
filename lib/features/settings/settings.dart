@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
+import '../capture/mood_picker.dart';
 import '../../core/files.dart' show slug;
 import '../../design/appearance.dart';
 import '../../design/tokens.dart';
@@ -128,35 +129,13 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       icon: CupertinoIcons.person_2_fill,
       tint: const Color(0xff5AC8FA),
     );
-    final method = ref.watch(moodMethodProvider);
     add(
       'Feelings',
       'How you log a mood',
-      switch (method) {
-        MoodMethod.quick => 'Six moods, one tap.',
-        MoodMethod.meter => 'Pleasantness and energy first, then the precise word.',
-        MoodMethod.wheel => 'A core feeling first, then a more specific one.',
-      },
+      moodMethodName(ref.watch(moodMethodProvider)),
       icon: CupertinoIcons.smiley_fill,
       tint: const Color(0xffFF9500),
-      extra: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Wrap(
-          spacing: 8,
-          children: [
-            for (final m in MoodMethod.values)
-              ChoiceChip(
-                label: Text(switch (m) {
-                  MoodMethod.quick => 'Quick',
-                  MoodMethod.meter => 'Mood meter',
-                  MoodMethod.wheel => 'Feelings wheel',
-                }),
-                selected: method == m,
-                onSelected: (_) => ref.read(moodMethodProvider.notifier).select(m),
-              ),
-          ],
-        ),
-      ),
+      open: () => show(const MoodMethodPage()),
     );
     add(
       'Guidance',
@@ -321,8 +300,9 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       'Use the same theme across journals.',
       icon: CupertinoIcons.circle_lefthalf_fill,
       tint: const Color(0xff007AFF),
-      extra: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      extra: Container(
+        alignment: AlignmentDirectional.centerStart,
+        padding: const EdgeInsetsDirectional.fromSTEB(60, 0, 16, 16),
         child: Wrap(
           spacing: 8,
           children: [
@@ -344,12 +324,14 @@ class _SettingsState extends ConsumerState<SettingsPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
+        // the list runs on under the home bar instead of stopping short of it
+        bottom: false,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 660),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
               children: [
                 TextField(
                   decoration: const InputDecoration(

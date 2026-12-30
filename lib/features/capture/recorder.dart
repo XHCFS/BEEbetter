@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/services.dart' show HapticFeedback, MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -15,16 +15,13 @@ import '../../design/tokens.dart';
 String clock(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
 /// Joins 16 kHz mono 16-bit WAV takes into one WAV, the format the on-device models read.
+/// Audio is copied straight from file to file, so a long note never sits in memory.
 Future<File> joinWav(List<File> takes, File out) async {
-  final pcm = BytesBuilder(copy: false);
-  for (final take in takes) {
-    final bytes = await take.readAsBytes();
-    pcm.add(Uint8List.sublistView(bytes, _dataStart(bytes)));
-  }
-  final data = pcm.takeBytes();
+  final parts = [for (final t in takes) (t, await _dataStart(t), await t.length())];
+  final size = parts.fold(0, (sum, p) => sum + p.$3 - p.$2);
   final header = ByteData(44)
     ..setUint32(0, 0x52494646) // RIFF
-    ..setUint32(4, 36 + data.length, Endian.little)
+    ..setUint32(4, 36 + size, Endian.little)
     ..setUint32(8, 0x57415645) // WAVE
     ..setUint32(12, 0x666d7420) // fmt
     ..setUint32(16, 16, Endian.little)
@@ -35,18 +32,40 @@ Future<File> joinWav(List<File> takes, File out) async {
     ..setUint16(32, 2, Endian.little)
     ..setUint16(34, 16, Endian.little)
     ..setUint32(36, 0x64617461) // data
-    ..setUint32(40, data.length, Endian.little);
-  await out.writeAsBytes([...header.buffer.asUint8List(), ...data], flush: true);
+    ..setUint32(40, size, Endian.little);
+  final sink = out.openWrite()..add(header.buffer.asUint8List());
+  try {
+    for (final (take, start, _) in parts) {
+      await sink.addStream(take.openRead(start));
+    }
+  } finally {
+    await sink.close();
+  }
   return out;
 }
 
 // the samples start after the "data" chunk header, which is byte 44 in a plain WAV
-int _dataStart(Uint8List b) {
+Future<int> _dataStart(File take) async {
+  final b = [for (final part in await take.openRead(0, 512).toList()) ...part];
   for (var i = 12; i + 8 <= b.length; i++) {
     if (b[i] == 0x64 && b[i + 1] == 0x61 && b[i + 2] == 0x74 && b[i + 3] == 0x61) return i + 8;
   }
   return math.min(44, b.length);
 }
+
+AudioPlayer? _live;
+
+/// Makes [next] the only thing playing. Null just silences the last one, before recording.
+Future<void> playAlone(AudioPlayer? next) async {
+  final last = _live;
+  _live = next;
+  // the last player may be gone with its page already
+  if (last != null && last != next) await last.pause().catchError((_) {});
+}
+
+// Android turns the microphone off with the screen, so the screen stays on while recording
+void _keepScreenOn(bool on) =>
+    unawaited(const MethodChannel('beebetter/screen').invokeMethod<void>('keepOn', on).catchError((_) {}));
 
 /// Opens the recording studio and returns the finished voice note, or null when it was discarded.
 Future<File?> recordVoice(BuildContext context) =>
@@ -70,7 +89,10 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   StreamSubscription<Amplitude>? levels;
   Timer? ticker;
   double level = 0;
-  bool recording = false, busy = false;
+  bool recording = false, leaving = false;
+  // the one start, pause or undo in flight, which saving waits for
+  Future<void>? work;
+  late final AppLifecycleListener lifecycle;
 
   AudioPlayer? player;
   final subs = <StreamSubscription<Object?>>[];
@@ -83,77 +105,91 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   @override
   void initState() {
     super.initState();
+    // another app or a call can take the microphone, so what was said so far is closed safely
+    lifecycle = AppLifecycleListener(onHide: () async {
+      await work;
+      await pause();
+    });
     // waits for the page to arrive so the permission prompt doesn't land mid-flight
     Future.delayed(const Duration(milliseconds: 450), () => mounted ? record() : null);
   }
 
-  Future<void> record() async {
-    if (busy) return;
-    busy = true;
+  Future<void> once(Future<void> Function() action) => work ??= () async {
     try {
-      await player?.pause();
-      if (!await recorder.hasPermission()) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Microphone access is off. You can turn it on in system settings.')),
-          );
-        }
-        return;
-      }
-      final dir = await getTemporaryDirectory();
-      final path = '${dir.path}/bee-take-${DateTime.now().microsecondsSinceEpoch}.wav';
-      await recorder.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1), path: path);
-      HapticFeedback.mediumImpact();
-      starts.add(bars.length);
-      levels = recorder.onAmplitudeChanged(const Duration(milliseconds: 70)).listen((a) {
-        // decibels from about -50 (quiet room) to 0 (loud) mapped to 0 to 1
-        level = ((a.current + 50) / 50).clamp(0.0, 1.0);
-        bars.add(level);
-      });
-      ticker = Timer.periodic(const Duration(milliseconds: 100), (_) => setState(() {}));
-      setState(() {
-        recording = true;
-        since = DateTime.now();
-      });
+      await action();
+    } catch (_) {
+      say('The microphone stopped unexpectedly. What you recorded so far is kept.');
     } finally {
-      busy = false;
-    }
-  }
-
-  // each pause closes a take, so the whole draft can always be played
-  Future<void> pause() async {
-    if (busy || !recording) return;
-    busy = true;
-    try {
-      levels?.cancel();
-      ticker?.cancel();
-      final path = await recorder.stop();
-      HapticFeedback.lightImpact();
-      if (path != null) takes.add(File(path));
-      kept = length;
-      since = null;
-      recording = false;
-      level = 0;
-      await rebuild();
-    } finally {
-      busy = false;
+      work = null;
       if (mounted) setState(() {});
     }
+  }();
+
+  void say(String text) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
+
+  Future<void> record() => once(() async {
+    if (recording) return;
+    await playAlone(null);
+    if (!await recorder.hasPermission()) {
+      return say('Microphone access is off. You can turn it on in system settings.');
+    }
+    final dir = await getTemporaryDirectory();
+    if (!mounted) return;
+    final path = '${dir.path}/bee-take-${DateTime.now().microsecondsSinceEpoch}.wav';
+    await recorder.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1), path: path);
+    if (!mounted) return;
+    _keepScreenOn(true);
+    HapticFeedback.mediumImpact();
+    starts.add(bars.length);
+    levels = recorder.onAmplitudeChanged(const Duration(milliseconds: 70)).listen((a) {
+      // decibels from about -50 (quiet room) to 0 (loud) mapped to 0 to 1
+      level = ((a.current + 50) / 50).clamp(0.0, 1.0);
+      bars.add(level);
+    });
+    ticker = Timer.periodic(const Duration(milliseconds: 100), (_) => setState(() {}));
+    recording = true;
+    since = DateTime.now();
+  });
+
+  // each pause closes a take, so the whole draft can always be played
+  Future<void> pause() => once(() async {
+    if (!recording) return;
+    kept = length;
+    since = null;
+    recording = false;
+    level = 0;
+    levels?.cancel();
+    ticker?.cancel();
+    _keepScreenOn(false);
+    if (mounted) setState(() {});
+    final path = await recorder.stop();
+    HapticFeedback.lightImpact();
+    if (path == null) {
+      starts.removeLast();
+    } else {
+      takes.add(File(path));
+    }
+    await rebuild();
+  });
 
   Future<void> rebuild() async {
     await player?.release();
-    await draft?.delete().catchError((_) => File(''));
+    final old = draft;
+    draft = null;
     if (takes.isEmpty) {
-      draft = null;
       at = kept = Duration.zero;
-      return;
+    } else {
+      final dir = await getTemporaryDirectory();
+      final next = await joinWav(takes, File('${dir.path}/bee-draft-${DateTime.now().microsecondsSinceEpoch}.wav'));
+      // 16 kHz mono 16-bit is 32,000 bytes a second after the 44-byte header
+      kept = Duration(milliseconds: ((await next.length() - 44) / 32).round());
+      draft = next;
+      // rests at the end like the recording just did, and playing from there starts at the top
+      at = kept;
     }
-    final dir = await getTemporaryDirectory();
-    draft = await joinWav(takes, File('${dir.path}/bee-draft-${DateTime.now().microsecondsSinceEpoch}.wav'));
-    // 16 kHz mono 16-bit is 32,000 bytes a second after the 44-byte header
-    kept = Duration(milliseconds: ((await draft!.length() - 44) / 32).round());
-    if (at > kept) at = Duration.zero;
+    await old?.delete().catchError((_) => old);
   }
 
   Future<void> play() async {
@@ -161,13 +197,15 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     final p = player ??= _player();
     if (playing) return p.pause();
     if (at >= kept - const Duration(milliseconds: 100)) at = Duration.zero;
+    await playAlone(p);
     await p.play(DeviceFileSource(draft!.path), position: at);
   }
 
   AudioPlayer _player() {
-    final p = AudioPlayer();
+    // keeps the note loaded at its end, so it can be played again
+    final p = AudioPlayer()..setReleaseMode(ReleaseMode.stop);
     subs
-      ..add(p.onPositionChanged.listen((d) => setState(() => at = d)))
+      ..add(p.onPositionChanged.listen((d) => setState(() => at = d > kept ? kept : d)))
       ..add(p.onPlayerStateChanged.listen((s) => setState(() => playing = s == PlayerState.playing)))
       ..add(p.onPlayerComplete.listen((_) => setState(() => at = kept)));
     return p;
@@ -176,47 +214,68 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   void seek(double fraction) {
     if (recording || draft == null) return;
     at = kept * fraction.clamp(0.0, 1.0);
-    player?.seek(at);
+    player?.seek(at).catchError((_) {});
     setState(() {});
   }
 
-  Future<void> undo() async {
-    if (busy || recording || takes.isEmpty) return;
+  Future<void> undo() => once(() async {
+    if (recording || takes.isEmpty) return;
     HapticFeedback.selectionClick();
-    await takes.removeLast().delete().catchError((_) => File(''));
+    final last = takes.removeLast();
     bars.removeRange(starts.removeLast(), bars.length);
     await rebuild();
-    if (mounted) setState(() {});
-  }
+    await last.delete().catchError((_) => last);
+  });
 
   Future<void> save() async {
-    if (recording) await pause();
-    if (draft == null || !mounted) return;
-    Navigator.pop(context, draft);
+    if (leaving) return;
+    leaving = true;
+    await work;
+    await pause();
+    // joining can fail on a full phone, and works again once there is room
+    if (draft == null && takes.isNotEmpty) {
+      try {
+        await rebuild();
+      } catch (_) {
+        say('Couldn’t put the recording together. Free some space, then tap Save again.');
+      }
+    }
+    if (!mounted) return;
+    if (draft == null) {
+      leaving = false;
+    } else {
+      Navigator.pop(context, draft);
+    }
   }
 
   Future<void> close() async {
     if (takes.isNotEmpty || recording) {
       final drop = await showDialog<bool>(
         context: context,
+        useRootNavigator: false,
         builder: (c) => AlertDialog(
           title: const Text('Discard this voice note?'),
           content: const Text('The recording will be deleted.'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep recording')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep it')),
             TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Discard')),
           ],
         ),
       );
-      if (drop != true || !mounted) return;
+      if (drop != true || leaving || !mounted) return;
+      leaving = true;
+      await work;
+      if (recording) await recorder.cancel().catchError((_) {});
       await draft?.delete().catchError((_) => File(''));
-      draft = null;
     }
     if (mounted) Navigator.pop(context);
   }
 
   @override
   void dispose() {
+    lifecycle.dispose();
+    _keepScreenOn(false);
+    if (_live == player) _live = null;
     levels?.cancel();
     ticker?.cancel();
     for (final s in subs) {
@@ -271,8 +330,8 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
                   clock(reviewing ? at : length),
                   style: type.displaySmall?.copyWith(fontSize: 56, fontWeight: FontWeight.w300, fontFeatures: const [FontFeature.tabularFigures()]),
                 ),
-                if (reviewing)
-                  Text('of ${clock(kept)}', style: type.bodySmall),
+                // keeps its room at the end, so the page doesn't jump
+                Text(reviewing && at < kept ? 'of ${clock(kept)}' : '', style: type.bodySmall),
                 const SizedBox(height: 28),
                 Semantics(
                   label: reviewing ? 'Voice note, drag to move through it' : 'Recording level',

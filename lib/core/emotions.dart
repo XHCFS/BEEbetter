@@ -1,5 +1,6 @@
 /// A feeling word placed on the two axes of everyday mood (Russell's circumplex)
 /// and on the six core feelings of Willcox's feelings wheel.
+/// Plutchik's eight basic emotions reuse these words, see [plutchik].
 typedef Emotion = ({String word, bool pleasant, bool energetic, String core});
 
 /// The four corners of the mood meter, as pleasant and energetic.
@@ -66,6 +67,36 @@ const List<Emotion> emotions = [
   (word: 'bored', pleasant: false, energetic: false, core: 'sad'),
   (word: 'numb', pleasant: false, energetic: false, core: 'sad'),
   (word: 'confused', pleasant: false, energetic: false, core: 'scared'),
+  // the rest of Plutchik's wheel
+  (word: 'serene', pleasant: true, energetic: false, core: 'peaceful'),
+  (word: 'ecstatic', pleasant: true, energetic: true, core: 'joyful'),
+  (word: 'accepting', pleasant: true, energetic: false, core: 'peaceful'),
+  (word: 'trusting', pleasant: true, energetic: false, core: 'peaceful'),
+  (word: 'admiring', pleasant: true, energetic: true, core: 'powerful'),
+  (word: 'apprehensive', pleasant: false, energetic: true, core: 'scared'),
+  (word: 'terrified', pleasant: false, energetic: true, core: 'scared'),
+  (word: 'distracted', pleasant: false, energetic: false, core: 'scared'),
+  (word: 'pensive', pleasant: false, energetic: false, core: 'sad'),
+  (word: 'grieving', pleasant: false, energetic: false, core: 'sad'),
+  (word: 'loathing', pleasant: false, energetic: true, core: 'mad'),
+  (word: 'annoyed', pleasant: false, energetic: true, core: 'mad'),
+  (word: 'furious', pleasant: false, energetic: true, core: 'mad'),
+  (word: 'interested', pleasant: true, energetic: true, core: 'powerful'),
+  (word: 'expectant', pleasant: true, energetic: true, core: 'joyful'),
+  (word: 'vigilant', pleasant: false, energetic: true, core: 'scared'),
+];
+
+/// Plutchik's eight basic emotions in their order around his wheel, each felt mild, plain or intense.
+/// Colours follow his wheel, lightened so dark text stays readable on them.
+const plutchik = [
+  (name: 'joy', words: ['serene', 'joyful', 'ecstatic'], color: 0xffffe37a),
+  (name: 'trust', words: ['accepting', 'trusting', 'admiring'], color: 0xffb5e8a0),
+  (name: 'fear', words: ['apprehensive', 'scared', 'terrified'], color: 0xff7ccb9c),
+  (name: 'surprise', words: ['distracted', 'surprised', 'amazed'], color: 0xff96d6ea),
+  (name: 'sadness', words: ['pensive', 'sad', 'grieving'], color: 0xff9dbff0),
+  (name: 'disgust', words: ['bored', 'disgusted', 'loathing'], color: 0xffc9aee6),
+  (name: 'anger', words: ['annoyed', 'angry', 'furious'], color: 0xfff7a39e),
+  (name: 'anticipation', words: ['interested', 'expectant', 'vigilant'], color: 0xffffc48a),
 ];
 
 /// The emotion for [word], or null when it is not in the vocabulary.

@@ -32,10 +32,8 @@ void main() {
     expect(index.at(CombLevel.months, day)!.entries.length, 2);
     expect(index.at(CombLevel.years, day)!.entries.length, 3);
     expect(entries[1].tint, moodTint('calm'));
-    expect(
-      entries.first.tint,
-      Color.lerp(moodTint('happy'), moodTint('sad'), .4),
-    );
+    // the words win over tone of voice
+    expect(entries.first.tint, moodTint('happy'));
   });
 
   Future<void> mount(
@@ -83,7 +81,8 @@ void main() {
       lessThan(tester.getTopLeft(find.text('Morning light')).dy),
     );
     expect(find.text('Friday'), findsNothing);
-    expect(find.textContaining('Words: happy · Voice: sad'), findsOneWidget);
+    expect(find.textContaining(' · happy'), findsOneWidget);
+    expect(find.textContaining('Voice:'), findsNothing);
     await tester.tap(find.byType(CloseButton));
     await tester.pumpAndSettle();
     expect(target, findsOneWidget);

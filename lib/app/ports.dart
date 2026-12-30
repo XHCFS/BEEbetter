@@ -185,8 +185,8 @@ abstract interface class JournalStore {
   Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice});
 
   /// Moves a finished recording into the entry and returns the path to write in its Markdown,
-  /// like `voice/1735600000.wav`. An entry with no words yet becomes a voice-only entry.
-  Future<String> attachVoice(EntryId id, File recording);
+  /// like `voice/1735600000.wav`. With [alone] the entry is marked as a voice-only entry.
+  Future<String> attachVoice(EntryId id, File recording, {bool alone = false});
 
   /// The entry's voice notes, oldest first.
   Future<List<File>> voicesOf(EntryId id);

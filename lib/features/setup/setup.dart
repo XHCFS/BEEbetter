@@ -1,9 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
+import '../../app/prefs.dart';
+import '../capture/mood_picker.dart';
 import '../../design/bee.dart';
 import '../../design/press.dart';
 
@@ -316,6 +319,18 @@ class _SetupState extends State<Setup> {
                       const SizedBox(height: 24),
                       const Text('How do you like to capture thoughts?'),
                       options(['Writing', 'Speaking'], mode, (v) => mode = v),
+                      // the mood model is app-wide, so it is asked once, with the first journal
+                      if (widget.first) ...[
+                        const SizedBox(height: 24),
+                        const Text('How would you like to name a feeling?'),
+                        const SizedBox(height: 8),
+                        Consumer(
+                          builder: (_, ref, _) => MoodMethodList(
+                            method: ref.watch(moodMethodProvider),
+                            onChanged: ref.read(moodMethodProvider.notifier).select,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       const Text('You can change these any time in Settings.'),
                     ],

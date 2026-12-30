@@ -24,21 +24,13 @@ class CombEntry {
   final String? textMood;
   final String? voiceMood;
 
-  String? get label {
-    if (chosenMood != null) return chosenMood;
-    if (textMood == null || textMood == voiceMood) return voiceMood;
-    if (voiceMood == null) return textMood;
-    return 'Words: $textMood · Voice: $voiceMood';
-  }
+  // the writer's pick, then what the words say; tone of voice is a last resort because people compose themselves when recording
+  String? get label => chosenMood ?? textMood ?? voiceMood;
 
-  Color? get tint {
-    if (chosenMood != null) return moodTint(chosenMood!);
-    if (textMood == null) {
-      return voiceMood == null ? null : moodTint(voiceMood!);
-    }
-    if (voiceMood == null) return moodTint(textMood!);
-    return Color.lerp(moodTint(textMood!), moodTint(voiceMood!), .4);
-  }
+  Color? get tint => switch (label) {
+    final m? => moodTint(m),
+    null => null,
+  };
 }
 
 Color moodTint(String mood) => switch (emotionOf(mood)) {

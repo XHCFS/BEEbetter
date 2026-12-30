@@ -112,6 +112,7 @@ void main() {
     expect(bodies.keys, containsAll(['Walked by the river', 'Thinking about tomorrow']));
     expect(bodies['Walked by the river']!.textMood, 'calm');
     expect(bodies['Thinking about tomorrow']!.textMood, 'calm');
-    expect(bodies['Thinking about tomorrow']!.type, 'Voice');
+    // a note recorded in the editor stays a written entry, so its title and tools remain
+    expect(bodies['Thinking about tomorrow']!.type, 'Text');
   });
 }

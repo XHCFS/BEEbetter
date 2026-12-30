@@ -86,8 +86,7 @@ class Preview implements AppPorts, Journals, Guide {
     for (final e in entries.where((e) => !e.createdAt.isBefore(since))) {
       notes.writeln(e.createdAt.toLocal().toString().split(' ').first);
       if (e.title.isNotEmpty) notes.writeln(e.title);
-      final moods = {e.chosenMood, e.voiceMood, e.textMood}.whereType<String>();
-      if (moods.isNotEmpty) notes.writeln(moods.join(' · '));
+      if (e.chosenMood ?? e.textMood ?? e.voiceMood case final m?) notes.writeln(m);
       notes.writeln(e.body);
       notes.writeln();
     }
@@ -265,16 +264,16 @@ class PreviewStore implements JournalStore {
 
   final _voices = <EntryId, List<File>>{};
   @override
-  Future<String> attachVoice(EntryId id, File recording) async {
+  Future<String> attachVoice(EntryId id, File recording, {bool alone = false}) async {
     (_voices[id] ??= []).add(recording);
-    final e = _entries[id]!;
-    if (e.title.trim().isEmpty && e.body.trim().isEmpty) _entries[id] = e.withMood(type: 'Voice');
+    if (alone) _entries[id] = _entries[id]!.withMood(type: 'Voice');
     _updates.add(null);
     return recording.path;
   }
 
   @override
   Future<List<File>> voicesOf(EntryId id) async => [...?_voices[id]];
+
   @override
   Future<String> attachImage(EntryId id, File picture) async => throw UnsupportedError('Preview entries are not saved');
   @override

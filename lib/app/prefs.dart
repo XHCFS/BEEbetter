@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/files.dart' show writeAtomic;
 
 /// How a mood is picked: six quick moods, the mood meter, or the feelings wheel.
-enum MoodMethod { quick, meter, wheel }
+enum MoodMethod { quick, meter, wheel, plutchik }
 
 /// App-wide choices kept in prefs.json, in memory only when there is no file.
 class Prefs {

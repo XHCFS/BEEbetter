@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -11,9 +12,10 @@ import '../design/entry_route.dart';
 import '../design/tokens.dart';
 import '../design/press.dart';
 import '../features/browser/browser.dart';
-import '../core/markdown.dart';
+import '../features/capture/mood_picker.dart';
 import '../features/capture/voice.dart';
 import '../features/capture/voice_entry.dart';
+import '../features/honeycomb/comb_index.dart' show moodTint;
 import '../features/capture/writing.dart';
 import '../features/insights/insights.dart';
 import '../features/setup/setup.dart';
@@ -130,7 +132,10 @@ class _GateState extends ConsumerState<JournalGate>
         child: ListView(
           shrinkWrap: true,
           children: [
-            const ListTile(title: Text('Your journals')),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text('Your journals', style: Theme.of(ctx).textTheme.titleLarge),
+            ),
             for (final j in journals)
               ListTile(
                 leading: Icon(
@@ -306,28 +311,87 @@ class _ShellState extends ConsumerState<JournalShell> {
     super.dispose();
   }
 
-  // a voice-only entry: the recording, then its mood and words worked out in the background
+  // one item per note being written out, as an entry can have several at once
+  final writing = ValueNotifier<List<EntryId>>(const []);
+
+  // a voice-only entry: the recording is kept first, its words and mood follow in the background
+  // everything is read before the recorder opens, as a locked journal takes this page away when the phone sleeps
   Future<void> speak(BuildContext source) async {
-    final file = await recordVoice(source);
-    if (file == null) return;
     final ports = ref.read(portsProvider);
     final store = ports.store(id);
-    final entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
-    final name = await store.attachVoice(entry, file);
-    final link = '![Voice note]($name)';
-    await store.save((id: entry, title: '', body: link, prompt: null, step: null));
-    final saved = (await store.voicesOf(entry)).where((f) => f.path.endsWith(name)).firstOrNull;
-    if (saved == null) return;
-    unawaited(ports.readVoiceMood(saved).then((m) {
-      if (m != null) return store.setMood(entry, voice: m);
-    }).catchError((_) {}));
-    final words = await ports.speech?.transcribe(saved).catchError((_) => null);
-    if (words == null || words.trim().isEmpty) return;
-    await store.save((id: entry, title: '', body: afterLink(link, link, words), prompt: null, step: null));
-    final read = await ports.readMood(words).catchError((_) => null);
+    final file = await recordVoice(source);
+    if (file == null) return;
+    try {
+      final entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
+      final name = await store.attachVoice(entry, file, alone: true);
+      final link = '![Voice note]($name)';
+      await store.save((id: entry, title: '', body: link, prompt: null, step: null));
+      remind(ports);
+      final saved = (await store.voicesOf(entry)).where((f) => f.path.endsWith(name)).firstOrNull;
+      if (saved != null) unawaited(writeOut(ports, store, entry, saved, link));
+    } catch (_) {
+      if (mounted) sayNotSaved(context);
+    }
+  }
+
+  // puts a note's words under it and reads the mood from them
+  // tone of voice is a last resort because people compose themselves when recording
+  Future<void> writeOut(AppPorts ports, JournalStore store, EntryId entry, File file, String link) async {
+    writing.value = [...writing.value, entry];
+    String? words;
+    try {
+      words = await ports.speech?.transcribe(file).catchError((_) => null);
+      // read again after the wait, so anything typed meanwhile is kept
+      final e = await store.load(entry);
+      if (words != null) {
+        final body = afterLink(e.body, link, words);
+        await store.save((id: entry, title: e.title, body: body, prompt: e.prompt, step: e.step));
+        await readWords(ports, store, entry);
+      }
+      // a word or two says too little to read a mood from
+      if ((await store.load(entry)).textMood == null) {
+        final m = await ports.readVoiceMood(file);
+        if (m != null) await store.setMood(entry, voice: m);
+      }
+    } catch (_) {
+      // the recording is already kept, and the entry may have been deleted meanwhile
+    } finally {
+      writing.value = [...writing.value]..remove(entry);
+    }
+    if (words != null) offerSupport(words);
+  }
+
+  Future<void> readWords(AppPorts ports, JournalStore store, EntryId entry) async {
+    final words = transcriptOf((await store.load(entry)).body);
+    if (words.isEmpty) return;
+    final read = await ports.readMood(words);
     if (read != null) await store.setMood(entry, text: read);
-    // spoken words get the same gentle check as written ones
-    if (soundsLikeCrisis(words) && source.mounted) await showSupport(source, afterEntry: true);
+  }
+
+  // spoken words get the same gentle check as written ones
+  void offerSupport(String words) {
+    if (mounted && soundsLikeCrisis(words)) unawaited(showSupport(context, afterEntry: true));
+  }
+
+  void remind(AppPorts ports) => unawaited(reschedule(ports).catchError((_) {}));
+
+  // a mood on its own, for days when there is nothing to write
+  Future<void> logMood(BuildContext source) async {
+    final ports = ref.read(portsProvider);
+    final store = ports.store(id);
+    final mood = await pickMood(source, ref.read(moodMethodProvider), null);
+    if (mood == null) return;
+    try {
+      final entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
+      await store.setMood(entry, chosen: mood);
+      remind(ports);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Couldn’t save the mood. Check that this phone has free space.')),
+        );
+      }
+    }
   }
 
   Future<bool> write(
@@ -338,11 +402,30 @@ class _ShellState extends ConsumerState<JournalShell> {
     final ports = ref.read(portsProvider);
     final store = ports.store(id);
     final method = ref.read(moodMethodProvider);
-    if (entry?.type == 'Voice') {
-      return await Navigator.of(source).push<bool>(MaterialPageRoute(
-            builder: (_) => VoiceEntry(store: store, entry: entry!, method: method, readVoiceMood: ports.readVoiceMood),
+    // an older entry marked as voice may hold a title or a prompt, which only the editor shows
+    if (entry != null && entry.type == 'Voice' && entry.title.trim().isEmpty && entry.prompt == null) {
+      final changed = await Navigator.of(source).push<bool>(MaterialPageRoute(
+            builder: (_) => VoiceEntry(
+              store: store,
+              entry: entry,
+              method: method,
+              writing: writing,
+              writeOut: (file, link) => writeOut(ports, store, entry.id, file, link),
+              speech: ports.speech,
+            ),
           )) ??
           false;
+      // corrected words can change the mood they carry, and a deleted entry is simply gone
+      if (changed) {
+        try {
+          final words = transcriptOf((await store.load(entry.id)).body);
+          unawaited(readWords(ports, store, entry.id).catchError((_) {}));
+          if (words != transcriptOf(entry.body)) offerSupport(words);
+        } catch (_) {
+          // nothing left to read
+        }
+      }
+      return changed;
     }
     final route = EntryRoute<bool>(
       source: source,
@@ -369,7 +452,7 @@ class _ShellState extends ConsumerState<JournalShell> {
       ),
     );
     final changed = await Navigator.push(source, route);
-    unawaited(reschedule(ports).catchError((_) {}));
+    remind(ports);
     return changed ?? false;
   }
 
@@ -542,6 +625,11 @@ class _ShellState extends ConsumerState<JournalShell> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    _MoodRow(
+                      last: today.where((e) => e.moodOnly).firstOrNull,
+                      onTap: logMood,
+                    ),
                     for (final e in rows.where((e) => e.type == 'Voice' && DateUtils.isSameDay(e.createdAt.toLocal(), now)))
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -551,16 +639,17 @@ class _ShellState extends ConsumerState<JournalShell> {
                               children: [
                                 ListTile(
                                   leading: const Icon(CupertinoIcons.waveform),
-                                  title: Text('Voice note · ${DateFormat.jm().format(e.createdAt.toLocal())}'),
-                                  subtitle: switch (plainText(e.body).trim()) {
-                                    '' => null,
-                                    final words => Text(words, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                  },
+                                  title: Text('Voice note', style: type.titleMedium),
+                                  subtitle: Text(
+                                    [DateFormat.jm().format(e.createdAt.toLocal()), if (e.preview.isNotEmpty) e.preview].join('\n'),
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                   onTap: () => write(source, entry: e),
                                 ),
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                                  child: EntryVoices(key: ValueKey(e.id), load: () => ref.read(portsProvider).store(id).voicesOf(e.id)),
+                                  child: EntryVoices(key: ValueKey((e.id, e.voiceCount)), load: () => ref.read(portsProvider).store(id).voicesOf(e.id)),
                                 ),
                               ],
                             ),
@@ -612,6 +701,7 @@ class _Start extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         color: bg,
@@ -629,6 +719,55 @@ class _Start extends StatelessWidget {
                 Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: fg)),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Logs a mood with nothing else, and shows the latest one logged today.
+class _MoodRow extends StatelessWidget {
+  const _MoodRow({required this.last, required this.onTap});
+  final EntrySummary? last;
+  final void Function(BuildContext source) onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final type = Theme.of(context).textTheme;
+    final mood = last?.chosenMood;
+    return Material(
+      color: scheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(BeeTheme.radius),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(BeeTheme.radius),
+        onTap: () => onTap(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              if (mood == null)
+                Icon(CupertinoIcons.smiley, color: scheme.onSurface)
+              else
+                CircleAvatar(radius: 11, backgroundColor: moodTint(mood)),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(mood == null ? 'Log how you feel' : 'Feeling $mood', style: type.titleMedium),
+                    Text(
+                      mood == null
+                          ? 'Just the mood, no writing needed.'
+                          : 'At ${DateFormat.jm().format(last!.createdAt.toLocal())} · tap to log again',
+                      style: type.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(CupertinoIcons.chevron_right, size: 16, color: scheme.onSurfaceVariant),
+            ],
           ),
         ),
       ),

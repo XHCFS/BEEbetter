@@ -218,7 +218,7 @@ class FileJournalStore implements JournalStore {
   }
 
   @override
-  Future<String> attachVoice(EntryId id, File recording) async {
+  Future<String> attachVoice(EntryId id, File recording, {bool alone = false}) async {
     final entries = await _entries();
     final (file, old) = entries[id] ?? (throw StateError('No entry $id'));
     final name = 'voice/${DateTime.now().microsecondsSinceEpoch}.wav';
@@ -231,8 +231,7 @@ class FileJournalStore implements JournalStore {
       await recording.copy(target.path);
       await recording.delete();
     }
-    // a recording made before any words is a voice-only entry
-    if (old.title.trim().isEmpty && old.body.trim().isEmpty && old.type != 'Voice') {
+    if (alone && old.type != 'Voice') {
       final e = old.withMood(type: 'Voice');
       await writeAtomic(file, formatEntry(e, edited: DateTime.now()));
       entries[id] = (file, e);

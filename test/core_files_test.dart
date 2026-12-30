@@ -51,7 +51,7 @@ void main() {
     final store = FileJournalStore(Directory('${root.path}/j'));
     final id = await store.save((id: null, title: '', body: '', prompt: null, step: null));
     final rec = File('${root.path}/rec.wav')..writeAsBytesSync([1, 2, 3]);
-    final name = await store.attachVoice(id, rec);
+    final name = await store.attachVoice(id, rec, alone: true);
     expect(name, matches(RegExp(r'^voice/\d+\.wav$')));
     await store.attachVoice(id, File('${root.path}/rec2.wav')..writeAsBytesSync([4]));
     await store.setMood(id, voice: 'sad');
@@ -132,4 +132,5 @@ void main() {
     await journals.delete(id);
     expect((await journals.list()).map((j) => j.settings.name), ['Me']);
   });
+
 }

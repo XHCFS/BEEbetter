@@ -38,6 +38,10 @@ void main() {
   }
 
   Future<void> tap(WidgetTester t, String label) async {
+    // long pages build lazily, so scroll until the label exists
+    if (find.text(label).evaluate().isEmpty) {
+      await t.scrollUntilVisible(find.text(label), 300, scrollable: find.byType(Scrollable).first);
+    }
     final target = find.text(label).first;
     await t.ensureVisible(target);
     await t.pumpAndSettle();

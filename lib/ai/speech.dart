@@ -71,11 +71,17 @@ class Speech {
     if (s.model == m) await choose(null, s.lang);
   }
 
+  /// Whether a model is downloaded and chosen, so voice notes can be written out.
+  Future<bool> ready() async {
+    final model = (await settings()).model;
+    return model != null && await installed(model);
+  }
+
   /// The words in [wav], or null when no model is installed or nothing was said.
   Future<String?> transcribe(File wav) async {
+    if (!await ready()) return null;
     final s = await settings();
-    final model = s.model;
-    if (model == null || !await installed(model)) return null;
+    final model = s.model!;
     final result = await _whisper.transcribe(model: model, audioPath: wav.path, lang: s.lang);
     final text = result?.transcription.text.trim() ?? '';
     // whisper marks stretches without speech like [BLANK_AUDIO] or (silence)

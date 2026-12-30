@@ -16,9 +16,28 @@ import '../honeycomb/honeycomb.dart';
 enum ViewMode { honeycomb, list }
 
 extension JournalItem on EntrySummary {
+  /// An entry that only records how the writer felt, with no words or voice.
+  bool get moodOnly =>
+      title.trim().isEmpty && body.trim().isEmpty && prompt == null && type != 'Voice' && chosenMood != null;
+
+  /// How many voice notes the entry places, so a list knows when to load them again.
+  int get voiceCount => '![Voice note]('.allMatches(body).length;
   String get heading => title.trim().isNotEmpty
       ? title
-      : prompt ?? (type == 'Voice' ? 'Voice note' : 'Untitled entry');
+      : moodOnly
+      ? 'Feeling ${chosenMood!}'
+      : prompt ??
+            switch (type == 'Voice' ? '' : plainText(body).split('\n').first) {
+              '' => type == 'Voice' || voiceCount > 0 ? 'Voice note' : 'Untitled entry',
+              final line => line,
+            };
+
+  /// The words under the heading, without the line the heading already shows.
+  String get preview {
+    final lines = plainText(body).split('\n');
+    final used = title.trim().isEmpty && prompt == null && type != 'Voice';
+    return lines.skip(used ? 1 : 0).firstOrNull ?? '';
+  }
   CombEntry get cell => CombEntry(
     id: id,
     createdAt: createdAt,
@@ -77,12 +96,15 @@ class _BrowserState extends State<Browser> {
   late List<EntrySummary> sorted;
   late List<CombEntry> cells;
   late CombIndex index;
+  // worked out once per change, since both read the whole entry
   late Map<EntryId, String> previews;
+  late Map<EntryId, CombEntry> cellOf;
   void populate() {
     sorted = [...widget.entries]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    previews = {for (final e in sorted) e.id: plainText(e.body).split('\n').first};
+    previews = {for (final e in sorted) e.id: e.preview};
     cells = sorted.map((e) => e.cell).toList();
+    cellOf = {for (final c in cells) c.id: c};
     index = CombIndex(cells);
   }
 
@@ -113,7 +135,7 @@ class _BrowserState extends State<Browser> {
         ? sorted
         : sorted
               .where(
-                (e) => [e.title, e.prompt, e.body, e.type, e.cell.label]
+                (e) => [e.title, e.prompt, e.body, e.type, cellOf[e.id]!.label]
                     .whereType<String>()
                     .any((v) => v.toLowerCase().contains(query)),
               )
@@ -135,24 +157,28 @@ class _BrowserState extends State<Browser> {
             children: [
               ListTile(
             onTap: () => widget.open(source, item.id),
-            title: Text(item.heading),
+            title: Text(cellOf[item.id]!.title, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text(
               [
                 [
                   DateFormat.jm().format(item.createdAt.toLocal()),
-                  if (item.type == 'Voice' && item.heading != 'Voice note') 'Voice note',
-                  ?item.cell.label,
+                  if (item.type == 'Voice' && cellOf[item.id]!.title != 'Voice note') 'Voice note',
+                  if (!item.moodOnly) ?cellOf[item.id]!.label,
                 ].join(' · '),
                 if (previews[item.id]!.isNotEmpty) previews[item.id]!,
               ].join('\n'),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
+            trailing: switch (cellOf[item.id]!.tint) {
+              final tint? => CircleAvatar(radius: 5, backgroundColor: tint),
+              null => null,
+            },
           ),
               if (item.type == 'Voice' && widget.voices != null)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  child: EntryVoices(key: ValueKey(item.id), load: () => widget.voices!(item.id)),
+                  child: EntryVoices(key: ValueKey((item.id, item.voiceCount)), load: () => widget.voices!(item.id)),
                 ),
             ],
           ),

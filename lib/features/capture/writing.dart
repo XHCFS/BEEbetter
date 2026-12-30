@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
+import '../../core/emotions.dart' show corners, emotions;
 import '../../core/markdown.dart';
 import '../../design/entry_route.dart';
 import '../../design/tokens.dart';
@@ -18,6 +19,7 @@ import '../../guide/safety.dart';
 import 'markdown_view.dart';
 import 'mood_picker.dart';
 import 'voice.dart';
+import 'voice_entry.dart' show confirmLeave;
 
 
 /// Puts a voice note's words on the line after its link, or at the end when the link is gone.
@@ -65,6 +67,11 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   late final body = TextEditingController(text: widget.entry?.body);
   late String? id = widget.entry?.id;
   late String? mood = widget.entry?.chosenMood;
+  // the mood read from the words or the voice, shown until the writer picks one
+  late String? guess = widget.entry?.textMood ?? widget.entry?.voiceMood;
+  // a guess from tone of voice alone, shown more tentatively than one from words
+  late bool toneOnly = widget.entry?.textMood == null && widget.entry?.voiceMood != null;
+  Timer? guessing;
   late bool reading = widget.entry?.body.trim().isNotEmpty ?? false;
   Directory? folder;
   List<File> voices = const [];
@@ -107,23 +114,37 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     final id = await saved();
     final name = await widget.store.attachVoice(id, recording);
     final link = '![Voice note]($name)';
+    final home = folder ?? await widget.store.folderOf(id);
     if (mounted) {
+      folder = home;
       insertBlock('$link\n');
       changed(body.text);
     }
     final all = await widget.store.voicesOf(id);
     if (mounted) setState(() => voices = all);
     final file = all.where((f) => f.path.endsWith(name)).firstOrNull;
-    if (file != null && widget.transcribe != null) unawaited(words(id, file, link));
-    if (file != null) {
-      unawaited(
-        widget.readVoiceMood
-            ?.call(file)
-            .then((m) {
-              if (m != null) return widget.store.setMood(id, voice: m);
-            })
-            .catchError((_) {}),
-      );
+    if (file == null) return;
+    // the words tell the mood best, so tone of voice is read only when there are none
+    if (widget.transcribe != null) {
+      unawaited(words(id, file, link));
+    } else {
+      unawaited(tone(id, file));
+    }
+  }
+
+  Future<void> tone(EntryId id, File file) async {
+    try {
+      final m = await widget.readVoiceMood?.call(file);
+      if (m == null) return;
+      await widget.store.setMood(id, voice: m);
+      if (mounted && guess == null) {
+        setState(() {
+          guess = m;
+          toneOnly = true;
+        });
+      }
+    } catch (_) {
+      // a mood that fails to read is left out
     }
   }
 
@@ -131,6 +152,8 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     revision++;
     timer?.cancel();
     timer = Timer(const Duration(milliseconds: 450), flush);
+    guessing?.cancel();
+    guessing = Timer(const Duration(seconds: 2), guessMood);
     if (failed) setState(() => failed = false);
   }
 
@@ -143,7 +166,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
         final version = revision;
         if (id == null &&
             title.text.trim().isEmpty &&
-            body.text.trim().isEmpty) {
+            plainText(body.text).isEmpty) {
           return;
         }
         id = await widget.store.save((
@@ -166,12 +189,28 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     if (state != AppLifecycleState.resumed) flush();
   }
 
+  // reads the words once typing pauses, so the mood is there to see and change before leaving
+  Future<void> guessMood() async {
+    if (mood != null) return;
+    final text = plainText('${title.text}\n${body.text}');
+    if (text.trim().length < 12) return;
+    final read = strongestFeeling(body.text) ?? await widget.readMood?.call(text).catchError((_) => null);
+    if (read != null && mounted && mood == null) {
+      setState(() {
+        guess = read;
+        toneOnly = false;
+      });
+    }
+  }
+
   Future<void> close() async {
     if (closing) return;
     closing = true;
     timer?.cancel();
+    guessing?.cancel();
     await flush();
-    if (mounted && !failed) {
+    final go = mounted && (!failed || await confirmLeave(context));
+    if (go && mounted) {
       final id = this.id;
       if (id != null) unawaited(moods(id));
       Navigator.pop(context, stored > 0 || mood != widget.entry?.chosenMood);
@@ -200,13 +239,16 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
           step: e.step,
         ));
         if (e.chosenMood == null) {
-          final read = await widget.readMood?.call('${e.title}\n$joined');
+          final read = await widget.readMood?.call(plainText('${e.title}\n$joined'));
           if (read != null) await widget.store.setMood(id, text: read);
         }
       }
+      // a word or two says too little to read a mood from
+      if (text != null && await widget.readMood?.call(text) == null) unawaited(tone(id, file));
     } catch (_) {
       text = null;
     }
+    if (text == null) unawaited(tone(id, file));
     if (!mounted) return;
     setState(() {
       transcribing = false;
@@ -241,6 +283,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     timer?.cancel();
+    guessing?.cancel();
     title.dispose();
     body.dispose();
     super.dispose();
@@ -289,7 +332,10 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     changed('');
   }
 
-  void insertBlock(String block) => replaceSelection((_) {
+  void insertBlock(String block) {
+    // a block goes after selected words, never over them
+    if (body.selection.isValid) body.selection = TextSelection.collapsed(offset: body.selection.end);
+    replaceSelection((_) {
     final before = body.selection.isValid
         ? body.selection.textBefore(body.text)
         : body.text;
@@ -298,7 +344,8 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
         : before.endsWith('\n')
         ? '\n'
         : '\n\n'}$block';
-  });
+    });
+  }
 
   Future<void> addPicture() async {
     try {
@@ -328,6 +375,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) =>
           _LinkSheet(titles: [for (final e in all) e.title.trim()]),
     );
@@ -338,6 +386,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => const _FeelingSheet(),
     );
     if (picked != null) replaceSelection((_) => '$picked ');
@@ -413,7 +462,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   }
 
   Future<void> chooseMood() async {
-    final picked = await pickMood(context, widget.moodMethod, mood);
+    final picked = await pickMood(context, widget.moodMethod, mood ?? guess);
     if (picked == null || !mounted) return;
     if (id == null) changed('');
     setState(() => mood = picked);
@@ -489,7 +538,12 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                           if (!reading || !body.text.contains(voice.path.split('/').last))
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),
-                              child: VoicePlayer(key: ValueKey(voice.path), file: voice),
+                              child: reading
+                                  ? VoicePlayer(key: ValueKey(voice.path), file: voice)
+                                  : Card(
+                                      key: ValueKey(voice.path),
+                                      child: VoicePlayer(file: voice, compact: true),
+                                    ),
                             ),
                         if (transcribing)
                           Padding(
@@ -564,17 +618,23 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                     alignment: Alignment.centerLeft,
                     heightFactor: 1,
                     child: ActionChip(
-                      avatar: mood == null
-                          ? const Icon(CupertinoIcons.smiley, size: 18)
-                          : CircleAvatar(
-                              backgroundColor: moodTint(mood!),
-                              radius: 7,
-                            ),
-                      label: Text(
-                        mood == null
-                            ? 'How do you feel?'
-                            : mood![0].toUpperCase() + mood!.substring(1),
-                      ),
+                      tooltip: mood == null && guess != null
+                          ? (toneOnly ? 'A rough guess from your tone of voice. Tap to set it.' : 'Read from your words. Tap to change.')
+                          : null,
+                      avatar: switch (mood ?? guess) {
+                        null => const Icon(CupertinoIcons.smiley, size: 18),
+                        final m => CircleAvatar(
+                          backgroundColor: moodTint(m),
+                          radius: 9,
+                          // a sparkle marks a guess, so it never passes for the writer's own pick
+                          child: mood == null ? const Icon(CupertinoIcons.sparkles, size: 11, color: BeeTheme.ink) : null,
+                        ),
+                      },
+                      label: Text(switch ((mood, guess)) {
+                        (final m?, _) => m[0].toUpperCase() + m.substring(1),
+                        (null, final g?) => toneOnly ? 'Perhaps $g?' : 'Seems $g',
+                        _ => 'How do you feel?',
+                      }),
                       onPressed: chooseMood,
                     ),
                   ),
@@ -601,54 +661,77 @@ class _FeelingSheetState extends State<_FeelingSheet> {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
+    // the tint sits on white in both themes, so the ink always reads
+    Widget chip(String w) => ChoiceChip(
+      label: Text(w),
+      selected: word == w,
+      backgroundColor: Color.alphaBlend(moodTint(w).withValues(alpha: .4), Colors.white),
+      selectedColor: moodTint(w),
+      side: BorderSide(color: word == w ? BeeTheme.ink : Colors.transparent),
+      labelStyle: const TextStyle(color: BeeTheme.ink),
+      showCheckmark: false,
+      onSelected: (_) => setState(() => word = w),
+    );
     return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Tag a feeling', style: type.titleLarge),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final w in feelingWords)
-                  ChoiceChip(
-                    label: Text(w),
-                    selected: word == w,
-                    backgroundColor: moodTint(w).withValues(alpha: .3),
-                    selectedColor: moodTint(w),
-                    side: BorderSide(
-                      color: word == w ? BeeTheme.ink : Colors.transparent,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            child: Text('Tag a feeling', style: type.titleLarge),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final c in corners) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12, bottom: 8),
+                      child: Text(c.label, style: type.bodySmall),
                     ),
-                    labelStyle: const TextStyle(color: BeeTheme.ink),
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => word = w),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text('How strong? ${level.round()} of 10', style: type.bodyMedium),
-            Slider(
-              value: level,
-              min: 1,
-              max: 10,
-              divisions: 9,
-              onChanged: (v) => setState(() => level = v),
-            ),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: word == null
-                    ? null
-                    : () => Navigator.pop(context, ':$word ${level.round()}:'),
-                child: const Text('Add'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final e in emotions)
+                          if (e.pleasant == c.pleasant && e.energetic == c.energetic) chip(e.word),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+          // always in reach, however long the list
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('How strong? ${level.round()} of 10', style: type.bodyMedium),
+                Slider(
+                  value: level,
+                  min: 1,
+                  max: 10,
+                  divisions: 9,
+                  onChanged: (v) => setState(() => level = v),
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: word == null
+                        ? null
+                        : () => Navigator.pop(context, ':$word ${level.round()}:'),
+                    child: const Text('Add'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
