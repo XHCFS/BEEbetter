@@ -5,7 +5,7 @@ BEEbetter is a journal stored as files. Motion should make the files feel physic
 ## Principles
 
 1. **Physics, not timelines.** Every animation that the user can touch is a spring (`SpringSimulation`, `SpringDescription.withDampingRatio`). Springs can be interrupted at any moment and keep the velocity they had, so a gesture can reverse an animation that is still running.
-2. **Continuity.** An element that is on screen before and after a transition is one element that moves. A card grows into the editor and shrinks back into the card. The recording waveform becomes the waveform of the saved entry. A mood chip flies from the suggestion to its place on the entry.
+2. **Continuity.** An element that is on screen before and after a transition is one element that moves. A card grows into the editor and shrinks back into the card. The recording disc keeps turning, with the weight of a real one, from recording to winding to playing. A mood chip flies from the suggestion to its place on the entry.
 3. **The finger leads.** A drag moves content 1:1 with the finger. When the finger lifts, the spring starts from the finger's velocity. If content goes past an edge, it gives with rubber-band resistance rather than stopping dead.
 4. **One thing at a time.** In a transition, the element the user acted on moves first. Everything else follows in a stagger of 20-40 ms, or simply fades.
 5. **Never block.** Animations run at the display's refresh rate (60 or 120 Hz) with no dropped frames. Model inference, transcription and file I/O run in isolates. A spring is never made slower to hide loading.
@@ -32,7 +32,7 @@ Put these in `lib/design/motion.dart`. Screens use only these tokens and never i
 ## Haptics
 
 Haptics mark a change of state, never decoration.
-- `selectionClick` when a mood or a filter is chosen.
+- `selectionClick` when a mood or a filter is chosen, and for each word that passes the needle while the recording disc is turned by hand.
 - `lightImpact` when an entry snaps into place after saving.
 - `mediumImpact` at the moment recording starts and stops.
 

@@ -7,15 +7,16 @@ A private journal for Android. Write or speak, answer a short prompt when you wa
 BEEbetter is coming soon to Google Play.
 
 <p>
-  <img src="store/screens/01-today.png" width="24%" alt="The Today page with a daily prompt">
-  <img src="store/screens/02-typed.png" width="24%" alt="Writing an entry">
-  <img src="store/screens/03-insights-month.png" width="24%" alt="Moods over a month">
-  <img src="store/screens/04-journal.png" width="24%" alt="The journal as a honeycomb calendar">
+  <img src="store/screens/01-today.png" width="19%" alt="The Today page with a daily prompt">
+  <img src="store/screens/02-typed.png" width="19%" alt="Writing an entry">
+  <img src="store/screens/07-voice.png" width="19%" alt="A voice note on a disc, wound back by hand">
+  <img src="store/screens/03-insights-month.png" width="19%" alt="Moods over a month">
+  <img src="store/screens/04-journal.png" width="19%" alt="The journal as a honeycomb calendar">
 </p>
 
 ## What it does
 
-- **Writing and voice notes.** Entries are Markdown files. Voice notes are transcribed on the phone.
+- **Writing and voice notes.** Entries are Markdown files. Voice notes are recorded on a disc that you turn by hand to go back and say something again. Their words are written out on the phone.
 - **Adaptive prompts.** More than 300 prompts based on well-studied techniques, in packs you can edit and share.
 - **Emotion tracking.** Log one emotion or several, or accept a suggestion read from what you wrote or said.
 - **Insights.** Your week in a few sentences, moods up to a year back, the words that go with lighter and heavier days, and an old day to read again. What is shown, and in which order, draws on [published research](design/PRODUCT.md#insights).
