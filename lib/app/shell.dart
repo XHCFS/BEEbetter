@@ -5,12 +5,12 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show HapticFeedback, MethodChannel;
 import 'package:material_ui/material_ui.dart';
 
 import '../design/bee.dart';
 import '../design/entry_route.dart';
-import '../design/motion.dart' show stillness;
+import '../design/motion.dart';
 import '../design/tokens.dart';
 import '../design/press.dart';
 import '../design/waiting.dart';
@@ -561,16 +561,18 @@ class _ShellState extends ConsumerState<JournalShell> {
               icon: const Icon(CupertinoIcons.square_pencil),
             ),
           ),
-          IconButton(
-            tooltip: 'Settings',
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) =>
-                    SettingsPage(id: id, configure: () => widget.configure(), lock: (on) => widget.lock(on)),
+          Press(
+            builder: (_) => IconButton(
+              tooltip: 'Settings',
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      SettingsPage(id: id, configure: () => widget.configure(), lock: (on) => widget.lock(on)),
+                ),
               ),
+              icon: const Icon(CupertinoIcons.gear),
             ),
-            icon: const Icon(CupertinoIcons.gear),
           ),
           const SizedBox(width: 4),
         ],
@@ -580,31 +582,36 @@ class _ShellState extends ConsumerState<JournalShell> {
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: Theme.of(context).dividerTheme.color!, width: 0.5)),
         ),
-        child: NavigationBar(
-          selectedIndex: tab,
-          onDestinationSelected: (i) {
-            if (i == tab) return;
-            FocusManager.instance.primaryFocus?.unfocus();
-            unawaited(playAlone(null));
-            setState(() => tab = i);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(CupertinoIcons.sun_max),
-              selectedIcon: Icon(CupertinoIcons.sun_max_fill),
-              label: 'Today',
+        child: LayoutBuilder(
+          // the page changes as the finger lands, as waiting for it to lift is felt
+          // below the bar a swipe to leave the app begins, which must not change it
+          builder: (context, bar) => Listener(
+            onPointerDown: (e) => e.localPosition.dy < NavigationBarTheme.of(context).height!
+                ? show((e.localPosition.dx * pages.length / bar.maxWidth).floor().clamp(0, pages.length - 1))
+                : null,
+            child: NavigationBar(
+              selectedIndex: tab,
+              animationDuration: Motion.fadeOut,
+              onDestinationSelected: show,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(CupertinoIcons.sun_max),
+                  selectedIcon: Icon(CupertinoIcons.sun_max_fill),
+                  label: 'Today',
+                ),
+                NavigationDestination(
+                  icon: Icon(CupertinoIcons.book),
+                  selectedIcon: Icon(CupertinoIcons.book_fill),
+                  label: 'Journal',
+                ),
+                NavigationDestination(
+                  icon: Icon(CupertinoIcons.chart_bar),
+                  selectedIcon: Icon(CupertinoIcons.chart_bar_fill),
+                  label: 'Insights',
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: Icon(CupertinoIcons.book),
-              selectedIcon: Icon(CupertinoIcons.book_fill),
-              label: 'Journal',
-            ),
-            NavigationDestination(
-              icon: Icon(CupertinoIcons.chart_bar),
-              selectedIcon: Icon(CupertinoIcons.chart_bar_fill),
-              label: 'Insights',
-            ),
-          ],
+          ),
         ),
       ),
       body: SafeArea(
@@ -636,6 +643,14 @@ class _ShellState extends ConsumerState<JournalShell> {
         ),
       ),
     );
+  }
+
+  void show(int i) {
+    if (i == tab) return;
+    HapticFeedback.selectionClick();
+    FocusManager.instance.primaryFocus?.unfocus();
+    unawaited(playAlone(null));
+    setState(() => tab = i);
   }
 
   // the entries the tabs out of sight were last made ready for

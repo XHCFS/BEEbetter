@@ -104,7 +104,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     lifecycle = AppLifecycleListener(onHide: pause);
     states = recorder.onStateChanged().listen((s) => s == RecordState.record ? null : silenced(), onError: (_) => silenced());
     // waits for the page to arrive so the permission prompt doesn't land mid-flight
-    Future.delayed(const Duration(milliseconds: 450), () => mounted ? record() : null);
+    Future.delayed(Motion.page, () => mounted ? record() : null);
   }
 
   // a ringing call or a failing microphone stops the sound but not the page, so the take is closed here
