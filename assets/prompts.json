@@ -1,0 +1,899 @@
+[
+  {
+    "text": "Name three things that made you smile today.",
+    "category": "gratitude",
+    "therapeutic_framework": "gratitude_journaling",
+    "difficulty_level": 1,
+    "tags": [
+      "gratitude",
+      "positivity"
+    ],
+    "target_mood_states": [
+      "cheerful",
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "evening"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "Describe three beautiful things you noticed today.",
+    "category": "mindfulness",
+    "therapeutic_framework": "gratitude_journaling",
+    "difficulty_level": 1,
+    "tags": [
+      "mindfulness",
+      "appreciation"
+    ],
+    "target_mood_states": [
+      "grateful",
+      "content"
+    ],
+    "best_time_of_day": [
+      "evening"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "Write about a person or experience that made you feel loved recently.",
+    "category": "gratitude",
+    "therapeutic_framework": "gratitude_journaling",
+    "difficulty_level": 1,
+    "tags": [
+      "love",
+      "gratitude"
+    ],
+    "target_mood_states": [
+      "affectionate",
+      "warm"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "What are you looking forward to today or this week?",
+    "category": "positivity",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 1,
+    "tags": [
+      "anticipation",
+      "optimism"
+    ],
+    "target_mood_states": [
+      "excited",
+      "hopeful"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "What do you appreciate most about yourself?",
+    "category": "self_compassion",
+    "therapeutic_framework": "self_compassion",
+    "difficulty_level": 2,
+    "tags": [
+      "self-love",
+      "positivity"
+    ],
+    "target_mood_states": [
+      "proud",
+      "content"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "What makes you feel calm and centered?",
+    "category": "mindfulness",
+    "therapeutic_framework": "mindfulness",
+    "difficulty_level": 1,
+    "tags": [
+      "mindfulness",
+      "calm"
+    ],
+    "target_mood_states": [
+      "content",
+      "secure"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "Think of a recent accomplishment. How did it affect your sense of self-worth?",
+    "category": "self-esteem",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 2,
+    "tags": [
+      "achievement",
+      "confidence"
+    ],
+    "target_mood_states": [
+      "proud",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Describe a challenging situation you faced and what you learned from it.",
+    "category": "growth",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 2,
+    "tags": [
+      "resilience",
+      "learning"
+    ],
+    "target_mood_states": [
+      "hopeful",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Write about a hobby or activity that brings you joy and why it's important to your well-being.",
+    "category": "positivity",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 1,
+    "tags": [
+      "joy",
+      "creativity"
+    ],
+    "target_mood_states": [
+      "enthusiastic",
+      "content"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Write a letter to your future self, expressing your hopes and intentions.",
+    "category": "future_planning",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 2,
+    "tags": [
+      "future",
+      "goals"
+    ],
+    "target_mood_states": [
+      "hopeful",
+      "optimistic"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Reflect on a time you overcame self-doubt or fear and how it changed you.",
+    "category": "resilience",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 2,
+    "tags": [
+      "courage",
+      "growth"
+    ],
+    "target_mood_states": [
+      "confident",
+      "proud"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Write about someone who has had a positive impact on your mental health.",
+    "category": "relationships",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 1,
+    "tags": [
+      "gratitude",
+      "support"
+    ],
+    "target_mood_states": [
+      "grateful",
+      "supported"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "List 10 things that always make you smile, no matter the circumstances.",
+    "category": "gratitude",
+    "therapeutic_framework": "gratitude_journaling",
+    "difficulty_level": 1,
+    "tags": [
+      "positivity",
+      "gratitude"
+    ],
+    "target_mood_states": [
+      "cheerful",
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Think about a time you faced a setback. How did you bounce back from it?",
+    "category": "resilience",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 2,
+    "tags": [
+      "resilience",
+      "perseverance"
+    ],
+    "target_mood_states": [
+      "hopeful",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "List the strengths you admire in yourself and how they contribute to your well-being.",
+    "category": "self-esteem",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 2,
+    "tags": [
+      "strengths",
+      "self-esteem"
+    ],
+    "target_mood_states": [
+      "proud",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Explore your dreams and aspirations, and brainstorm steps you can take toward them.",
+    "category": "goals",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 2,
+    "tags": [
+      "aspirations",
+      "future-planning"
+    ],
+    "target_mood_states": [
+      "hopeful",
+      "optimistic"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Write a letter to a loved one who has passed, expressing gratitude for how they enriched your life.",
+    "category": "narrative",
+    "therapeutic_framework": "narrative_therapy",
+    "difficulty_level": 4,
+    "tags": [
+      "grief",
+      "gratitude"
+    ],
+    "target_mood_states": [
+      "grief",
+      "sentimental"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Describe a situation that causes you anxiety or stress and brainstorm coping strategies for it.",
+    "category": "stress_management",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 3,
+    "tags": [
+      "anxiety",
+      "coping"
+    ],
+    "target_mood_states": [
+      "anxious",
+      "frustrated"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Reflect on something you feel grateful for today and why it matters to you.",
+    "category": "gratitude",
+    "therapeutic_framework": "gratitude_journaling",
+    "difficulty_level": 1,
+    "tags": [
+      "gratitude",
+      "mindfulness"
+    ],
+    "target_mood_states": [
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Write about a time when taking care of yourself made a positive difference in your life.",
+    "category": "self-care",
+    "therapeutic_framework": "self_compassion",
+    "difficulty_level": 2,
+    "tags": [
+      "self-care",
+      "resilience"
+    ],
+    "target_mood_states": [
+      "content",
+      "proud"
+    ],
+    "best_time_of_day": [
+      "evening"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Identify a limiting belief you have about yourself and challenge it with positive evidence.",
+    "category": "cognitive_restructuring",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 4,
+    "tags": [
+      "self-esteem",
+      "reframing"
+    ],
+    "target_mood_states": [
+      "confident",
+      "assured"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Describe a place in nature that brings you peace. How does it make you feel?",
+    "category": "mindfulness",
+    "therapeutic_framework": "mindfulness",
+    "difficulty_level": 1,
+    "tags": [
+      "nature",
+      "peace"
+    ],
+    "target_mood_states": [
+      "content",
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Reflect on a significant life lesson you have learned and how it has influenced you.",
+    "category": "personal_growth",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 3,
+    "tags": [
+      "life_lessons",
+      "growth"
+    ],
+    "target_mood_states": [
+      "proud",
+      "hopeful"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Write a love letter to yourself, celebrating your strengths, resilience, and worthiness.",
+    "category": "self-love",
+    "therapeutic_framework": "self_compassion",
+    "difficulty_level": 3,
+    "tags": [
+      "self-love",
+      "positivity"
+    ],
+    "target_mood_states": [
+      "confident",
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "evening"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Think about a childhood activity you loved and how you could incorporate that passion into your life now.",
+    "category": "self-discovery",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 2,
+    "tags": [
+      "self-discovery",
+      "passion"
+    ],
+    "target_mood_states": [
+      "curious",
+      "interested"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "Imagine yourself five years from now. What are you doing and where are you, and what steps can you take to move towards that vision?",
+    "category": "future_planning",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 3,
+    "tags": [
+      "future",
+      "goals"
+    ],
+    "target_mood_states": [
+      "hopeful",
+      "optimistic"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "Identify three fears that are holding you back. For each fear, write one small action you can take to challenge it.",
+    "category": "self-discovery",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 3,
+    "tags": [
+      "fear",
+      "courage"
+    ],
+    "target_mood_states": [
+      "scared",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "List three of your greatest strengths. How could you use them more in your daily life?",
+    "category": "self-esteem",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 2,
+    "tags": [
+      "strengths",
+      "self-improvement"
+    ],
+    "target_mood_states": [
+      "proud",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "If you could leave any legacy behind, what would it be and how would you want to be remembered?",
+    "category": "purpose",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 4,
+    "tags": [
+      "legacy",
+      "values"
+    ],
+    "target_mood_states": [
+      "confident",
+      "hopeful"
+    ],
+    "best_time_of_day": [
+      "evening"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "Write a letter to your younger self. What advice would you give?",
+    "category": "narrative",
+    "therapeutic_framework": "narrative_therapy",
+    "difficulty_level": 4,
+    "tags": [
+      "reflection",
+      "advice"
+    ],
+    "target_mood_states": [
+      "sentimental",
+      "compassionate"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "List five things you love about yourself.",
+    "category": "self-love",
+    "therapeutic_framework": "self_compassion",
+    "difficulty_level": 1,
+    "tags": [
+      "self-love",
+      "positivity"
+    ],
+    "target_mood_states": [
+      "confident",
+      "proud"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "Take five slow, deep breaths. Write about how your body feels as you do so.",
+    "category": "mindfulness",
+    "therapeutic_framework": "mindfulness",
+    "difficulty_level": 1,
+    "tags": [
+      "breathing",
+      "relaxation"
+    ],
+    "target_mood_states": [
+      "content",
+      "secure"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Daphne Pierce-Smith & Paul Ballas (2025), URMC Health Encyclopedia"
+  },
+  {
+    "text": "Recall a time when a stranger showed you kindness. How did that make you feel?",
+    "category": "gratitude",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 2,
+    "tags": [
+      "gratitude",
+      "compassion"
+    ],
+    "target_mood_states": [
+      "warm",
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Think about a challenging emotion you're feeling right now. Write a letter to that emotion, acknowledging it.",
+    "category": "emotional_processing",
+    "therapeutic_framework": "expressive_writing",
+    "difficulty_level": 3,
+    "tags": [
+      "emotions",
+      "acceptance"
+    ],
+    "target_mood_states": [
+      "hurt",
+      "frustrated"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "Imagine the worst-case scenario of something you're worried about. How would you cope if it happened?",
+    "category": "cognitive_restructuring",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 3,
+    "tags": [
+      "anxiety",
+      "coping"
+    ],
+    "target_mood_states": [
+      "anxious",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 10 Journaling Prompts for Anxiety"
+  },
+  {
+    "text": "Name three things you can do right now to make yourself feel a little better.",
+    "category": "self-care",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 2,
+    "tags": [
+      "self-care",
+      "actionable"
+    ],
+    "target_mood_states": [
+      "hopeful",
+      "optimistic"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 10 Journaling Prompts for Anxiety"
+  },
+  {
+    "text": "Visualize a peaceful scene and describe it in detail.",
+    "category": "mindfulness",
+    "therapeutic_framework": "mindfulness",
+    "difficulty_level": 1,
+    "tags": [
+      "visualization",
+      "relaxation"
+    ],
+    "target_mood_states": [
+      "content"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 10 Journaling Prompts for Anxiety"
+  },
+  {
+    "text": "Write about one thing you've always wanted to try and a first step you could take toward it.",
+    "category": "goal_setting",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 2,
+    "tags": [
+      "goals",
+      "adventure"
+    ],
+    "target_mood_states": [
+      "excited",
+      "hopeful"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Reflect on someone you feel jealous of. What do you admire about them and how can you cultivate that quality in yourself?",
+    "category": "cognitive_restructuring",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 3,
+    "tags": [
+      "envy",
+      "self-improvement"
+    ],
+    "target_mood_states": [
+      "jealous",
+      "eager"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Describe a time when you felt truly at peace. What were the circumstances?",
+    "category": "mindfulness",
+    "therapeutic_framework": "mindfulness",
+    "difficulty_level": 2,
+    "tags": [
+      "peace",
+      "memory"
+    ],
+    "target_mood_states": [
+      "content",
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "If you could completely forgive someone (including yourself), who would it be and why?",
+    "category": "forgiveness",
+    "therapeutic_framework": "narrative_therapy",
+    "difficulty_level": 4,
+    "tags": [
+      "forgiveness",
+      "closure"
+    ],
+    "target_mood_states": [
+      "compassionate",
+      "hopeful"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "What are three things you would like to let go of today, and how might you begin to release them?",
+    "category": "letting_go",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 3,
+    "tags": [
+      "letting_go",
+      "resilience"
+    ],
+    "target_mood_states": [
+      "hopeful",
+      "secure"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Think of a time you felt lonely. What helped you the most in that situation, or what could have helped?",
+    "category": "coping",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 3,
+    "tags": [
+      "loneliness",
+      "support"
+    ],
+    "target_mood_states": [
+      "lonely",
+      "hopeful"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  },
+  {
+    "text": "Imagine a friend who cares about you asks how you're doing. How would you honestly answer?",
+    "category": "self-compassion",
+    "therapeutic_framework": "self_compassion",
+    "difficulty_level": 2,
+    "tags": [
+      "support",
+      "vulnerability"
+    ],
+    "target_mood_states": [
+      "supported",
+      "accepted"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Identify a cognitive distortion you often experience. Write evidence that contradicts that thought.",
+    "category": "cognitive_restructuring",
+    "therapeutic_framework": "CBT",
+    "difficulty_level": 4,
+    "tags": [
+      "CBT",
+      "rational"
+    ],
+    "target_mood_states": [
+      "confident",
+      "assured"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Think of an achievement you're proud of. Write about the effort it took and how you felt after accomplishing it.",
+    "category": "achievement",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 2,
+    "tags": [
+      "achievement",
+      "pride"
+    ],
+    "target_mood_states": [
+      "proud",
+      "confident"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "What is something you're grateful for right now, and why?",
+    "category": "gratitude",
+    "therapeutic_framework": "gratitude_journaling",
+    "difficulty_level": 1,
+    "tags": [
+      "gratitude",
+      "appreciation"
+    ],
+    "target_mood_states": [
+      "grateful"
+    ],
+    "best_time_of_day": [
+      "morning"
+    ],
+    "source_citation": "Adonaca Barrett (2025), 25 Journaling Prompts for Mindfulness and Gratitude"
+  },
+  {
+    "text": "Write about a time when you laughed until you cried. What made it so funny?",
+    "category": "joy",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 1,
+    "tags": [
+      "joy",
+      "memory"
+    ],
+    "target_mood_states": [
+      "amazed",
+      "enthusiastic"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Describe a pet or animal encounter that brought you comfort or joy. How did it make you feel?",
+    "category": "positive_experience",
+    "therapeutic_framework": "positive_psychology",
+    "difficulty_level": 1,
+    "tags": [
+      "animals",
+      "comfort"
+    ],
+    "target_mood_states": [
+      "content",
+      "warm"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Charlie Health Editorial Team (2023), 20 Journaling Prompts for Mental Health"
+  },
+  {
+    "text": "Name one of your core values. How have you honored this value today?",
+    "category": "values",
+    "therapeutic_framework": "ACT",
+    "difficulty_level": 2,
+    "tags": [
+      "values",
+      "purpose"
+    ],
+    "target_mood_states": [
+      "confident",
+      "secure"
+    ],
+    "best_time_of_day": [
+      "anytime"
+    ],
+    "source_citation": "Laura Copley (2023), 30 Best Journaling Prompts for Improving Mental Health"
+  }
+]

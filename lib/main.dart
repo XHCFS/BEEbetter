@@ -1,38 +1,66 @@
-import 'package:flutter/material.dart';
-import 'package:beebetter/pages/MainPage/MainPage.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const MyApp());
+import 'app/ports.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'app/local.dart';
+import 'app/prefs.dart';
+import 'app/shell.dart';
+import 'app/warm.dart';
+import 'design/keyboard_room.dart';
+import 'design/tokens.dart';
+import 'design/appearance.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'Noto Sans',
+    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'Inter',
+    ], await rootBundle.loadString('assets/fonts/OFL-Inter.txt'));
+  });
+  final root = await getApplicationSupportDirectory();
+  final ports = await LocalPorts.open(root);
+  final prefs = await Prefs.open(root);
+  final scope = ProviderContainer(
+    overrides: [portsProvider.overrideWithValue(ports), prefsProvider.overrideWithValue(prefs)],
+  );
+  await warm(scope);
+  runApp(UncontrolledProviderScope(container: scope, child: const BeeBetter()));
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class BeeBetter extends ConsumerStatefulWidget {
+  const BeeBetter({super.key});
+  @override
+  ConsumerState<BeeBetter> createState() => _BeeBetterState();
+}
+
+class _BeeBetterState extends ConsumerState<BeeBetter> {
+  late final router = GoRouter(
+    routes: [GoRoute(path: '/', builder: (_, _) => const JournalGate())],
+  );
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final colorAccent = Colors.orangeAccent;
-    final baseScheme = ColorScheme.fromSeed(seedColor: Colors.orangeAccent);
-    final baseInversePrimary = baseScheme.inversePrimary;
-    final lightInversePrimary = lighten(baseInversePrimary, 0.08);
-    final colorScheme = ColorScheme.fromSeed(seedColor: colorAccent).copyWith(
-      inversePrimary: lightInversePrimary,
-      error: Colors.redAccent,
-    );
-
-    return MaterialApp(
-      title: 'BEEbetter',
-      theme: ThemeData(
-        colorScheme: colorScheme,
-      ),
-      home: MainPage(),
-    );
-  }
-}
-
-
-Color lighten(Color color, [double amount = 0.1]) {
-  // Convert to HSL to adjust lightness
-  final hsl = HSLColor.fromColor(color);
-  final hslLight = hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0));
-  return hslLight.toColor();
+  Widget build(BuildContext context) => MaterialApp.router(
+    routerConfig: router,
+    // the change is faded as one picture, since on their own some words turn later than the page behind them
+    themeAnimationDuration: Duration.zero,
+    builder: (_, child) => ThemeFade(child: KeyboardRoom(child: child!)),
+    title: 'BEEbetter',
+    debugShowCheckedModeBanner: false,
+    themeMode: ref.watch(appearanceProvider),
+    theme: BeeTheme.theme(Brightness.light),
+    darkTheme: BeeTheme.theme(Brightness.dark),
+  );
 }

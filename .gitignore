@@ -128,3 +128,4 @@ check_tensor_names.py
 devtools_options.yaml
 *.py
 !download_vocab.py
+test/ux/shots/

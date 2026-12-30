@@ -1,0 +1,423 @@
+{
+ "format": "beepack",
+ "version": 1,
+ "id": "cope",
+ "name": "Get through something hard",
+ "author": "BEEbetter",
+ "description": "Write through a difficult experience, a few sessions at a time, at your own pace.",
+ "goals": [
+  "cope"
+ ],
+ "prompts": [
+  {
+   "id": "cope-001",
+   "text": "How are you arriving at this page today? A few words are enough.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "cope-002",
+   "text": "Before writing about anything hard, name one thing around you that feels safe or steady.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "cope-003",
+   "text": "How much energy do you have for writing today, from 1 to 10? Go only as deep as that allows.",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "cope-004",
+   "text": "Write about the difficult thing that is happening or happened. Write your deepest thoughts and feelings about it, for about 15 minutes, without stopping to edit.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-005",
+   "text": "Write again about the same experience, and this time include how it connects to other parts of your life: relationships, work, who you are.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-006",
+   "text": "Write about the experience from today's point of view. What do you understand now that you did not at the start?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-007",
+   "text": "Write about the part of this experience that is hardest to put into words. Go slowly and stop if it becomes too much.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-008",
+   "text": "Tell the story of what happened as if it were about someone else, in the third person. What do you notice about that person?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "cope-009",
+   "text": "What has this experience asked of you? Write down what you have been carrying.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "cope-010",
+   "text": "Who or what has helped you get through even one day of this? Write about them.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "cope-011",
+   "text": "Which feelings come up when you think about it today? Have they changed since last time?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "cope-012",
+   "text": "Is there something you keep telling yourself about what happened, like \"I should have\"? Write it down, then write what you would say to a friend who said it.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "cope-013",
+   "text": "Without pretending it was good: has this experience shown you anything about your strength, your values or the people around you?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Benefit finding",
+   "source": "Tennen & Affleck 2002, in Handbook of Positive Psychology"
+  },
+  {
+   "id": "cope-014",
+   "text": "Write a letter you will not send to someone connected with this experience. Say what you need to say.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-015",
+   "text": "What matters to you most as you go through this? How can you stay close to it this week?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "cope-016",
+   "text": "What was the hardest moment today, and what was the easiest?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "evening",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "cope-017",
+   "text": "What is one thing you need today, and who or what could help you get it?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "cope-018",
+   "text": "How do you feel now compared with before writing? It is normal to feel a little worse right after writing about something hard.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "cope-019",
+   "text": "You did something difficult by writing this. What is one gentle thing you can do for yourself now?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "cope-020",
+   "text": "Write one thing that is still okay, even today.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "cope-021",
+   "text": "Is there anything from today's writing you want to bring to someone you trust, or to therapy?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "cope-022",
+   "text": "How are you holding up today, honestly, in a few words?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "cope-023",
+   "text": "What is one small thing that got you through the last hour?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "cope-024",
+   "text": "What do you need most to get through today?",
+   "role": "warmup",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "morning",
+   "exercise": "Emotion labelling",
+   "source": "Lieberman et al. 2007, Putting feelings into words, Psychological Science"
+  },
+  {
+   "id": "cope-025",
+   "text": "Write about what happened, in whatever order it comes to you. You can stop whenever you need to.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-026",
+   "text": "What part of this experience do you think about most often? Write about just that part today.",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-027",
+   "text": "What would you tell someone you love who was going through exactly this?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "cope-028",
+   "text": "List the people, places or things that have helped even a little. Who could you lean on this week?",
+   "role": "main",
+   "difficulty": 2,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Mindful noticing",
+   "source": "Kabat-Zinn 1990, Full Catastrophe Living"
+  },
+  {
+   "id": "cope-029",
+   "text": "Write about how this experience has affected your days: your sleep, your work, your relationships.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-030",
+   "text": "What do you wish other people understood about what you are going through?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-031",
+   "text": "Describe what you are going through as if you were telling the story of someone else who is getting through it.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Self-distancing",
+   "source": "Kross & Ayduk 2011, Current Directions in Psychological Science"
+  },
+  {
+   "id": "cope-032",
+   "text": "Which thoughts about this experience hurt the most? Are they the whole truth, or only part of it?",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Thought record",
+   "source": "Beck 1979, Cognitive Therapy of Depression; Greenberger & Padesky 1995, Mind Over Mood"
+  },
+  {
+   "id": "cope-033",
+   "text": "Write about how your feelings about this have changed since it started.",
+   "role": "main",
+   "difficulty": 3,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-034",
+   "text": "Write about the parts of this you have never told anyone. Take as long as you need, and stop if it becomes too much.",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-035",
+   "text": "Without pretending it was good, has this experience shown you anything about your strength or what matters to you?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Benefit finding",
+   "source": "Tennen & Affleck 2002, in Handbook of Positive Psychology"
+  },
+  {
+   "id": "cope-036",
+   "text": "Who showed up for you during this time? What did that mean to you?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Benefit finding",
+   "source": "Tennen & Affleck 2002, in Handbook of Positive Psychology"
+  },
+  {
+   "id": "cope-037",
+   "text": "When this is further behind you, how would you like to have carried yourself through it?",
+   "role": "main",
+   "difficulty": 4,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Values clarification",
+   "source": "Wilson & Murrell 2004, in Mindfulness and Acceptance (ACT); Cohen & Sherman 2014, Annual Review of Psychology"
+  },
+  {
+   "id": "cope-038",
+   "text": "Write about how this experience fits into the story of your life so far, and what you would like the next chapter to hold.",
+   "role": "main",
+   "difficulty": 5,
+   "mood": "steady",
+   "time": "any",
+   "exercise": "Expressive writing",
+   "source": "Pennebaker & Beall 1986, Journal of Abnormal Psychology; Frattaroli 2006 meta-analysis, Psychological Bulletin"
+  },
+  {
+   "id": "cope-039",
+   "text": "How do you feel after writing today? Be honest, even if it is worse for now.",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  },
+  {
+   "id": "cope-040",
+   "text": "You did something hard by writing this. What will you do to look after yourself next?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "heavy",
+   "time": "any",
+   "exercise": "Self-compassion writing",
+   "source": "Neff 2003, Self and Identity; Leary et al. 2007, Journal of Personality and Social Psychology"
+  },
+  {
+   "id": "cope-041",
+   "text": "What is one thing you would like to write about next time, when you are ready?",
+   "role": "close",
+   "difficulty": 1,
+   "mood": "any",
+   "time": "any",
+   "exercise": "Closing reflection",
+   "source": "Pennebaker 1997, Psychological Science (making meaning of what was written)"
+  }
+ ]
+}

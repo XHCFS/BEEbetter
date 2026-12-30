@@ -21,7 +21,7 @@ jobs:
     - name: Set up Flutter
       uses: subosito/flutter-action@v2
       with:
-        flutter-version: '3.38.4'
+        flutter-version: '3.50.4'
         channel: 'stable'
         cache: true
     
@@ -42,6 +42,9 @@ jobs:
       run: flutter analyze
       continue-on-error: true
     
+    - name: Accept Android SDK licences
+      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+
     - name: Build APK
       run: |
         # Cargokit requires CARGOKIT_DARWIN_PLATFORM_NAME even for Android builds
