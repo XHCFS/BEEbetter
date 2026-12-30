@@ -1,10 +1,11 @@
+import 'dart:isolate';
 import 'dart:math' show max, sqrt;
 
 import 'package:intl/intl.dart';
 
 import '../../app/ports.dart';
 import '../../core/emotions.dart';
-import '../../core/markdown.dart' show plainText;
+import '../../core/markdown.dart' show keepPlain, plainText;
 import '../../guide/guide.dart' show isHeavy;
 import '../../guide/safety.dart' show soundsLikeCrisis;
 
@@ -40,6 +41,21 @@ final _crisis = Expando<bool>();
 
 /// Whether an entry sounds like a crisis, kept as the page asks more than once.
 bool _sounds(EntrySummary e) => _crisis[e] ??= soundsLikeCrisis('${e.title} ${e.body}');
+
+/// Goes through the words of [entries] in the background.
+/// Insights and the list need them all, and a long journal takes long enough to freeze the screen.
+Future<void> readAhead(List<EntrySummary> entries) async {
+  final fresh = [for (final e in entries) if (_crisis[e] == null) e];
+  // the few of one evening are read faster than handed over
+  if (fresh.length < 8) return;
+  for (final (i, (plain, crisis)) in (await _readAll(fresh)).indexed) {
+    keepPlain(fresh[i].body, plain);
+    _crisis[fresh[i]] = crisis;
+  }
+}
+
+Future<List<(String, bool)>> _readAll(List<EntrySummary> entries) =>
+    Isolate.run(() => [for (final e in entries) (plainText(e.body), _sounds(e))]);
 
 /// Whether an entry was heavy, by its mood or by words that sound like a crisis, whatever mood they were given.
 bool _hard(EntrySummary e) => isHeavy(moodOf(e)) || _sounds(e);

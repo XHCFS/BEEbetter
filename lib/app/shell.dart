@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/bee.dart';
 import '../design/entry_route.dart';
+import '../design/motion.dart' show stillness;
 import '../design/tokens.dart';
 import '../design/press.dart';
 import '../design/waiting.dart';
@@ -20,6 +21,7 @@ import '../features/capture/mood_picker.dart';
 import '../features/capture/voice.dart';
 import '../features/capture/voice_entry.dart';
 import '../features/capture/writing.dart';
+import '../features/insights/findings.dart' show readAhead;
 import '../features/insights/insights.dart';
 import '../features/setup/setup.dart';
 import '../features/today/daily_card.dart';
@@ -609,8 +611,15 @@ class _ShellState extends ConsumerState<JournalShell> {
               ),
               data: (rows) {
                 // a page under the editor waits too, so saving while you type costs nothing here
-                if (pages[tab] is SizedBox || ModalRoute.isCurrentOf(context) != false) pages[tab] = page(rows, fit);
-                return IndexedStack(index: tab, sizing: StackFit.expand, children: [...pages]);
+                if (pages[tab] is SizedBox || ModalRoute.isCurrentOf(context) != false) {
+                  pages[tab] = page(tab, rows, fit);
+                  unawaited(prepare(rows));
+                }
+                return IndexedStack(
+                  index: tab,
+                  sizing: StackFit.expand,
+                  children: [for (final (i, p) in pages.indexed) TickerMode(enabled: i == tab, child: p)],
+                );
               },
             ),
           ),
@@ -619,7 +628,25 @@ class _ShellState extends ConsumerState<JournalShell> {
     );
   }
 
-  Widget page(List<EntrySummary> rows, PromptFit? fit) {
+  // the entries the tabs out of sight were last made ready for
+  List<EntrySummary>? ready;
+
+  // tabs out of sight are built while nothing moves, so a tap on one finds it finished
+  Future<void> prepare(List<EntrySummary> rows) async {
+    if (identical(ready, rows)) return;
+    ready = rows;
+    await stillness();
+    await readAhead(rows);
+    for (var i = 1; i < pages.length; i++) {
+      await stillness();
+      if (!mounted || !identical(ready, rows)) return;
+      if (i == tab) continue;
+      final settings = widget.journal.settings;
+      setState(() => pages[i] = page(i, rows, settings.enabled(Habit.daily) ? ref.read(fitProvider(id)).value : null));
+    }
+  }
+
+  Widget page(int tab, List<EntrySummary> rows, PromptFit? fit) {
     final type = Theme.of(context).textTheme;
     final settings = widget.journal.settings;
     final today = rows.where(

@@ -50,6 +50,13 @@ String plainText(String source) {
 final _plain = <String, String>{};
 int _kept = 0;
 
+/// Remembers that [source] reads as [plain], for words that were gone through in the background.
+void keepPlain(String source, String plain) {
+  if (_plain[source] != null) return;
+  _plain[source] = plain;
+  _kept += source.length;
+}
+
 String _plainText(String source) {
   final prepared = source
       .replaceAllMapped(feelingPattern, (m) => m[1]!)

@@ -245,6 +245,25 @@ void main() {
     expect(t.widget<FractionallySizedBox>(week.first).heightFactor, 1);
   });
 
+  testWidgets('honey waits while its page is out of sight and rises once it is seen', (t) async {
+    Widget cell(bool seen) => MaterialApp(home: TickerMode(enabled: seen, child: const Center(child: SizedBox.square(dimension: 40, child: HexCell(layers: HexCell.honey)))));
+    double height() => t.widget<FractionallySizedBox>(find.byType(FractionallySizedBox)).heightFactor!;
+    await t.pumpWidget(cell(false));
+    await t.pump(const Duration(seconds: 3));
+    expect(height(), 0);
+    await t.pumpWidget(cell(true));
+    await t.pumpAndSettle();
+    expect(height(), 1);
+  });
+
+  test('reading ahead changes nothing that is found', () async {
+    List<EntrySummary> rows() => [for (var d = 0; d < 20; d++) e(DateTime(2026, 12, 29 - d, 9), d.isEven ? 'sad' : 'calm', d == 3 ? 'I want to **die**' : 'The *garden* with [tea](https://a.b) number $d')];
+    final ahead = rows();
+    await readAhead(ahead);
+    final (a, b) = (Findings(ahead, now), Findings(rows(), now));
+    expect([a.weekStory, a.words, a.topics.keys, a.season, a.revisit?.$1.id], [b.weekStory, b.words, b.topics.keys, b.season, b.revisit?.$1.id]);
+  });
+
   testWidgets('a cell opens with a keyboard', (t) async {
     await t.pumpWidget(MaterialApp(home: Scaffold(body: Insights(rows: [for (var d = 0; d < 9; d++) e(DateTime(2026, 12, 29 - d, 9), 'calm')], now: now, open: (_, _) async => false))));
     await t.pumpAndSettle();

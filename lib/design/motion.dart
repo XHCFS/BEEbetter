@@ -1,5 +1,6 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart' show ChipAnimationStyle;
 
 /// Unit mass. Responses target the first visually settled frame, not the
@@ -73,4 +74,11 @@ class CalmFade extends Simulation {
       isDone(time) ? 0 : (x(time + .0001) - x(time)) / .0001;
   @override
   bool isDone(double time) => time >= seconds;
+}
+
+/// Waits until nothing on the screen moves, for work that would make it stutter.
+Future<void> stillness() async {
+  do {
+    await SchedulerBinding.instance.endOfFrame;
+  } while (SchedulerBinding.instance.transientCallbackCount > 0);
 }
