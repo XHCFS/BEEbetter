@@ -18,7 +18,8 @@ BEEbetter is coming soon to Google Play.
 - **Writing and voice notes.** Entries are Markdown files. Voice notes are transcribed on the phone.
 - **Adaptive prompts.** More than 300 prompts based on well-studied techniques, in packs you can edit and share.
 - **Emotion tracking.** Log one emotion or several, or accept a suggestion read from what you wrote or said.
-- **Insights and search.** Follow your mood over time and find entries by meaning.
+- **Insights.** Your week in a few sentences, moods up to a year back, the words that go with lighter and heavier days, and an old day to read again. What is shown, and in which order, draws on [published research](design/PRODUCT.md#insights).
+- **Search.** Find entries by meaning, not only by exact words.
 - **Habits.** Streaks and reminders are optional, and a plain mode turns them off.
 - **Several journals.** Each one can be locked with your fingerprint, face or PIN.
 
