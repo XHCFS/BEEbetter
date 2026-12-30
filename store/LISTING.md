@@ -21,8 +21,8 @@ PROMPTS THAT HELP
 • Make your own prompt packs, and import or share them.
 
 UNDERSTAND YOURSELF
-• Insights show your mood over the month, which times of day feel heavier and when you write most, in plain words.
-• Mood is read on your phone from what you wrote and how you sounded. You can always choose it yourself.
+• Insights show your mood over the month, the feelings behind it, the words that come with lighter and heavier days, and how your prompts adapt to you.
+• Mood is read on your phone from what you wrote or said. You can always choose it yourself, or log just a mood.
 • Search by meaning: look for "money worries" and find the night you wrote about rent.
 
 GENTLE HABITS
