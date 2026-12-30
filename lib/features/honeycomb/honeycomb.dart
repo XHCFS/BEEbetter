@@ -12,6 +12,8 @@ import '../../design/entry_route.dart';
 import '../../design/motion.dart';
 import '../../design/hexagon.dart';
 import '../../design/press.dart';
+import '../../core/emotions.dart' show moodName;
+import '../capture/mood_dot.dart';
 import '../capture/voice.dart';
 import 'comb_index.dart';
 
@@ -637,11 +639,12 @@ class DayEntries extends StatelessWidget {
                       [
                         if (feeling != null) DateFormat.MMMEd().format(e.createdAt.toLocal()),
                         DateFormat.jm().format(e.createdAt.toLocal()),
-                        if (feeling == null && e.label != null && e.title != 'Feeling ${e.label}') e.label!,
+                        if (feeling == null)
+                          if (e.label case final m? when e.title != 'Feeling ${moodName(m)}') moodName(m),
                       ].join(' · '),
                     ),
-                    trailing: switch (e.tint) {
-                      final tint? => CircleAvatar(radius: 5, backgroundColor: tint),
+                    trailing: switch (e.label) {
+                      final m? => MoodDot(m, radius: 5),
                       null => null,
                     },
                     onTap: () async {

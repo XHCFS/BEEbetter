@@ -153,4 +153,12 @@ void main() {
     expect(File('${root.path}/k/entry.md').existsSync(), isFalse);
     expect(File('${root.path}/k/keep.txt').existsSync(), isTrue);
   });
+
+  test('several feelings survive the trip through the file', () async {
+    final root = await Directory.systemTemp.createTemp('bee-moods');
+    addTearDown(() => root.delete(recursive: true));
+    final id = await FileJournalStore(root).save((id: null, title: '', body: '', prompt: null, step: null));
+    await FileJournalStore(root).setMood(id, chosen: 'joyful, trusting');
+    expect((await FileJournalStore(root).load(id)).chosenMood, 'joyful, trusting');
+  });
 }

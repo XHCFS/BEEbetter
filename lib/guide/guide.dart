@@ -101,8 +101,13 @@ const _heavyMoods = {
   'anxious', 'scared', 'nervous', 'afraid', 'insecure', 'terrified', 'fear', 'stressed', 'overwhelmed',
 };
 
-bool isHeavy(String? mood) =>
-    mood != null && (emotionOf(mood)?.pleasant == false || _heavyMoods.contains(mood.toLowerCase()));
+/// Whether a mood is an unpleasant one, or at least half of it is when it holds several feelings.
+/// An even mix counts, since the worst that can follow is a gentler day.
+bool isHeavy(String? mood) {
+  final all = feelingsOf(mood);
+  final hard = all.where((f) => emotionOf(f)?.pleasant == false || _heavyMoods.contains(f.toLowerCase()));
+  return hard.isNotEmpty && hard.length * 2 >= all.length;
+}
 
 /// What the daily set reads from a journal's history.
 class Signals {
@@ -235,7 +240,9 @@ String formatSessionNotes(List<EntrySummary> entries, DateTime since, DateTime n
   if (rows.isEmpty) return '${b}No entries in this period.\n';
   final moods = <String, int>{};
   for (final e in rows) {
-    if (e.chosenMood ?? e.textMood ?? e.voiceMood case final m?) moods[m] = (moods[m] ?? 0) + 1;
+    for (final f in feelingsOf(e.chosenMood ?? e.textMood ?? e.voiceMood)) {
+      moods[f] = (moods[f] ?? 0) + 1;
+    }
   }
   final days = {for (final e in rows) date(e.createdAt)};
   final heavyDays = {for (final e in rows) if (isHeavy(e.chosenMood ?? e.textMood ?? e.voiceMood)) date(e.createdAt)};

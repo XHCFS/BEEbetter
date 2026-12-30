@@ -10,6 +10,8 @@ import '../../core/markdown.dart';
 import '../../design/bee.dart';
 import '../../design/press.dart';
 import '../capture/voice.dart';
+import '../../core/emotions.dart' show moodName;
+import '../capture/mood_dot.dart';
 import '../honeycomb/comb_index.dart';
 import '../honeycomb/honeycomb.dart';
 
@@ -25,7 +27,7 @@ extension JournalItem on EntrySummary {
   String get heading => title.trim().isNotEmpty
       ? title
       : moodOnly
-      ? 'Feeling ${chosenMood!}'
+      ? 'Feeling ${moodName(chosenMood!)}'
       : prompt ??
             switch (type == 'Voice' ? '' : plainText(body).split('\n').first) {
               '' => type == 'Voice' || voiceCount > 0 ? 'Voice note' : 'Untitled entry',
@@ -163,15 +165,16 @@ class _BrowserState extends State<Browser> {
                 [
                   DateFormat.jm().format(item.createdAt.toLocal()),
                   if (item.type == 'Voice' && cellOf[item.id]!.title != 'Voice note') 'Voice note',
-                  if (!item.moodOnly) ?cellOf[item.id]!.label,
+                  if (!item.moodOnly)
+                    if (cellOf[item.id]!.label case final m?) moodName(m),
                 ].join(' · '),
                 if (previews[item.id]!.isNotEmpty) previews[item.id]!,
               ].join('\n'),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
-            trailing: switch (cellOf[item.id]!.tint) {
-              final tint? => CircleAvatar(radius: 5, backgroundColor: tint),
+            trailing: switch (cellOf[item.id]!.label) {
+              final m? => MoodDot(m, radius: 5),
               null => null,
             },
           ),

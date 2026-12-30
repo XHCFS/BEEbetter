@@ -52,6 +52,26 @@ void main() {
     );
   });
 
+  testWidgets('Plutchik takes several emotions, each with its strength', (t) async {
+    expect(await pick(t, MoodMethod.plutchik, [
+      find.text('Joy'),
+      find.text('Trust'),
+      find.text('Fear'),
+      find.text('Admiring'),
+      // tapping an emotion again takes it back out
+      find.text('Fear').first,
+      find.text('Save'),
+    ]), 'joyful, admiring');
+  });
+
+  test('a mood of several feelings reads well and is heavy when half of it is', () {
+    expect(moodName('joyful'), 'joyful');
+    expect(moodName('joyful, trusting, sad'), 'joyful, trusting and sad');
+    expect(isHeavy('joyful, trusting, sad'), isFalse);
+    expect(isHeavy('joyful, sad'), isTrue);
+    expect(isHeavy(null), isFalse);
+  });
+
   test('every word sits in one corner and unpleasant words count as heavy', () {
     expect({for (final e in emotions) e.word}.length, emotions.length);
     for (final e in emotions) {

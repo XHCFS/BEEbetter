@@ -107,3 +107,15 @@ Emotion? emotionOf(String? word) {
   }
   return null;
 }
+
+/// The feelings a mood holds, as several can be logged at once and are kept as `joyful, trusting`.
+List<String> feelingsOf(String? mood) => [
+  for (final f in (mood ?? '').split(','))
+    if (f.trim().isNotEmpty) f.trim(),
+];
+
+/// A mood as it reads in a sentence, like `joyful, trusting and surprised`.
+String moodName(String mood) {
+  final all = feelingsOf(mood);
+  return all.length < 2 ? mood : '${all.take(all.length - 1).join(', ')} and ${all.last}';
+}

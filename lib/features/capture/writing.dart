@@ -10,13 +10,14 @@ import 'package:intl/intl.dart';
 
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
-import '../../core/emotions.dart' show corners, emotions;
+import '../../core/emotions.dart' show corners, emotions, moodName;
 import '../../core/markdown.dart';
 import '../../design/entry_route.dart';
 import '../../design/tokens.dart';
 import '../honeycomb/comb_index.dart';
 import '../../guide/safety.dart';
 import 'markdown_view.dart';
+import 'mood_dot.dart';
 import 'mood_picker.dart';
 import 'voice.dart';
 import 'voice_entry.dart' show confirmDelete, confirmLeave, sayNotDeleted;
@@ -643,15 +644,15 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                           : null,
                       avatar: switch (mood ?? guess) {
                         null => const Icon(CupertinoIcons.smiley, size: 18),
-                        final m => CircleAvatar(
-                          backgroundColor: moodTint(m),
+                        final m => MoodDot(
+                          m,
                           radius: 9,
                           // a sparkle marks a guess, so it never passes for the writer's own pick
                           child: mood == null ? const Icon(CupertinoIcons.sparkles, size: 11, color: BeeTheme.ink) : null,
                         ),
                       },
                       label: Text(switch ((mood, guess)) {
-                        (final m?, _) => m[0].toUpperCase() + m.substring(1),
+                        (final m?, _) => m[0].toUpperCase() + moodName(m).substring(1),
                         (null, final g?) => toneOnly ? 'Perhaps $g?' : 'Seems $g',
                         _ => 'How do you feel?',
                       }),

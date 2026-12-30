@@ -58,4 +58,9 @@ void main() {
     expect(f.wordsWith(heavier: false), isEmpty);
     expect(f.usualHour, isNull);
   });
+
+  test('an entry with several feelings counts for each of them', () {
+    final f = Findings([e(now, 'joyful, trusting'), e(now, 'joyful')], now);
+    expect({for (final m in f.feelings) m.key: m.value.length}, {'joyful': 2, 'trusting': 1});
+  });
 }

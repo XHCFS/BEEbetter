@@ -9,8 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../ai/speech.dart';
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
-import '../honeycomb/comb_index.dart' show moodTint;
+import '../../core/emotions.dart' show moodName;
 import '../settings/speech.dart';
+import 'mood_dot.dart';
 import 'mood_picker.dart';
 import 'voice.dart';
 
@@ -310,11 +311,11 @@ class _VoiceEntryState extends State<VoiceEntry> {
                     child: ListTile(
                       leading: mood == null
                           ? Icon(CupertinoIcons.smiley, color: scheme.onSurface)
-                          : CircleAvatar(radius: 11, backgroundColor: moodTint(mood)),
+                          : MoodDot(mood, radius: 11),
                       title: Text(switch (mood) {
                         null => 'How did you feel?',
                         final m when toneOnly => 'Perhaps $m?',
-                        final m => m[0].toUpperCase() + m.substring(1),
+                        final m => m[0].toUpperCase() + moodName(m).substring(1),
                       }),
                       subtitle: guessed ? Text(toneOnly ? 'Only a guess from how it sounds.' : 'Read from what you said.') : null,
                       trailing: Text(mood == null ? 'Add' : 'Change', style: type.bodyMedium?.copyWith(color: scheme.secondary)),

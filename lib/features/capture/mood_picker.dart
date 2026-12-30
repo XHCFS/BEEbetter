@@ -41,7 +41,7 @@ String moodMethodHint(MoodMethod m) => switch (m) {
   MoodMethod.quick => 'Six moods, one tap.',
   MoodMethod.meter => 'Pleasantness and energy first, then the precise word.',
   MoodMethod.wheel => 'A core feeling first, then a more specific one.',
-  MoodMethod.plutchik => 'Eight basic emotions, each mild, plain or intense.',
+  MoodMethod.plutchik => 'Eight basic emotions, as many as you feel, each mild to intense.',
 };
 
 /// The question at the top of the mood sheet.
@@ -49,7 +49,7 @@ String moodMethodAsk(MoodMethod m) => switch (m) {
   MoodMethod.quick => 'Pick the closest one.',
   MoodMethod.meter => 'How pleasant, and how much energy? Then find the word.',
   MoodMethod.wheel => 'Start broad, then find the word that fits best.',
-  MoodMethod.plutchik => 'Pick the emotion, then how strongly you feel it, mildest first.',
+  MoodMethod.plutchik => 'Pick every emotion you feel, then how strong each one is.',
 };
 
 /// The ways of logging a mood, each with a line on how it works, the chosen one ticked.
@@ -117,19 +117,23 @@ class _MoodSheet extends StatefulWidget {
 }
 
 class _MoodSheetState extends State<_MoodSheet> {
+  // the other ways pick one feeling, so they start from the first of several
+  late final was = emotionOf(feelingsOf(widget.current).firstOrNull);
+
   // the corner of the mood meter or the core of the wheel chosen first
   late Object? first = switch (widget.method) {
-    MoodMethod.meter =>
-      emotionOf(widget.current) == null
-          ? null
-          : corners.indexWhere(
-              (c) =>
-                  c.pleasant == emotionOf(widget.current)!.pleasant &&
-                  c.energetic == emotionOf(widget.current)!.energetic,
-            ),
-    MoodMethod.wheel => emotionOf(widget.current)?.core,
-    MoodMethod.plutchik => plutchik.where((p) => p.words.contains(widget.current)).firstOrNull?.name,
-    MoodMethod.quick => null,
+    MoodMethod.meter when was != null => corners.indexWhere(
+      (c) => c.pleasant == was!.pleasant && c.energetic == was!.energetic,
+    ),
+    MoodMethod.wheel => was?.core,
+    _ => null,
+  };
+
+  // Plutchik's emotions felt together, each with the word for its strength, in the order picked
+  late final felt = {
+    for (final f in feelingsOf(widget.current))
+      for (final p in plutchik)
+        if (p.words.contains(f)) p.name: f,
   };
 
   @override
@@ -147,9 +151,9 @@ class _MoodSheetState extends State<_MoodSheet> {
         for (final e in emotions)
           if (e.core == first) e.word,
       ],
-      MoodMethod.plutchik when first is String => plutchik.firstWhere((p) => p.name == first).words,
       _ => const <String>[],
     };
+    if (widget.method == MoodMethod.plutchik) return _plutchik();
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -162,11 +166,10 @@ class _MoodSheetState extends State<_MoodSheet> {
             Text(moodMethodAsk(widget.method), style: type.bodySmall),
             const SizedBox(height: 16),
             if (widget.method == MoodMethod.quick)
-              _Grid(words: words, current: widget.current)
+              _Grid(words: words, current: was?.word)
             else ...[
               switch (widget.method) {
                 MoodMethod.meter => _meter(),
-                MoodMethod.plutchik => _plutchik(),
                 _ => _wheel(),
               },
               AnimatedSize(
@@ -174,8 +177,6 @@ class _MoodSheetState extends State<_MoodSheet> {
                 curve: Curves.easeOutCubic,
                 child: words.isEmpty
                     ? const SizedBox(width: double.infinity)
-                    : widget.method == MoodMethod.plutchik
-                    ? Padding(padding: const EdgeInsets.only(top: 16), child: _strengths())
                     : Padding(
                         padding: const EdgeInsets.only(top: 16),
                         child: Wrap(
@@ -185,14 +186,14 @@ class _MoodSheetState extends State<_MoodSheet> {
                             for (final w in words)
                               ChoiceChip(
                                 label: Text(_title(w)),
-                                selected: widget.current == w,
+                                selected: was?.word == w,
                                 // full tint in both themes so the dark label stays readable
                                 backgroundColor: moodTint(w),
                                 selectedColor: moodTint(w),
                                 labelStyle: const TextStyle(
                                   color: BeeTheme.ink,
                                 ),
-                                side: widget.current == w
+                                side: was?.word == w
                                     ? const BorderSide(
                                         color: BeeTheme.ink,
                                         width: 1.5,
@@ -284,37 +285,45 @@ class _MoodSheetState extends State<_MoodSheet> {
     );
   }
 
-  // the chosen emotion mild, plain and intense, deepening in colour
-  Widget _strengths() {
-    final p = plutchik.firstWhere((p) => p.name == first);
+  // one emotion mild, plain and intense, deepening in colour
+  Widget _strengths(String name) {
+    final p = plutchik.firstWhere((p) => p.name == name);
     final base = Color(p.color);
+    final type = Theme.of(context).textTheme;
     return Row(
       children: [
         for (final (i, w) in p.words.indexed) ...[
           if (i > 0) const SizedBox(width: 8),
           Expanded(
-            child: Material(
-              // blended over white so dark text reads in both themes
-              color: Color.alphaBlend(base.withValues(alpha: const [.45, .75, 1.0][i]), Colors.white),
-              shape: RoundedRectangleBorder(
+            child: Semantics(
+              selected: felt[name] == w,
+              child: Material(
+                // blended over white so dark text reads in both themes
+                color: Color.alphaBlend(base.withValues(alpha: const [.45, .75, 1.0][i]), Colors.white),
                 borderRadius: BorderRadius.circular(BeeTheme.radius),
-                side: widget.current == w ? const BorderSide(color: BeeTheme.ink, width: 1.5) : BorderSide.none,
-              ),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(BeeTheme.radius),
-                onTap: () => Navigator.pop(context, w),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-                  child: Column(
-                    children: [
-                      Text(const ['Mild', 'Plain', 'Intense'][i],
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: BeeTheme.ink.withValues(alpha: .7))),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(_title(w), style: Theme.of(context).textTheme.titleSmall?.copyWith(color: BeeTheme.ink)),
-                      ),
-                    ],
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(BeeTheme.radius),
+                  onTap: () => setState(() => felt[name] = w),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 18,
+                          child: felt[name] == w
+                              ? const Icon(CupertinoIcons.checkmark_alt_circle_fill, size: 18, color: BeeTheme.ink)
+                              : Text(
+                                  const ['Mild', 'Plain', 'Intense'][i],
+                                  style: type.labelSmall?.copyWith(color: BeeTheme.ink.withValues(alpha: .7)),
+                                ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(_title(w), style: type.titleSmall?.copyWith(color: BeeTheme.ink)),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -325,20 +334,81 @@ class _MoodSheetState extends State<_MoodSheet> {
     );
   }
 
-  Widget _plutchik() => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final p in plutchik)
-        ChoiceChip(
-          avatar: CircleAvatar(radius: 6, backgroundColor: Color(p.color)),
-          label: Text(_title(p.name)),
-          selected: first == p.name,
-          showCheckmark: false,
-          onSelected: (_) => setState(() => first = p.name),
-        ),
-    ],
-  );
+  Widget _plutchik() {
+    final type = Theme.of(context).textTheme;
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('How do you feel?', style: type.titleLarge),
+                  const SizedBox(height: 4),
+                  Text(moodMethodAsk(widget.method), style: type.bodySmall),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final p in plutchik)
+                        ChoiceChip(
+                          avatar: CircleAvatar(radius: 6, backgroundColor: Color(p.color)),
+                          label: Text(_title(p.name)),
+                          selected: felt.containsKey(p.name),
+                          showCheckmark: false,
+                          // starts at the plain strength, the middle of the three
+                          onSelected: (on) => setState(() => on ? felt[p.name] = p.words[1] : felt.remove(p.name)),
+                        ),
+                    ],
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(width: double.infinity),
+                        for (final name in felt.keys)
+                          Padding(
+                            key: ValueKey(name),
+                            padding: const EdgeInsets.only(top: 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_title(name), style: type.bodySmall),
+                                const SizedBox(height: 6),
+                                _strengths(name),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // always in reach, however many are picked
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: felt.isEmpty ? null : () => Navigator.pop(context, felt.values.join(', ')),
+                child: const Text('Save'),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _wheel() => Wrap(
     spacing: 8,

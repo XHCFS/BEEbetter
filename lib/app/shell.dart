@@ -14,10 +14,11 @@ import '../design/entry_route.dart';
 import '../design/tokens.dart';
 import '../design/press.dart';
 import '../features/browser/browser.dart';
+import '../core/emotions.dart' show moodName;
+import '../features/capture/mood_dot.dart';
 import '../features/capture/mood_picker.dart';
 import '../features/capture/voice.dart';
 import '../features/capture/voice_entry.dart';
-import '../features/honeycomb/comb_index.dart' show moodTint;
 import '../features/capture/writing.dart';
 import '../features/insights/insights.dart';
 import '../features/setup/setup.dart';
@@ -802,13 +803,13 @@ class _MoodRow extends StatelessWidget {
               if (mood == null)
                 Icon(CupertinoIcons.smiley, color: scheme.onSurface)
               else
-                CircleAvatar(radius: 11, backgroundColor: moodTint(mood)),
+                MoodDot(mood, radius: 11),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(mood == null ? 'Log how you feel' : 'Feeling $mood', style: type.titleMedium),
+                    Text(mood == null ? 'Log how you feel' : 'Feeling ${moodName(mood)}', style: type.titleMedium),
                     Text(
                       mood == null
                           ? 'Just the mood, no writing needed.'

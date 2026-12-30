@@ -33,14 +33,15 @@ class CombEntry {
   };
 }
 
-Color moodTint(String mood) => switch (emotionOf(mood)) {
+/// The colour of a mood, taken from its first feeling when it holds several.
+Color moodTint(String mood) => switch (emotionOf(feelingsOf(mood).firstOrNull)) {
   (pleasant: true, energetic: true, word: _, core: _) => const Color(0xffffd681),
   (pleasant: true, energetic: false, word: 'neutral', core: _) => const Color(0xffe6dece),
   (pleasant: true, energetic: false, word: _, core: _) => const Color(0xffabe0c8),
   (pleasant: false, energetic: false, word: _, core: _) => const Color(0xffafcdf0),
   (pleasant: false, energetic: true, core: 'mad', word: _) => const Color(0xffffafa1),
   (pleasant: false, energetic: true, word: _, core: _) => const Color(0xffcbb9ee),
-  null => _olderTint(mood),
+  null => _olderTint(feelingsOf(mood).firstOrNull ?? mood),
 };
 
 Color _olderTint(String mood) => switch (mood.toLowerCase()) {

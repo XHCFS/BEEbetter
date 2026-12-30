@@ -64,7 +64,11 @@ class Findings {
       }
       final mood = moodOf(e);
       if (ago < 30 && mood != null) month[29 - ago] ??= mood;
-      if (ago < 30 && mood != null) (felt[mood] ??= []).add(e);
+      if (ago < 30) {
+        for (final f in feelingsOf(mood)) {
+          (felt[f] ??= []).add(e);
+        }
+      }
       if (ago < 30) hours[t.hour]++;
       if (ago < 28 && mood != null) {
         final half = ago < 14 ? now2 : before2;
@@ -125,10 +129,11 @@ class Findings {
     if (shift <= -.25) return 'The last two weeks felt lighter than the two before.';
     if (shift >= .25) return 'The last two weeks felt heavier than the two before. Go gently.';
     final counts = <String, int>{};
-    for (final m in a.$1) {
-      counts[m] = (counts[m] ?? 0) + 1;
+    for (final f in a.$1.expand(feelingsOf)) {
+      counts[f] = (counts[f] ?? 0) + 1;
     }
-    final fresh = [for (final e in counts.entries) if (e.value >= 2 && !b.$1.contains(e.key)) e.key];
+    final before = b.$1.expand(feelingsOf).toSet();
+    final fresh = [for (final e in counts.entries) if (e.value >= 2 && !before.contains(e.key)) e.key];
     return fresh.isEmpty ? null : '${_cap(fresh.first)} showed up in the last two weeks, and not in the two before.';
   }
 
@@ -297,9 +302,16 @@ class Insights extends StatelessWidget {
                     child: Container(
                       height: 28,
                       margin: const EdgeInsets.symmetric(horizontal: 1),
+                      clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        color: m == null ? scheme.surfaceContainerHigh : moodTint(m),
+                        color: scheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final tint in {for (final f in feelingsOf(m)) moodTint(f)}) Expanded(child: ColoredBox(color: tint)),
+                        ],
                       ),
                     ),
                   ),
