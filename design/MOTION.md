@@ -26,6 +26,7 @@ Put these in `lib/design/motion.dart`. Screens use only these tokens and never i
 |---|---|---|
 | fade in/out | 150 ms / 100 ms, `Curves.easeOut` | content that has no place on screen before or after |
 | stagger | 30 ms per item, at most 6 items | lists that appear together |
+| pour | 700 ms, `Curves.easeOutCubic` | honey rising in a cell of Insights as it appears |
 | press | scale to 0.97 in 80 ms, released with `snappy` | every tappable card and button |
 
 ## Haptics
