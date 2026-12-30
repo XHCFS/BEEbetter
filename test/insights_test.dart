@@ -136,9 +136,18 @@ void main() {
     expect(f.monthTakeaway, 'Mostly lighter days this month.');
   });
 
-  test('web addresses and halves of short forms are not topics', () {
-    final f = Findings([for (var d = 0; d < 2; d++) e(DateTime(2026, 12, 28 - d), 'calm', 'I couldn’t find https://youtube.com/abcd or www.example.org')], now);
-    expect(f.weekStory.join(), isNot(contains('On your mind')));
+  test('crisis words count as heavy whatever the mood says', () {
+    final f = Findings([
+      for (var d = 1; d < 11; d++) e(DateTime(2026, 12, d, 9), 'calm', d == 5 ? 'I want to die' : 'tea'),
+      for (var d = 1; d < 11; d++) e(DateTime(2026, 10, d, 9), 'sad'),
+    ], now);
+    expect(f.monthsTakeaway(Span.half), 'October was the heaviest month.');
+    expect(f.heavy[0], 11);
+    final calm = Findings([for (var d = 1; d < 11; d++) e(DateTime(2026, 11, d), 'calm', d == 5 ? 'I want to die' : 'tea')], now);
+    expect(calm.monthsTakeaway(Span.half), isNot(contains('None')));
+    // a heavy day followed only by such an entry did not ease
+    final after = [for (var i = 0; i < 5; i++) ...[e(DateTime(2026, 12, 20 - i * 7), 'sad'), e(DateTime(2026, 12, 22 - i * 7), 'calm', 'I want to die')]];
+    expect(Findings(after, now).eased, isNull);
   });
 
   test('a month with few moods can still stop another from being named', () {
@@ -148,6 +157,11 @@ void main() {
       for (var d = 1; d < 11; d++) e(DateTime(2026, 8, d), 'calm'),
     ], now);
     expect(f.monthsTakeaway(Span.half), 'August was the lightest month.');
+  });
+
+  test('web addresses and halves of short forms are not topics', () {
+    final f = Findings([for (var d = 0; d < 2; d++) e(DateTime(2026, 12, 28 - d), 'calm', 'I couldn’t find https://youtube.com/abcd or www.example.org')], now);
+    expect(f.weekStory.join(), isNot(contains('On your mind')));
   });
 
   test('months that tie are not named', () {
