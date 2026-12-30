@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../design/entry_route.dart';
+import '../design/tokens.dart';
 import '../design/press.dart';
 import '../features/browser/browser.dart';
 import '../features/capture/writing.dart';
@@ -306,6 +307,7 @@ class _ShellState extends ConsumerState<JournalShell> {
     BuildContext source, {
     EntrySummary? entry,
     DailyPrompt? prompt,
+    bool speak = false,
   }) async {
     final ports = ref.read(portsProvider);
     final store = ports.store(id);
@@ -322,6 +324,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         transcribe: ports.speech?.transcribe,
         concern: () => showSupport(source, afterEntry: true),
         moodMethod: method,
+        speak: speak,
         openLinked: (title) async {
           final all = await store.watch((text: '')).first;
           final hit = all.where((e) => e.title.trim().toLowerCase() == title.toLowerCase()).firstOrNull;
@@ -481,20 +484,31 @@ class _ShellState extends ConsumerState<JournalShell> {
                       ),
                       const SizedBox(height: 12),
                     ],
-                    Press(
-                      builder: (source) => !settings.enabled(Habit.daily)
-                          ? FilledButton(
-                              onPressed: () => write(source),
-                              child: const Text('Write freely'),
-                            )
-                          : Card(
-                              child: ListTile(
-                                leading: const Icon(CupertinoIcons.pencil),
-                                title: const Text('Write freely'),
-                                trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
-                                onTap: () => write(source),
-                              ),
+                    // writing and speaking sit side by side as equal ways to begin
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Press(
+                            builder: (source) => _Start(
+                              icon: CupertinoIcons.pencil,
+                              label: 'Write freely',
+                              strong: !settings.enabled(Habit.daily),
+                              onTap: () => write(source),
                             ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Press(
+                            builder: (source) => _Start(
+                              icon: CupertinoIcons.mic_fill,
+                              label: 'Voice note',
+                              honey: true,
+                              onTap: () => write(source, speak: true),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (temporary)
                       Padding(
@@ -524,3 +538,43 @@ String greeting(DateTime now) => now.hour < 5
         : now.hour < 18
             ? 'Good afternoon'
             : 'Good evening';
+
+/// A large tile that starts an entry, by writing or by voice.
+class _Start extends StatelessWidget {
+  const _Start({required this.icon, required this.label, required this.onTap, this.honey = false, this.strong = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool honey, strong;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = honey ? BeeTheme.honey : strong ? scheme.onSurface : scheme.surfaceContainerLow;
+    final fg = honey ? BeeTheme.ink : strong ? scheme.surface : scheme.onSurface;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(BeeTheme.radius),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(BeeTheme.radius),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: fg, size: 24),
+                const SizedBox(height: 18),
+                Text(label, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: fg)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -14,9 +14,12 @@ String clock(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padL
 /// The microphone button, and while recording a bar with the time, a live level and stop.
 /// Records 16 kHz mono WAV, the format the on-device mood and transcription models read.
 class RecordBar extends StatefulWidget {
-  const RecordBar({super.key, required this.done, required this.idle});
+  const RecordBar({super.key, required this.done, required this.idle, this.autoStart = false});
   final Future<void> Function(File recording) done;
   final Widget idle;
+
+  /// Starts recording as soon as the bar appears, for entries begun by voice.
+  final bool autoStart;
   @override
   State<RecordBar> createState() => _RecordBarState();
 }
@@ -29,6 +32,13 @@ class _RecordBarState extends State<RecordBar> {
   DateTime? started;
   double level = 0;
   bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // wait for the opening animation so the permission prompt doesn't land mid-flight
+    if (widget.autoStart) Future.delayed(const Duration(milliseconds: 450), () => mounted ? start() : null);
+  }
 
   Future<void> start() async {
     final recorder = this.recorder ??= AudioRecorder();
@@ -87,7 +97,6 @@ class _RecordBarState extends State<RecordBar> {
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final on = started != null;
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 220),
@@ -95,14 +104,20 @@ class _RecordBarState extends State<RecordBar> {
           ? Row(
               key: const ValueKey('idle'),
               children: [
-                IconButton.filled(
-                  tooltip: 'Record a voice note',
-                  style: IconButton.styleFrom(backgroundColor: scheme.surfaceContainerHigh, foregroundColor: scheme.onSurface),
-                  onPressed: start,
-                  icon: const Icon(CupertinoIcons.mic_fill, size: 20),
-                ),
-                const SizedBox(width: 8),
                 Expanded(child: widget.idle),
+                const SizedBox(width: 8),
+                // voice is a first-class way to journal, so it gets the one honey button on the bar
+                FilledButton.icon(
+                  onPressed: start,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: BeeTheme.honey,
+                    foregroundColor: BeeTheme.ink,
+                    minimumSize: const Size(0, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                  ),
+                  icon: const Icon(CupertinoIcons.mic_fill, size: 18),
+                  label: const Text('Voice note'),
+                ),
               ],
             )
           : Row(

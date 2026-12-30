@@ -33,6 +33,7 @@ class Writing extends StatefulWidget {
     this.concern,
     this.openLinked,
     this.moodMethod = MoodMethod.quick,
+    this.speak = false,
   });
   final JournalStore store;
   final Future<String?> Function(String text)? readMood;
@@ -45,6 +46,9 @@ class Writing extends StatefulWidget {
   /// Opens the entry a `[[title]]` link points to.
   final void Function(String title)? openLinked;
   final MoodMethod moodMethod;
+
+  /// Opens recording straight away instead of the keyboard.
+  final bool speak;
   final EntrySummary? entry;
   final String? prompt;
   final SetStep? step;
@@ -527,7 +531,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                           const SizedBox(height: 16),
                           TextField(
                             controller: body,
-                            autofocus: widget.entry == null,
+                            autofocus: widget.entry == null && !widget.speak,
                             onChanged: changed,
                             minLines: 12,
                             maxLines: null,
@@ -548,6 +552,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                 child: RecordBar(
                   done: attach,
+                  autoStart: widget.speak,
                   idle: Align(
                     alignment: Alignment.centerLeft,
                     heightFactor: 1,
