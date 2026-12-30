@@ -63,6 +63,13 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // an empty day flies in as a picture, which has to have its bee already
+    precacheImage(Bee.picture(context, 'ride'), context);
+  }
+
+  @override
   void didUpdateWidget(Honeycomb old) {
     super.didUpdateWidget(old);
     if (old.entries != widget.entries) index = CombIndex(widget.entries);
@@ -123,6 +130,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
     final route = EntryRoute<void>(
       source: source,
       hexagon: true,
+      cover: _honey(context, unit, entries.length),
       builder: (_) =>
           DayEntries(date: d, entries: entries, open: widget.onOpen, voices: widget.voices),
     );
@@ -488,34 +496,34 @@ class _Frame {
   }
 }
 
+// entries that give a cell its richest honey, per level
+const _full = {CombLevel.days: 4, CombLevel.weeks: 10, CombLevel.months: 25, CombLevel.years: 150};
+const _lightHoney = [Color(0xffffe4a8), Color(0xffffd480), Color(0xffffc456), Color(0xfff5a524)];
+const _darkHoney = [Color(0xffd4952b), Color(0xffe8a635), Color(0xfff7b843), Color(0xffffcb5c)];
+
+/// The colour of a cell with [count] entries. Honey steps up with each one, a quiet reward for coming back.
+// both scales keep dark numbers readable, and the dark one never mixes into grey so it never turns brown
+Color _honey(BuildContext context, CombLevel unit, int count) {
+  final theme = Theme.of(context);
+  if (count == 0) return theme.colorScheme.surfaceContainerLow;
+  return (theme.brightness == Brightness.dark ? _darkHoney : _lightHoney)[((count - 1) * 3 / (_full[unit]! - 1)).round().clamp(0, 3)];
+}
+
 class _Tile extends StatelessWidget {
   const _Tile({super.key, required this.cell, required this.onTap});
   final _Cell cell;
   final VoidCallback? onTap;
-
-  // entries that give a cell its richest honey, per level
-  static const _full = {CombLevel.days: 4, CombLevel.weeks: 10, CombLevel.months: 25, CombLevel.years: 150};
-  static const _lightHoney = [Color(0xffffe4a8), Color(0xffffd480), Color(0xffffc456), Color(0xfff5a524)];
-  static const _darkHoney = [Color(0xffd4952b), Color(0xffe8a635), Color(0xfff7b843), Color(0xffffcb5c)];
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final count = cell.group?.entries.length ?? 0;
     final unit = cell.unit;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    // honey steps up with each entry, a quiet reward for coming back
-    // both scales keep dark numbers readable, and the dark one never mixes into grey so it never turns brown
-    final step = count == 0 ? -1 : ((count - 1) * 3 / (_full[unit]! - 1)).round().clamp(0, 3);
-    final fill = cell.future
-        ? Colors.transparent
-        : step < 0
-        ? colors.surfaceContainerLow
-        : (dark ? _darkHoney : _lightHoney)[step];
-    final ink = step >= 0 ? const Color(0xff1c1c1e) : colors.onSurface;
+    final fill = cell.future ? Colors.transparent : _honey(context, unit, count);
+    final ink = count > 0 ? const Color(0xff1c1c1e) : colors.onSurface;
     final line = cell.future
         ? colors.outlineVariant.withValues(alpha: .5)
-        : step >= 0
+        : count > 0
         ? fill
         : colors.outlineVariant;
     final style = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: cell.future ? colors.onSurfaceVariant.withValues(alpha: .45) : ink);
