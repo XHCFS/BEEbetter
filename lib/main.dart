@@ -14,6 +14,7 @@ import 'app/warm.dart';
 import 'design/keyboard_room.dart';
 import 'design/tokens.dart';
 import 'design/appearance.dart';
+import 'features/capture/recorder.dart' show clearTakes;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +32,7 @@ Future<void> main() async {
   final scope = ProviderContainer(
     overrides: [portsProvider.overrideWithValue(ports), prefsProvider.overrideWithValue(prefs)],
   );
+  clearTakes().ignore();
   await warm(scope);
   runApp(UncontrolledProviderScope(container: scope, child: const BeeBetter()));
 }

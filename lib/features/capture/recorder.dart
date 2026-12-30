@@ -28,6 +28,13 @@ const _scrub = MethodChannel('beebetter/scrub');
 Future<File?> recordVoice(BuildContext context) =>
     Navigator.of(context).push<File>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const VoiceRecorder()));
 
+/// Deletes recordings that were never kept because the app was closed over them. Run it only as the app starts.
+Future<void> clearTakes() async {
+  await for (final f in (await getTemporaryDirectory()).list()) {
+    if (f is File && f.uri.pathSegments.last.startsWith('bee-')) await f.delete();
+  }
+}
+
 /// A full screen for drafting a voice note on a disc: record, wind back, record over, listen, cut, undo and save.
 class VoiceRecorder extends StatefulWidget {
   const VoiceRecorder({super.key});
