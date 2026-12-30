@@ -24,23 +24,23 @@ String capital(String s) => s[0].toUpperCase() + s.substring(1);
 // shortcut: English only, other languages would show their small words until they get a list of their own
 final _small = {
   ...'about above after again against also although always another around away back because been before being below between '
-          'both came cannot come could didn does doesn doing done don down during each else even ever every feel feeling feels felt '
-          'few find first from gave get getting give goes going gone good got had has have having here hers herself himself into '
+          'aren both came cannot come could couldn didn does doesn doing done don down during each else even ever every feel feeling feels felt '
+          'few find first from gave get getting give goes going gone good got had hadn has hasn have haven having here hers herself himself into '
           'isn its itself just keep kept knew know last later least less let like liked little long look looked lot lots made make '
           'making many maybe might mine more most much must myself need needed never next nothing now off often once one only onto '
           'other others our ours over own past perhaps put quite rather really right said same saw say see seem seemed seems several '
-          'should since some someone something sometimes soon still such take taken than that the their them then there these they '
+          'should shouldn since some someone something sometimes soon still such take taken than that the their them then there these they '
           'thing things think thinking this those though thought through time times today together tomorrow tonight too took toward '
-          'towards under until upon used using very want wanted was wasn way well went were what when where whether which while who '
-          'whole whom whose why will wish with without won would yes yesterday yet you your yours yourself'
+          'towards under until upon used using very want wanted was wasn way well went were weren what when where whether which while who '
+          'whole whom whose why will wish with without won would wouldn yes yesterday yet you your yours yourself'
       .split(' '),
 };
 
-/// The words an entry is about: once each, without small words or feelings.
+/// The words an entry is about: once each, without web addresses, small words or feelings.
 /// An entry that sounds like a crisis gives none, so its words never come back as a pattern.
 Set<String> _topics(EntrySummary e) => {
   if (!soundsLikeCrisis('${e.title} ${e.body}'))
-    for (final m in RegExp(r"[\p{L}]{4,}", unicode: true).allMatches('${e.title} ${plainText(e.body)}'.toLowerCase()))
+    for (final m in RegExp(r"[\p{L}]{4,}", unicode: true).allMatches('${e.title} ${plainText(e.body)}'.replaceAll(RegExp(r'(https?://|www\.)\S+'), ' ').toLowerCase()))
       if (!_small.contains(m[0]) && emotionOf(m[0]!) == null) m[0]!,
 };
 

@@ -136,6 +136,11 @@ void main() {
     expect(f.monthTakeaway, 'Mostly lighter days this month.');
   });
 
+  test('web addresses and halves of short forms are not topics', () {
+    final f = Findings([for (var d = 0; d < 2; d++) e(DateTime(2026, 12, 28 - d), 'calm', 'I couldn’t find https://youtube.com/abcd or www.example.org')], now);
+    expect(f.weekStory.join(), isNot(contains('On your mind')));
+  });
+
   test('months that tie are not named', () {
     List<EntrySummary> month(int m, int heavy) => [for (var d = 1; d < 11; d++) e(DateTime(2026, m, d), d <= heavy ? 'sad' : 'calm')];
     String? said(List<EntrySummary> rows) => Findings(rows, now).monthsTakeaway(Span.half);
