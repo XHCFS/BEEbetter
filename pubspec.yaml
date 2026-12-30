@@ -1,7 +1,7 @@
 name: beebetter
 description: A private, on-device journal.
 publish_to: none
-version: 2.0.0+4
+version: 2.0.0+6
 environment:
   sdk: ^3.13.0
 dependencies:
