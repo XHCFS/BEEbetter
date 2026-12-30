@@ -61,8 +61,38 @@ A person might keep "Me", "Work" and "Grief", or a couple might share one phone.
 
 ### 2. Understand
 - **Mood from two signals**: a voice model reads how you sounded, and a text model reads what you said or wrote. They are shown together, and when they disagree the app says so ("you sounded calm, your words read as sad"). Words weigh more by default. You can always correct the mood, and your correction is what gets saved.
-- **Insights**: mood over time, mood by weekday and time of day, the words and tags that come with each mood, and how journaling streaks relate to mood. Every chart says in one sentence what it shows. **How your prompts adapt** is shown here too: the depth reached and what opens the next step, the kinds answered most in six months, the kinds resting because they are swapped away (with a way to bring them back), and when prompts are kept gentle.
-- **Weekly reflection**: on Sunday, a short summary of the week, built on the phone from the week's entries and moods.
+- **Insights**: what the entries say, drawn as cells of a hive. See [Insights](#insights) below.
+
+#### Insights
+
+Each card says what was found in one sentence, then shows it. A card with nothing true to say stays away. The page runs from what is easiest to take in, through what can be used, to something good to end on:
+
+| Order | Card | Why it is here |
+|---|---|---|
+| 1 | **Your week**, told in a few sentences, with a cell for each day | People open mood apps to reflect on what is going on now, and short time frames help most when mood is low [1, 2]. |
+| 2 | **Mood**: 30 days, 6 months or a year, one cell per day or month | People like to see past moods laid out as a calendar [1]. The average level of mood says more about wellbeing than any measure of its ups and downs, so there is no stability or balance score [3]. |
+| 3 | **What you felt**, as a cluster of cells, with closer words for a broad feeling | Telling feelings apart in exact words goes with handling them better [4]. The number of different feelings is only counted, never praised, as its link to health is disputed [5]. |
+| 4 | **What goes with lighter days**, then heavier ones | Noticing which activities go with better moods is the first step of behavioural activation [6]. The card says that it shows no cause. |
+| 5 | **After a heavy day**: how often a lighter one followed | Low feelings that persist go with low self-esteem and depression [7], so it is worth seeing that they pass. It counts the heavy days that were written after, and is shown only when a lighter one was usual, so it never says the opposite to someone who is struggling. |
+| 6 | **Your rhythm**: time of day, weekdays and a better reminder time | Practical, so it comes after the feelings. |
+| 7 | **How your prompts adapt**: the depth reached and what opens the next step, the kinds answered most, the kinds resting (with a way to bring them back) | Every adaptation says why. |
+| 8 | **A day to revisit**: a lighter entry from at least two weeks ago, or from this date in an earlier year | People enjoy rereading ordinary days more than they expect to [8]. |
+
+Rules:
+- A difference is named only when it is larger than chance would explain (two standard errors, and at least 25 points between shares).
+- Entries that sound like a crisis are never quoted back and give no words. The bee stays away in a heavy week.
+- Feedback like this did not add to the effect of depression treatment in a trial [9], so the app never claims to treat anything.
+
+Sources:
+1. Schueller et al. 2021, *JMIR Mental Health*, [interviews on mood-tracking apps](https://mental.jmir.org/2021/8/e29368)
+2. Polhemus et al. 2022, *JMIR Human Factors*, [reviews of tracking apps for depression](https://humanfactors.jmir.org/2022/4/e40133)
+3. Dejonckheere et al. 2019, *Nature Human Behaviour*, [complex affect dynamics](https://www.nature.com/articles/s41562-019-0555-0)
+4. Kashdan, Barrett and McKnight 2015, *Current Directions in Psychological Science*, [emotion differentiation](https://www.researchgate.net/publication/273507040_Unpacking_Emotion_Differentiation)
+5. Brown and Coyne 2017, *Journal of Experimental Psychology: General*, [a critique of emodiversity](https://pure.rug.nl/ws/files/41956199/Emodiversity_Robust_Predictor_of_Outcomes_or_Statistical_Artifact.pdf)
+6. Cuijpers et al. 2007, *Clinical Psychology Review*, [behavioural activation](https://pubmed.ncbi.nlm.nih.gov/17184887/)
+7. Kuppens et al. 2010, *Psychological Science*, [emotional inertia](https://ppw.kuleuven.be/okp/_pdf/Kuppens2010EIAPM.pdf)
+8. Zhang et al. 2014, *Psychological Science*, [the value of rediscovery](https://www.researchgate.net/publication/265174267_A_Present_for_the_Future_The_Unexpected_Value_of_Rediscovery)
+9. Bastiaansen et al. 2020, *Psychological Medicine*, [the ZELF-i trial](https://www.cambridge.org/core/journals/psychological-medicine/article/an-evaluation-of-the-efficacy-of-two-addon-ecological-momentary-intervention-modules-for-depression-in-a-pragmatic-randomized-controlled-trial-zelfi/01D099D952F5BA8B3364F9A96E5D23E5)
 
 ### 3. Find
 

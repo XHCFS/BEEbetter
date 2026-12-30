@@ -583,29 +583,27 @@ class DayEntries extends StatelessWidget {
     required this.entries,
     required this.open,
     this.voices,
-    this.feeling,
+    this.title,
+    this.heading,
   });
   final DateTime date;
 
-  /// When set, the entries share this feeling instead of a day.
-  final String? feeling;
+  /// Set when the entries share a feeling or a month instead of a day.
+  final String? title, heading;
   final List<CombEntry> entries;
   final OpenReflection open;
   final Future<List<File>> Function(String id)? voices;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: EntryHandle(child: Text(feeling == null ? DateFormat.yMMMd().format(date) : 'Last 30 days')),
+      title: EntryHandle(child: Text(title ?? DateFormat.yMMMd().format(date))),
     ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            switch (feeling) {
-              final f? => 'Feeling $f',
-              null => DateFormat.EEEE().format(date),
-            },
+            heading ?? DateFormat.EEEE().format(date),
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 16),
@@ -631,10 +629,9 @@ class DayEntries extends StatelessWidget {
                     title: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
                       [
-                        if (feeling != null) DateFormat.MMMEd().format(e.createdAt.toLocal()),
+                        if (title != null) DateFormat.MMMEd().format(e.createdAt.toLocal()),
                         DateFormat.jm().format(e.createdAt.toLocal()),
-                        if (feeling == null)
-                          if (e.label case final m? when e.title != 'Feeling ${moodName(m)}') moodName(m),
+                        if (e.label case final m? when ![e.title, heading].contains('Feeling ${moodName(m)}')) moodName(m),
                       ].join(' · '),
                     ),
                     trailing: switch (e.label) {
