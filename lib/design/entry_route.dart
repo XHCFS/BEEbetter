@@ -13,6 +13,7 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
     required BuildContext source,
     required WidgetBuilder builder,
     this.hexagon = false,
+    this.cover,
     this.fileTo,
   }) : origin = _bounds(source),
        reduced = MediaQuery.disableAnimationsOf(source),
@@ -26,6 +27,13 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
 
   Rect origin;
   final bool hexagon;
+
+  /// The colour of the source, which grows with the page and melts away to show it.
+  /// Without one the page fades in, see-through, which is slower to draw.
+  final Color? cover;
+
+  // the page flies as one picture, so it is not drawn anew for every frame
+  final picture = SnapshotController();
   final BuildContext? Function(T?)? fileTo;
   bool filing = false;
 
@@ -40,6 +48,12 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
       }
     }
     return super.didPop(result);
+  }
+
+  @override
+  void dispose() {
+    picture.dispose();
+    super.dispose();
   }
 
   final bool reduced;
@@ -146,7 +160,16 @@ class EntryRoute<T> extends PageRouteBuilder<T> {
     travel = math.max(origin.top, size.height * .4);
     final t = animation.value;
     final rect = Rect.lerp(origin, Offset.zero & size, t)!;
-    final content = Opacity(opacity: t, child: child);
+    picture.allowSnapshotting = cover != null && !animation.isCompleted;
+    final content = cover == null
+        ? Opacity(opacity: t, child: child)
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              SnapshotWidget(controller: picture, mode: SnapshotMode.permissive, child: child),
+              if (t < .6) IgnorePointer(child: ColoredBox(color: cover!.withValues(alpha: (1 - t / .6).clamp(0, 1)))),
+            ],
+          );
     final radius = 24 * (1 - t);
     return Stack(
       fit: StackFit.expand,

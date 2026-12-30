@@ -10,35 +10,52 @@ class Bee extends StatefulWidget {
   const Bee(this.name, {super.key, this.size = 120});
   final String name;
   final double size;
+
+  static AssetImage picture(BuildContext context, String name) =>
+      AssetImage('assets/bee/$name-${Theme.of(context).brightness.name}.png');
+
   @override
   State<Bee> createState() => _BeeState();
 }
 
 class _BeeState extends State<Bee> with SingleTickerProviderStateMixin {
   late final float = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  Animation<double>? arriving;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       float.stop();
-    } else if (!float.isAnimating && float.value == 0) {
-      // two slow hovers when it appears, then it rests
-      float.repeat(count: 2);
+    } else if (!float.isAnimating && float.value == 0 && arriving == null) {
+      final page = ModalRoute.of(context)?.animation;
+      if (page == null || page.isCompleted) return hover();
+      page.addStatusListener(landed);
+      arriving = page;
     }
+  }
+
+  // two slow hovers once its page has landed, then it rests
+  void hover() => float.repeat(count: 2);
+
+  void landed(AnimationStatus status) {
+    if (!status.isCompleted) return;
+    arriving?.removeStatusListener(landed);
+    arriving = null;
+    hover();
   }
 
   @override
   void dispose() {
+    arriving?.removeStatusListener(landed);
     float.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final image = Image.asset(
-      'assets/bee/${widget.name}-${dark ? 'dark' : 'light'}.png',
+    final image = Image(
+      image: Bee.picture(context, widget.name),
       width: widget.size,
       height: widget.size,
       fit: BoxFit.contain,
