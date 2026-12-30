@@ -1,5 +1,6 @@
 import 'package:beebetter/features/honeycomb/comb_index.dart';
 import 'package:beebetter/features/honeycomb/honeycomb.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -124,5 +125,17 @@ void main() {
       expect(tester.takeException(), isNull);
     }
     expect(find.text('February 2024'), findsOneWidget);
+  });
+  testWidgets('the comb starts at the first entry and ends at this year', (tester) async {
+    await mount(tester);
+    IconButton button(String tip) => tester.widget<IconButton>(find.widgetWithIcon(IconButton, tip == 'Previous period' ? CupertinoIcons.chevron_left : CupertinoIcons.chevron_right));
+    expect(button('Previous period').onPressed, isNull);
+    expect(button('Next period').onPressed, isNull);
+    await tester.tap(find.text('Years'));
+    await tester.pumpAndSettle();
+    // the heading and the single cell
+    expect(find.text('2024'), findsNWidgets(2));
+    expect(find.text('2020'), findsNothing);
+    expect(find.text('2025'), findsNothing);
   });
 }

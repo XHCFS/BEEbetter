@@ -48,6 +48,12 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
   int? fadeFrom;
   double raw = 0;
   bool get calm => MediaQuery.disableAnimationsOf(context);
+  // nothing exists before the first entry, so the comb never pages back past it
+  DateTime get earliest {
+    final first = index.groups[CombLevel.days]!.keys.fold(widget.today, (a, b) => b.isBefore(a) ? b : a);
+    return DateTime(first.year, first.month, first.day);
+  }
+
   @override
   void didUpdateWidget(Honeycomb old) {
     super.didUpdateWidget(old);
@@ -148,7 +154,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
           children: [
             IconButton(
               tooltip: 'Previous period',
-              onPressed: first.year > 1 ? () => turn(-1) : null,
+              onPressed: level != CombLevel.years && first.isAfter(level.page(earliest)) ? () => turn(-1) : null,
               icon: const Icon(CupertinoIcons.chevron_left),
             ),
             Expanded(
@@ -156,7 +162,9 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
                 header: true,
                 liveRegion: true,
                 child: Text(
-                  level.heading(first),
+                  level == CombLevel.years
+                      ? (earliest.year == widget.today.year ? '${widget.today.year}' : '${earliest.year} – ${widget.today.year}')
+                      : level.heading(first),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
@@ -166,7 +174,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
             ),
             IconButton(
               tooltip: 'Next period',
-              onPressed: first.isBefore(level.page(widget.today))
+              onPressed: level != CombLevel.years && first.isBefore(level.page(widget.today))
                   ? () => turn(1)
                   : null,
               icon: const Icon(CupertinoIcons.chevron_right),
@@ -186,6 +194,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
                   scale,
                   index,
                   widget.today,
+                  earliest,
                 ),
             ];
             // Layout and text are fixed during a gesture. Reuse tile subtrees
@@ -199,7 +208,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
                     builder: (source) => _Tile(
                       key: daily && cell.date == pin ? anchorKey : null,
                       cell: cell,
-                      onTap: () => openCell(source, frame.unit, cell.date),
+                      onTap: cell.future ? null : () => openCell(source, frame.unit, cell.date),
                     ),
                   ),
                 );
@@ -378,6 +387,8 @@ class _Cell {
     this.description,
     this.group,
     this.today,
+    this.future,
+    this.unit,
   );
   final DateTime date;
   final Rect rect;
@@ -385,6 +396,8 @@ class _Cell {
   final String description;
   final CombGroup? group;
   final bool today;
+  final bool future;
+  final CombLevel unit;
 }
 
 class _Frame {
@@ -399,8 +412,12 @@ class _Frame {
     double scale,
     CombIndex index,
     DateTime today,
+    DateTime earliest,
   ) {
-    final dates = unit.dates(focus).toList();
+    // the years view lists only the years from the first entry to this one
+    final dates = unit == CombLevel.years
+        ? [for (var y = earliest.year; y <= today.year; y++) DateTime(y)]
+        : unit.dates(focus).toList();
     final daily = unit == CombLevel.days;
     final minWidth = (daily ? 52.0 : 82.0) * math.max(1.0, scale);
     final columns = (width / minWidth - .5).floor().clamp(1, daily ? 7 : 4);
@@ -432,6 +449,8 @@ class _Frame {
           ].join(', '),
           group,
           current,
+          d.isAfter(unit.bucket(today)),
+          unit,
         ),
       );
     }
@@ -458,26 +477,37 @@ class _Frame {
 class _Tile extends StatelessWidget {
   const _Tile({super.key, required this.cell, required this.onTap});
   final _Cell cell;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+
+  // entries that give a cell its richest honey, per level
+  static const _full = {CombLevel.days: 4, CombLevel.weeks: 10, CombLevel.months: 25, CombLevel.years: 150};
+  static const _lightHoney = [Color(0xffffe4a8), Color(0xffffd480), Color(0xffffc456), Color(0xfff5a524)];
+  static const _darkHoney = [Color(0xffd4952b), Color(0xffe8a635), Color(0xfff7b843), Color(0xffffcb5c)];
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final count = cell.group?.entries.length ?? 0;
-    final tint = cell.group?.tint;
-    final filled = count > 0;
-    final ink = filled || cell.today
-        ? const Color(0xff2d1e3e)
-        : colors.onSurfaceVariant;
-    final fill =
-        tint ??
-        (cell.today
-            ? const Color(0xfff2b33d)
-            : filled
-            ? const Color(0xfff6dfaf)
-            : colors.surfaceContainerLow);
+    final unit = cell.unit;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // honey steps up with each entry, a quiet reward for coming back
+    // both scales keep dark numbers readable, and the dark one never mixes into grey so it never turns brown
+    final step = count == 0 ? -1 : ((count - 1) * 3 / (_full[unit]! - 1)).round().clamp(0, 3);
+    final fill = cell.future
+        ? Colors.transparent
+        : step < 0
+        ? colors.surfaceContainerLow
+        : (dark ? _darkHoney : _lightHoney)[step];
+    final ink = step >= 0 ? const Color(0xff1c1c1e) : colors.onSurface;
+    final line = cell.future
+        ? colors.outlineVariant.withValues(alpha: .5)
+        : step >= 0
+        ? fill
+        : colors.outlineVariant;
+    final style = TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: cell.future ? colors.onSurfaceVariant.withValues(alpha: .45) : ink);
     return Semantics(
       label: cell.description,
-      button: true,
+      button: !cell.future,
       onTap: onTap,
       child: ExcludeSemantics(
         child: ClipPath(
@@ -487,42 +517,19 @@ class _Tile extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               child: CustomPaint(
-                foregroundPainter: _Outline(
-                  cell.today
-                      ? const Color(0xffbc7400)
-                      : filled
-                      ? const Color(0xff2d1e3e)
-                      : colors.outlineVariant,
-                  cell.today ? 3 : 1.2,
-                ),
+                foregroundPainter: _Outline(line, 1.2),
                 child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(
-                        cell.label,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: ink,
-                        ),
-                      ),
-                      if (filled)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(CupertinoIcons.doc_text, size: 12, color: ink),
-                            const SizedBox(width: 2),
-                            Text(
-                              count > 99 ? '99+' : '$count',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: ink,
-                              ),
-                            ),
-                          ],
-                        ),
+                      Text(cell.label, style: style),
+                      // today is named in the cell's own ink, so it reads on any honey without a new colour
+                      if (cell.today)
+                        Text('TODAY', style: style.copyWith(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: .8, height: 1.3)),
+                      if (count > 0 && unit != CombLevel.days) ...[
+                        const SizedBox(height: 3),
+                          Text(count > 999 ? '999+' : '$count', style: style.copyWith(fontSize: 11, fontWeight: FontWeight.w600)),
+                      ],
                     ],
                   ),
                 ),
