@@ -159,17 +159,20 @@ class _NotesState extends ConsumerState<SessionNotes> {
                   decoration: const InputDecoration(labelText: 'Private draft'),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Drafts last for this session. An exported copy is outside your journal lock.',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
+                const SizedBox(height: 16),
                 FilledButton(
                   onPressed: busy ? null : export,
                   child: const Text('Export notes'),
                 ),
               ],
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'BEEbetter is a journaling companion. It does not provide treatment or crisis support.',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ),

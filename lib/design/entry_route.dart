@@ -201,7 +201,7 @@ class EntryHandle extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         height: 48,
-        child: Align(alignment: AlignmentDirectional.centerStart, child: child),
+        child: Center(child: child),
       ),
     );
   }

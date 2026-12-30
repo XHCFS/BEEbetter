@@ -196,7 +196,8 @@ abstract final class BeeTheme {
         fillColor: card,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         hintStyle: text.bodyLarge?.copyWith(color: soft),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+        // an underline border keeps a floating label inside the field instead of cutting through its edge
+        border: UnderlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
       ),
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: honey,
