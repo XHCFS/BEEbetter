@@ -21,6 +21,7 @@ class Mic extends RecordPlatform {
   double Function() loudness = () => -10;
   // holds back the end of a recording
   Future<void>? slow;
+  final states = StreamController<RecordState>.broadcast();
 
   @override
   Future<void> start(String recorderId, RecordConfig config, {required String path}) async {
@@ -33,6 +34,7 @@ class Mic extends RecordPlatform {
     final path = file?.path;
     file = null;
     await slow;
+    states.add(RecordState.stop);
     if (broken) throw PlatformException(code: 'record');
     return path;
   }
@@ -44,7 +46,7 @@ class Mic extends RecordPlatform {
   @override
   Future<Amplitude> getAmplitude(String recorderId) async => Amplitude(current: loudness(), max: 0);
   @override
-  Stream<RecordState> onStateChanged(String recorderId) => const Stream.empty();
+  Stream<RecordState> onStateChanged(String recorderId) => states.stream;
   @override
   Future<void> create(String recorderId) async {}
   @override
@@ -53,6 +55,7 @@ class Mic extends RecordPlatform {
   Future<void> cancel(String recorderId) async {
     file?.deleteSync();
     file = null;
+    states.add(RecordState.stop);
   }
 
   @override
@@ -215,6 +218,37 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await gone(t);
     }
+  });
+
+  testWidgets('a call ends the recording and keeps it', (t) async {
+    upright(t);
+    final mic = RecordPlatform.instance = Mic()..samples = 4 * rate;
+    await t.pumpWidget(const MaterialApp(home: VoiceRecorder()));
+    await until(t, () => shown('Recording'));
+    mic.states.add(RecordState.pause);
+    await until(t, () => shown(CupertinoIcons.scissors));
+    expect(shown('Interrupted. What you said so far is kept.') && shown('0:04'), isTrue);
+    // and says so only until something else is done
+    await tapOn(t, CupertinoIcons.mic_fill, 'Recording');
+    await tapOn(t, CupertinoIcons.pause_fill, 'Paused');
+    await t.pumpWidget(const SizedBox());
+    await gone(t);
+  });
+
+  testWidgets('a recording that is thrown away leaves nothing behind', (t) async {
+    upright(t);
+    RecordPlatform.instance = Mic()..samples = rate;
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(builder: (c) => TextButton(onPressed: () => recordVoice(c), child: const Text('Open'))),
+      ),
+    ));
+    await tapOn(t, 'Open', 'Recording');
+    await tapOn(t, CupertinoIcons.xmark, 'Discard');
+    await t.tap(find.text('Discard'));
+    await until(t, () => !shown('Voice note') && dir.listSync().isEmpty);
+    expect(find.byType(SnackBar), findsNothing);
+    await gone(t);
   });
 
   testWidgets('a loud room is not drawn as speech', (t) async {

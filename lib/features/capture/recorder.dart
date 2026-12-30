@@ -50,11 +50,12 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   // not the time of day, which the phone may correct meanwhile
   Stopwatch? since;
   StreamSubscription<Amplitude>? levels;
+  late final StreamSubscription<RecordState> states;
   double level = 0;
   // the loudness of the room itself in decibels, which speech has to rise above
   double room = -50;
   File? take;
-  bool recording = false, leaving = false;
+  bool recording = false, leaving = false, interrupted = false;
   // where a hand took hold of the disc, and whether that stopped the note
   Duration hold = Duration.zero;
   bool resume = false;
@@ -90,13 +91,22 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     super.initState();
     // another app or a call can take the microphone, so what was said so far is closed safely
     lifecycle = AppLifecycleListener(onHide: pause);
+    states = recorder.onStateChanged().listen((s) => s == RecordState.record ? null : silenced(), onError: (_) => silenced());
     // waits for the page to arrive so the permission prompt doesn't land mid-flight
     Future.delayed(const Duration(milliseconds: 450), () => mounted ? record() : null);
   }
 
+  // a ringing call or a failing microphone stops the sound but not the page, so the take is closed here
+  void silenced() {
+    // being thrown away ends it too
+    if (!recording || leaving) return;
+    pause();
+    interrupted = true;
+  }
+
   // everything happens at the needle, so a disc that still spins stops first
   void still() {
-    resume = false;
+    interrupted = resume = false;
     grip.currentState?.halt();
   }
 
@@ -332,6 +342,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     _keepScreenOn(false);
     _scrub.invokeMethod<void>('stop').ignore();
     levels?.cancel();
+    states.cancel();
     note?.dispose();
     recorder.dispose();
     // takes live on only inside the joined draft
@@ -376,9 +387,21 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
                 final all = joined > closing ? joined : closing, end = all > at ? all : at, inside = end - at > const Duration(milliseconds: 200);
                 Duration by(int seconds) => at + Duration(seconds: seconds);
                 String place(Duration d) => '${clock(d < Duration.zero ? Duration.zero : d > end ? end : d)} of ${clock(end)}';
-                final status = Text(
-                  recording ? 'Recording' : playing ? 'Playing back' : reviewing ? 'Paused' : 'Ready',
-                  style: type.labelMedium?.copyWith(color: recording ? const Color(0xffff3b30) : scheme.onSurfaceVariant),
+                final status = Semantics(
+                  liveRegion: interrupted,
+                  child: Text(
+                    recording
+                        ? 'Recording'
+                        : playing
+                        ? 'Playing back'
+                        : interrupted
+                        ? 'Interrupted. What you said so far is kept.'
+                        : reviewing
+                        ? 'Paused'
+                        : 'Ready',
+                    style: type.labelMedium?.copyWith(color: recording ? const Color(0xffff3b30) : scheme.onSurfaceVariant),
+                    textAlign: TextAlign.center,
+                  ),
                 );
                 final disc = Semantics(
                   label: 'Recording',
