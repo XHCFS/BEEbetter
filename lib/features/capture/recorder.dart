@@ -27,8 +27,9 @@ void _keepScreenOn(bool on) => const MethodChannel('beebetter/screen').invokeMet
 const _scrub = MethodChannel('beebetter/scrub');
 
 /// Opens the recording studio and returns the finished voice note, or null when it was discarded.
-Future<File?> recordVoice(BuildContext context) =>
-    Navigator.of(context).push<File>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const VoiceRecorder()));
+/// A [prompt] stays in sight while it is answered.
+Future<File?> recordVoice(BuildContext context, {String? prompt}) =>
+    Navigator.of(context).push<File>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => VoiceRecorder(prompt: prompt)));
 
 /// Deletes recordings that were never kept because the app was closed over them. Run it only as the app starts.
 Future<void> clearTakes() async {
@@ -39,7 +40,8 @@ Future<void> clearTakes() async {
 
 /// A full screen for drafting a voice note on a disc: record, wind back, record over, listen, cut, undo and save.
 class VoiceRecorder extends StatefulWidget {
-  const VoiceRecorder({super.key});
+  const VoiceRecorder({super.key, this.prompt});
+  final String? prompt;
   @override
   State<VoiceRecorder> createState() => _VoiceRecorderState();
 }
@@ -442,6 +444,15 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
                     textAlign: TextAlign.center,
                   ),
                 );
+                final heading = [
+                  if (widget.prompt case final prompt?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      child: Text(prompt, maxLines: 3, overflow: TextOverflow.ellipsis, style: type.titleMedium, textAlign: TextAlign.center),
+                    ),
+                  status,
+                  const SizedBox(height: 8),
+                ];
                 final disc = Semantics(
                   label: 'Recording',
                   value: place(at),
@@ -572,7 +583,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
                             Expanded(
                               child: Center(
                                 child: SingleChildScrollView(
-                                  child: Column(children: [status, const SizedBox(height: 8), ...controls]),
+                                  child: Column(children: [...heading, ...controls]),
                                 ),
                               ),
                             ),
@@ -580,8 +591,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
                         )
                       : Column(
                           children: [
-                            status,
-                            const SizedBox(height: 8),
+                            ...heading,
                             Expanded(child: disc),
                             ...controls,
                           ],

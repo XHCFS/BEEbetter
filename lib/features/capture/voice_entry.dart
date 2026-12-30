@@ -292,7 +292,7 @@ class _VoiceEntryState extends State<VoiceEntry> {
                 children: [
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text('Voice note', style: type.headlineMedium),
+                    child: Text(entry.prompt ?? 'Voice note', style: entry.prompt == null ? type.headlineMedium : type.titleLarge),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 2, 4, 16),

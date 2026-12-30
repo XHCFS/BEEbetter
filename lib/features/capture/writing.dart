@@ -40,6 +40,7 @@ class Writing extends StatefulWidget {
     this.voices = const [],
     this.folder,
     this.prompt,
+    this.speak,
     this.step,
     this.readMood,
     this.readVoiceMood,
@@ -65,6 +66,9 @@ class Writing extends StatefulWidget {
   final List<File> voices;
   final Directory? folder;
   final String? prompt;
+
+  /// Keeps a recording and the picked mood as the whole answer, for a prompt nothing was typed under.
+  final Future<void> Function(File recording, String? mood)? speak;
   final SetStep? step;
   @override
   State<Writing> createState() => _WritingState();
@@ -137,6 +141,11 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
 
   // each recording lands at the cursor as its own note, and its words follow it
   Future<void> attach(File recording) async {
+    if (widget.speak case final speak? when this.id == null && title.text.trim().isEmpty && body.text.trim().isEmpty) {
+      await speak(recording, mood);
+      if (mounted) Navigator.pop(context, true);
+      return;
+    }
     final id = await saved();
     final name = await widget.store.attachVoice(id, recording);
     final link = '![Voice note]($name)';
@@ -672,6 +681,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                 child: RecordBar(
                   done: attach,
+                  prompt: widget.prompt,
                   idle: Align(
                     alignment: Alignment.centerLeft,
                     heightFactor: 1,
