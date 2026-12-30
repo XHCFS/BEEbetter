@@ -34,6 +34,19 @@ String mergeWords(String typed, String before, String after) {
   return typed.trim() == before ? after : join(typed, after);
 }
 
+/// Asks before deleting an entry for good.
+Future<bool> confirmDelete(BuildContext context) => _confirm(
+  context,
+  'Delete this entry?',
+  'Its words, voice notes and pictures are removed from this phone. This can’t be undone.',
+  keep: 'Keep',
+  lose: 'Delete',
+);
+
+void sayNotDeleted(BuildContext context) => ScaffoldMessenger.of(context).showSnackBar(
+  const SnackBar(content: Text('Couldn’t delete the entry. Try again.')),
+);
+
 /// Asks before leaving when the last changes couldn't be saved, so a full phone never traps the writer.
 Future<bool> confirmLeave(BuildContext context) => _confirm(
   context,
@@ -158,6 +171,20 @@ class _VoiceEntryState extends State<VoiceEntry> {
     leaving = false;
   }
 
+  Future<void> delete() async {
+    if (!await confirmDelete(context) || !mounted) return;
+    leaving = true;
+    saving?.cancel();
+    await playAlone(null);
+    try {
+      await widget.store.remove(entry.id);
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      leaving = false;
+      if (mounted) sayNotDeleted(context);
+    }
+  }
+
   Future<void> chooseMood() async {
     final picked = await pickMood(context, widget.method, entry.chosenMood ?? entry.textMood ?? entry.voiceMood);
     if (picked == null) return;
@@ -237,6 +264,10 @@ class _VoiceEntryState extends State<VoiceEntry> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(DateFormat.yMMMd().format(when)),
+          actions: [
+            IconButton(tooltip: 'Delete entry', onPressed: delete, icon: const Icon(CupertinoIcons.trash)),
+            const SizedBox(width: 4),
+          ],
         ),
         body: SafeArea(
           child: Align(

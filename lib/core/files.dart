@@ -240,6 +240,24 @@ class FileJournalStore implements JournalStore {
     return name;
   }
 
+  // takes only what the app put there, so anything else kept in the folder survives
+  @override
+  Future<void> remove(EntryId id) async {
+    final hit = (await _entries())[id];
+    if (hit == null) return;
+    final folder = hit.$1.parent;
+    await hit.$1.delete();
+    (await _entries()).remove(id);
+    _changes.add(null);
+    for (final name in ['voice', 'images']) {
+      final d = Directory(p.join(folder.path, name));
+      if (await d.exists()) await d.delete(recursive: true);
+    }
+    final legacy = File(p.join(folder.path, 'voice.wav'));
+    if (await legacy.exists()) await legacy.delete();
+    if (folder.path != dir.path && await folder.list().isEmpty) await folder.delete();
+  }
+
   @override
   Future<String> attachImage(EntryId id, File picture) async {
     final hit = (await _entries())[id] ?? (throw StateError('No entry $id'));

@@ -19,7 +19,7 @@ import '../../guide/safety.dart';
 import 'markdown_view.dart';
 import 'mood_picker.dart';
 import 'voice.dart';
-import 'voice_entry.dart' show confirmLeave;
+import 'voice_entry.dart' show confirmDelete, confirmLeave, sayNotDeleted;
 
 
 /// Puts a voice note's words on the line after its link, or at the end when the link is gone.
@@ -461,6 +461,24 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> delete() async {
+    if (!await confirmDelete(context) || !mounted) return;
+    // nothing may save the entry back while it is being removed
+    closing = true;
+    timer?.cancel();
+    guessing?.cancel();
+    stored = revision;
+    await pending;
+    await playAlone(null);
+    try {
+      await widget.store.remove(id!);
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      closing = false;
+      if (mounted) sayNotDeleted(context);
+    }
+  }
+
   Future<void> chooseMood() async {
     final picked = await pickMood(context, widget.moodMethod, mood ?? guess);
     if (picked == null || !mounted) return;
@@ -489,6 +507,8 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
             ),
           ),
           actions: [
+            if (widget.entry != null)
+              IconButton(tooltip: 'Delete entry', onPressed: delete, icon: const Icon(CupertinoIcons.trash)),
             IconButton(
               tooltip: reading ? 'Edit' : 'Read',
               icon: Icon(reading ? CupertinoIcons.pencil : CupertinoIcons.book),

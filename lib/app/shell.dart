@@ -321,8 +321,9 @@ class _ShellState extends ConsumerState<JournalShell> {
     final store = ports.store(id);
     final file = await recordVoice(source);
     if (file == null) return;
+    EntryId? entry;
     try {
-      final entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
+      entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
       final name = await store.attachVoice(entry, file, alone: true);
       final link = '![Voice note]($name)';
       await store.save((id: entry, title: '', body: link, prompt: null, step: null));
@@ -331,6 +332,7 @@ class _ShellState extends ConsumerState<JournalShell> {
       if (saved != null) unawaited(writeOut(ports, store, entry, saved, link));
     } catch (_) {
       if (mounted) sayNotSaved(context);
+      if (entry != null && (await store.voicesOf(entry)).isEmpty) await store.remove(entry);
     }
   }
 
@@ -381,8 +383,9 @@ class _ShellState extends ConsumerState<JournalShell> {
     final store = ports.store(id);
     final mood = await pickMood(source, ref.read(moodMethodProvider), null);
     if (mood == null) return;
+    EntryId? entry;
     try {
-      final entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
+      entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
       await store.setMood(entry, chosen: mood);
       remind(ports);
     } catch (_) {
@@ -391,6 +394,7 @@ class _ShellState extends ConsumerState<JournalShell> {
           const SnackBar(content: Text('Couldn’t save the mood. Check that this phone has free space.')),
         );
       }
+      if (entry != null) await store.remove(entry).catchError((_) {});
     }
   }
 

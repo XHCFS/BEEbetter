@@ -188,6 +188,9 @@ abstract interface class JournalStore {
   /// like `voice/1735600000.wav`. With [alone] the entry is marked as a voice-only entry.
   Future<String> attachVoice(EntryId id, File recording, {bool alone = false});
 
+  /// Deletes an entry with its voice notes and pictures.
+  Future<void> remove(EntryId id);
+
   /// The entry's voice notes, oldest first.
   Future<List<File>> voicesOf(EntryId id);
 

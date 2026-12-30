@@ -273,6 +273,12 @@ class PreviewStore implements JournalStore {
 
   @override
   Future<List<File>> voicesOf(EntryId id) async => [...?_voices[id]];
+  @override
+  Future<void> remove(EntryId id) async {
+    _entries.remove(id);
+    _voices.remove(id);
+    _updates.add(null);
+  }
 
   @override
   Future<String> attachImage(EntryId id, File picture) async => throw UnsupportedError('Preview entries are not saved');

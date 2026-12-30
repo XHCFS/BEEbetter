@@ -133,4 +133,24 @@ void main() {
     expect((await journals.list()).map((j) => j.settings.name), ['Me']);
   });
 
+  test('deleting an entry takes its files and leaves anything else', () async {
+    final root = await Directory.systemTemp.createTemp('bee-remove');
+    addTearDown(() => root.delete(recursive: true));
+    final store = FileJournalStore(Directory('${root.path}/j')..createSync());
+    Future<String> entry() => store.save((id: null, title: '', body: 'x', prompt: null, step: null));
+    final id = await entry();
+    await store.attachVoice(id, File('${root.path}/r.wav')..writeAsBytesSync([1]));
+    final folder = (await store.folderOf(id))!;
+    await store.remove(id);
+    expect(folder.existsSync(), isFalse);
+    expect(await store.watch((text: '')).first, isEmpty);
+
+    // an entry placed by hand at the journal's root must not take the journal with it
+    File('${root.path}/k/entry.md')..createSync(recursive: true)..writeAsStringSync('---\nid: a\ncreated: 2026-01-01T00:00:00\n---\nhi');
+    File('${root.path}/k/keep.txt').writeAsStringSync('mine');
+    final other = FileJournalStore(Directory('${root.path}/k'));
+    await other.remove('a');
+    expect(File('${root.path}/k/entry.md').existsSync(), isFalse);
+    expect(File('${root.path}/k/keep.txt').existsSync(), isTrue);
+  });
 }
