@@ -117,7 +117,7 @@ enum CombLevel {
 
   String short(DateTime d) => switch (this) {
     days => '${d.day}',
-    weeks => DateFormat('d MMM').format(d),
+    weeks => DateFormat.MMMd().format(d),
     months => DateFormat.MMM().format(d),
     years => '${d.year}',
   };

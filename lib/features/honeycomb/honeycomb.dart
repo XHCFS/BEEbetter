@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../design/bee.dart';
 import '../../design/entry_route.dart';
 import '../../design/motion.dart';
 import '../../design/hexagon.dart';
@@ -242,7 +243,9 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
                 relative = local - center(raw, cell.date);
                 if (current.unit == level && level.bucket(focus) != cell.date) {
                   // The first Monday of a quarter may be in the prior quarter.
-                  final date = cell.date.isBefore(first) ? first : cell.date;
+                  // The years view reaches back past the current decade.
+                  final early = level != CombLevel.years && cell.date.isBefore(first);
+                  final date = early ? first : cell.date;
                   setState(() => focus = date);
                 }
               },
@@ -424,11 +427,14 @@ class _Frame {
         : unit.dates(focus).toList();
     final daily = unit == CombLevel.days;
     final minWidth = (daily ? 52.0 : 82.0) * math.max(1.0, scale);
-    final columns = (width / minWidth - .5).floor().clamp(1, daily ? 7 : 4);
-    final step = math.min(width / (columns + .5), minWidth * 1.35);
+    final fits = (width / minWidth - .5).floor().clamp(1, daily ? 7 : 4);
+    // one short row sits in the middle instead of hugging the left
+    final columns = math.min(fits, dates.length);
+    final shift = dates.length > columns ? .5 : 0.0;
+    final step = math.min(width / (fits + .5), minWidth * 1.35);
     final cellHeight = step * 1.14;
     final pitch = cellHeight * .76;
-    final left = (width - (columns + .5) * step) / 2;
+    final left = (width - (columns + shift) * step) / 2;
     final rows = (dates.length / columns).ceil();
     height = (rows - 1) * pitch + cellHeight;
     for (int i = 0; i < dates.length; i++) {
@@ -527,9 +533,9 @@ class _Tile extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(cell.label, style: style),
-                      // today is named in the cell's own ink, so it reads on any honey without a new colour
+                      // the current cell is named in its own ink, so it reads on any honey without a new colour
                       if (cell.today)
-                        Text('TODAY', style: style.copyWith(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: .8, height: 1.3)),
+                        Text(unit == CombLevel.days ? 'TODAY' : 'NOW', style: style.copyWith(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: .8, height: 1.3)),
                       if (count > 0 && unit != CombLevel.days) ...[
                         const SizedBox(height: 3),
                           Text(count > 999 ? '999+' : '$count', style: style.copyWith(fontSize: 11, fontWeight: FontWeight.w600)),
@@ -600,7 +606,17 @@ class DayEntries extends StatelessWidget {
             style: Theme.of(context).textTheme.headlineMedium,
           ),
           const SizedBox(height: 16),
-          if (entries.isEmpty) const Text('No entries on this day.'),
+          if (entries.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Column(
+                children: [
+                  Bee('ride', size: 120),
+                  SizedBox(height: 16),
+                  Text('Nothing was written on this day.', textAlign: TextAlign.center),
+                ],
+              ),
+            ),
           for (final e in entries)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -609,20 +625,17 @@ class DayEntries extends StatelessWidget {
                   child: Column(
                     children: [
                       ListTile(
-                    leading: e.label == null
-                        ? null
-                        : CircleAvatar(
-                            radius: 6,
-                            backgroundColor: moodTint(e.label!),
-                          ),
-                    minLeadingWidth: 12,
-                    title: Text(e.title),
+                    title: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                     subtitle: Text(
                       [
                         DateFormat.jm().format(e.createdAt.toLocal()),
-                        if (e.label != null) e.label!,
+                        if (e.label != null && e.title != 'Feeling ${e.label}') e.label!,
                       ].join(' · '),
                     ),
+                    trailing: switch (e.tint) {
+                      final tint? => CircleAvatar(radius: 5, backgroundColor: tint),
+                      null => null,
+                    },
                     onTap: () async {
                       final changed = await open(source, e.id);
                       if (changed && context.mounted) Navigator.pop(context);

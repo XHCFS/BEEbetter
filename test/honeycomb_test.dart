@@ -109,12 +109,12 @@ void main() {
 
     await pinch(95, 44);
     expect(find.text('Jan – Mar 2024'), findsOneWidget);
-    center = tester.getCenter(find.text('19 Feb'));
+    center = tester.getCenter(find.text('Feb 19'));
     await pinch(44, 95);
     expect(find.text('February 2024'), findsOneWidget);
     center = tester.getCenter(find.text('16'));
     await pinch(40, 110);
-    expect(find.text('No entries on this day.'), findsOneWidget);
+    expect(find.text('Nothing was written on this day.'), findsOneWidget);
   });
   testWidgets('Labels work at 200% without gestures or motion', (tester) async {
     await mount(tester, scale: 2, calm: true);
@@ -136,5 +136,36 @@ void main() {
     expect(find.text('2024'), findsNWidgets(2));
     expect(find.text('2020'), findsNothing);
     expect(find.text('2025'), findsNothing);
+  });
+  testWidgets('pinching into a year before this decade opens that year', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: SizedBox(
+            width: 360,
+            child: Honeycomb(
+              entries: [CombEntry(id: 'old', createdAt: DateTime(2018, 5, 2), title: 'Old')],
+              today: DateTime(2026, 12, 30),
+              onOpen: (_, _) async => false,
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Years'));
+    await tester.pumpAndSettle();
+    final center = tester.getCenter(find.text('2018'));
+    final a = await tester.startGesture(center - const Offset(40, 0), pointer: 1);
+    final b = await tester.startGesture(center + const Offset(40, 0), pointer: 2);
+    for (var i = 1; i <= 8; i++) {
+      await a.moveTo(center - Offset(40 + i * 7, 0));
+      await b.moveTo(center + Offset(40 + i * 7, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
+    expect(find.text('2018'), findsOneWidget);
+    expect(find.text('May'), findsOneWidget);
   });
 }
