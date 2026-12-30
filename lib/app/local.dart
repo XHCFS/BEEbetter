@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
 import '../ai/meaning.dart';
+import '../ai/model.dart';
 import '../ai/speech.dart';
 import '../ai/text_mood.dart';
 import '../ai/voice_mood.dart';
@@ -15,9 +16,13 @@ import '../guide/guide.dart';
 class LocalPorts implements AppPorts {
   LocalPorts._(this.journals, this.guide, this.speech);
 
-  TextMood? _mood;
-  VoiceMood? _voice;
-  Meaning? _meaning;
+  late final _mood = _Once(() async => TextMood(await _model('text/emotion'), await _vocab()));
+  late final _voice = _Once(() async => VoiceMood(await _model('voice/emotion')));
+  late final _meaning = _Once(() async => Meaning(await _model('meaning/minilm'), await _vocab()));
+
+  static Future<int> _model(String name) async =>
+      openModel((await rootBundle.load('assets/models/$name.onnx')).buffer.asUint8List());
+  static Future<String> _vocab() => rootBundle.loadString('assets/models/text/vocab.txt');
 
   static Future<LocalPorts> open(Directory root) async {
     final journals = FileJournals(root);
@@ -41,26 +46,20 @@ class LocalPorts implements AppPorts {
   FileJournalStore store(JournalId journal) => _stores.putIfAbsent(journal, () => journals.store(journal));
   @override
   Future<String?> readMood(String text) async {
-    _mood ??= TextMood(
-      (await rootBundle.load('assets/models/text/emotion.onnx')).buffer.asUint8List(),
-      await rootBundle.loadString('assets/models/text/vocab.txt'),
-    );
-    return _mood!.read(text);
+    final mood = await _mood();
+    return mood.read(text);
   }
 
   @override
   Future<String?> readVoiceMood(File wav) async {
-    _voice ??= VoiceMood((await rootBundle.load('assets/models/voice/emotion.onnx')).buffer.asUint8List());
-    return _voice!.read(await wav.readAsBytes());
+    final voice = await _voice();
+    return voice.read(await wav.readAsBytes());
   }
 
   @override
   Future<List<EntryId>> related(String query, List<EntrySummary> among) async {
-    _meaning ??= Meaning(
-      (await rootBundle.load('assets/models/meaning/minilm.onnx')).buffer.asUint8List(),
-      await rootBundle.loadString('assets/models/text/vocab.txt'),
-    );
-    return _meaning!.related(query, [for (final e in among) (e.id, '${e.title}\n${e.body}')]);
+    final meaning = await _meaning();
+    return meaning.related(query, [for (final e in among) (e.id, '${e.title}\n${e.body}')]);
   }
 
   @override
@@ -71,4 +70,15 @@ class LocalPorts implements AppPorts {
       return false;
     }
   }
+}
+
+/// Opens something heavy on first use and shares it, trying again next time if that failed.
+class _Once<T> {
+  _Once(this.open);
+  final Future<T> Function() open;
+  Future<T>? _got;
+  Future<T> call() => _got ??= open().onError<Object>((e, s) {
+    _got = null;
+    Error.throwWithStackTrace(e, s);
+  });
 }

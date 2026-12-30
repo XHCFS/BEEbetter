@@ -1,12 +1,13 @@
 import 'dart:io';
 
 import 'package:beebetter/ai/meaning.dart';
+import 'package:beebetter/ai/model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('finds entries by meaning, not shared words', () async {
     final m = Meaning(
-      File('assets/models/meaning/minilm.onnx').readAsBytesSync(),
+      await openModel(File('assets/models/meaning/minilm.onnx').readAsBytesSync()),
       File('assets/models/text/vocab.txt').readAsStringSync(),
     );
     const docs = {

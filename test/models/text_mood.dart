@@ -1,13 +1,14 @@
 import 'dart:io';
 
 import 'package:beebetter/ai/text_mood.dart';
+import 'package:beebetter/ai/model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // needs the ONNX Runtime library on the loader path, see the test command in tools/test_models.sh
 void main() {
   test('reads clear moods from journal sentences', () async {
     final mood = TextMood(
-      File('assets/models/text/emotion.onnx').readAsBytesSync(),
+      await openModel(File('assets/models/text/emotion.onnx').readAsBytesSync()),
       File('assets/models/text/vocab.txt').readAsStringSync(),
     );
     expect(await mood.read('I miss my grandmother. Her birthday would have been today.'), 'sad');

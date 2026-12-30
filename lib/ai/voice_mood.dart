@@ -1,23 +1,29 @@
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:onnxruntime/onnxruntime.dart';
 
+import 'model.dart';
+
 /// Reads how a voice note sounds with a small HuBERT emotion model, on the device.
 // shortcut: on acted speech from new speakers this model picks the right one of four moods 48% of the time
 // and 63% when at least 60% sure, so only sure answers are kept; replace it once a stronger small model is found
 class VoiceMood {
-  VoiceMood(Uint8List model) {
-    OrtEnv.instance.init();
-    _session = OrtSession.fromBuffer(model, OrtSessionOptions());
-  }
+  /// Takes the address from [openModel].
+  VoiceMood(this._model);
 
   static const labels = ['angry', 'happy', 'neutral', 'sad'];
   static const _rate = 16000, _window = 10 * _rate, _windows = 6;
-  late final OrtSession _session;
+  final int _model;
 
   /// The mood of 16 kHz mono 16-bit PCM [wav] audio, or null when the model is unsure.
   Future<String?> read(Uint8List wav) async {
+    final model = _model;
+    return Isolate.run(() => _judge(model, wav));
+  }
+
+  static String? _judge(int model, Uint8List wav) {
     final pcm = samples(wav);
     if (pcm.length < _rate) return null;
     final sum = List.filled(labels.length, 0.0);
@@ -26,14 +32,7 @@ class VoiceMood {
       final part = pcm.sublist(at, min(at + _window, pcm.length));
       if (part.length < _rate && n > 0) break;
       final input = OrtValueTensor.createTensorWithDataList(part, [1, part.length]);
-      final run = OrtRunOptions();
-      final out = await _session.runAsync(run, {'input_values': input});
-      final logits = ((out!.first!.value as List).first as List).cast<double>();
-      input.release();
-      run.release();
-      for (final v in out) {
-        v?.release();
-      }
+      final logits = (runModel(model, {'input_values': input}).first as List).cast<double>();
       final top = logits.reduce(max);
       final exps = [for (final l in logits) exp(l - top)];
       final total = exps.reduce((a, b) => a + b);

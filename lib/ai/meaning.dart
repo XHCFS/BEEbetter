@@ -1,38 +1,36 @@
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:onnxruntime/onnxruntime.dart';
 
+import 'model.dart';
 import 'wordpiece.dart';
 
 /// Finds entries close in meaning to a search, with the all-MiniLM-L6-v2 sentence model on the device.
 class Meaning {
-  Meaning(Uint8List model, String vocab) : _words = WordPiece(vocab) {
-    OrtEnv.instance.init();
-    _session = OrtSession.fromBuffer(model, OrtSessionOptions());
-  }
+  /// Takes the address from [openModel].
+  Meaning(this._model, String vocab) : _words = WordPiece(vocab);
 
   final WordPiece _words;
-  late final OrtSession _session;
+  final int _model;
   // shortcut: vectors live in memory and are rebuilt after a restart; store them beside entries if journals grow large
   final _cache = <String, (int, Float32List)>{};
 
   /// A unit-length vector for [text]: the mean of the model's token vectors.
   Future<Float32List> embed(String text) async {
     final ids = _words.encode(text, max: 256);
+    final model = _model;
+    return Isolate.run(() => _vector(model, ids));
+  }
+
+  static Float32List _vector(int model, List<int> ids) {
     final n = ids.length;
-    final inputs = {
+    final tokens = (runModel(model, {
       'input_ids': OrtValueTensor.createTensorWithDataList(Int64List.fromList(ids), [1, n]),
       'attention_mask': OrtValueTensor.createTensorWithDataList(Int64List(n)..fillRange(0, n, 1), [1, n]),
       'token_type_ids': OrtValueTensor.createTensorWithDataList(Int64List(n), [1, n]),
-    };
-    final run = OrtRunOptions();
-    final out = await _session.runAsync(run, inputs);
-    final tokens = ((out!.first!.value as List).first as List).cast<List>();
-    for (final v in [...inputs.values, ...out]) {
-      v?.release();
-    }
-    run.release();
+    }).first as List).cast<List>();
     final v = Float32List(tokens.first.length);
     for (final t in tokens) {
       for (var i = 0; i < v.length; i++) {
