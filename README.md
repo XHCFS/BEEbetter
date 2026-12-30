@@ -1,29 +1,57 @@
-# BEEbetter v2
+# BEEbetter
 
-**This branch is a session-only UI preview. Closing the app clears the preview journals, answers and entries. Use sample data.** The previous implementation remains on the local `journal` branch.
+A private journal for Android. Write or speak, answer a short prompt when you want one, and see how you have been feeling over time. Everything stays on your phone.
 
-## Run locally
+[Website](https://xhcfs.github.io/beebetter/) | [Privacy policy](https://xhcfs.github.io/beebetter/privacy.html) | [Request a feature](https://github.com/XHCFS/beebetter/issues/new)
 
-Use Flutter 3.50.4 as pinned in the [workflow](.github/workflows/flutter_ci_cd.yml).
+BEEbetter is coming soon to Google Play.
+
+<p>
+  <img src="store/screens/01-today.png" width="24%" alt="The Today page with a daily prompt">
+  <img src="store/screens/02-typed.png" width="24%" alt="Writing an entry">
+  <img src="store/screens/03-insights-month.png" width="24%" alt="Moods over a month">
+  <img src="store/screens/04-journal.png" width="24%" alt="The journal as a honeycomb calendar">
+</p>
+
+## What it does
+
+- **Writing and voice notes.** Entries are Markdown files. Voice notes are transcribed on the phone.
+- **Adaptive prompts.** More than 300 prompts based on well-studied techniques, in packs you can edit and share.
+- **Emotion tracking.** Log one emotion or several, or accept a suggestion read from what you wrote or said.
+- **Insights and search.** Follow your mood over time and find entries by meaning.
+- **Habits.** Streaks and reminders are optional, and a plain mode turns them off.
+- **Several journals.** Each one can be locked with your fingerprint, face or PIN.
+
+## Promises
+
+- **On device.** There are no accounts, servers, ads or trackers. The app downloads something only when you choose to add a transcription model.
+- **No charge.** Every feature is free.
+- **Open source.** The code is available under the MIT license.
+
+## Building
+
+You need Flutter 3.50.4 and the Android SDK. The app runs on Android 7.0 and later.
 
 ```sh
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d linux
+flutter run
 ```
 
-With a populated package cache, use `flutter pub get --offline` and add `--no-pub` to the other commands.
+`sh tools/test_models.sh` runs the tests that load the bundled models. It needs Linux.
 
-## Integration
+The code is in `lib/`: `features` holds the pages, `guide` the prompts, `habit` the streaks, `ai` the on-device models, `core` and `app` the storage, reminders and navigation, and `design` the shared look. The full product description is in [design/PRODUCT.md](design/PRODUCT.md).
 
-- `lib/main.dart` installs the session adapter from `lib/app/preview.dart`. Replace the Riverpod override for `portsProvider` to connect production services. The temporary interfaces are in `lib/app/ports.dart`.
-- Setup collects goals, the optional WHO-5, daily time and capture preferences. Plain journals bypass planning. The preview guide supplies example prompts and reasons. Real exercise selection, source citations and routine progress belong to the guide implementation.
-- Today switches journals and opens setup. The lock requests device authentication on supported platforms. On a shared device anyone authorized by that device can unlock it.
-- Journal presents the same entries through Honeycomb, Calendar, Timeline and local substring search. The text editor autosaves to the active preview store. File persistence, transcription, semantic search and persistent habit state await integration.
+## Contributing
 
-See the [product specification](design/PRODUCT.md) and [motion specification](design/MOTION.md) for the full release scope.
+Contributions and feature requests are welcome. Open an [issue](https://github.com/XHCFS/beebetter/issues) to suggest a feature, report a problem or discuss a larger change before you start. For code, send a pull request to `main` with `flutter analyze` and `flutter test` passing.
 
-## Asset notices
+## License
 
-The bundled Noto Sans font is distributed under the [SIL Open Font License](assets/fonts/OFL.txt). The [WHO-5 questionnaire](assets/setup/who5.json) carries a separate license. World Health Organization. *The World Health Organization-Five Well-Being Index (WHO-5)*. Geneva, 2024. WHO/UCN/MSD/MHE/2024.1. © WHO 2024. The one-item-at-a-time presentation is shared under [CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/). No WHO endorsement is implied. [Official English instrument](https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf).
+BEEbetter is released under the [MIT License](LICENSE). Some bundled material has its own terms:
+
+- The Inter and Noto Sans fonts use the SIL Open Font License ([Inter](assets/fonts/OFL-Inter.txt), [Noto Sans](assets/fonts/OFL.txt)).
+- The [WHO-5 questionnaire](assets/setup/who5.json) is from World Health Organization. *The World Health Organization-Five Well-Being Index (WHO-5)*. Geneva, 2024. WHO/UCN/MSD/MHE/2024.1. © WHO 2024, [CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/). It is shown one item at a time, and no WHO endorsement is implied. See the [official English version](https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf).
+
+BEEbetter is a journal, not a medical device or a crisis service.
