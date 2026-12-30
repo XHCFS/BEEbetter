@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/packs.dart';
 import '../../app/ports.dart';
+import '../../design/tokens.dart';
 import 'editor.dart';
 
 class PackBrowser extends ConsumerStatefulWidget {
@@ -79,13 +80,12 @@ class _Packs extends ConsumerState<PackBrowser> {
                               pack.name,
                               style: Theme.of(context).textTheme.headlineMedium,
                             ),
-                            Text('By ${pack.author}'),
+                            const SizedBox(height: 2),
+                            Text('By ${pack.author}', style: Theme.of(context).textTheme.bodySmall),
+                            if (pack.description.isNotEmpty) ...[const SizedBox(height: 12), Text(pack.description)],
                             const SizedBox(height: 12),
-                            Text(pack.description),
-                            const Divider(),
-                            Text(pack.ordered ? 'In order' : 'Flexible order'),
                             Text(
-                              pack.weekdays.isEmpty
+                              '${pack.ordered ? 'In order' : 'Any order'} · ${pack.weekdays.isEmpty
                                   ? 'Every day'
                                   : ([
                                       for (final d
@@ -99,21 +99,28 @@ class _Packs extends ConsumerState<PackBrowser> {
                                           'Sat',
                                           'Sun',
                                         ][d - 1],
-                                    ]).join(' · '),
+                                    ]).join(', ')}',
+                              style: Theme.of(context).textTheme.bodySmall,
                             ),
                             const SizedBox(height: 16),
+                            const Divider(),
+                            const SizedBox(height: 4),
                           ],
                         );
                       }
                       if (i > pack.prompts.length) {
-                        return FilledButton(
-                          onPressed: () => Navigator.pop(context, true),
-                          child: Text(action),
+                        return Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: FilledButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(action),
+                          ),
                         );
                       }
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: Text('$i'),
+                        minLeadingWidth: 24,
+                        leading: Text('$i', style: Theme.of(context).textTheme.bodySmall),
                         title: Text(pack.prompts[i - 1]),
                       );
                     },
@@ -170,6 +177,7 @@ class _Packs extends ConsumerState<PackBrowser> {
     return Scaffold(
       appBar: AppBar(title: const Text('Prompt packs')),
       body: SafeArea(
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 660),
@@ -184,7 +192,7 @@ class _Packs extends ConsumerState<PackBrowser> {
                   data: (packs) {
                     final items = packs.reversed.toList();
                     return ListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
                       itemCount: items.length + 1,
                       itemBuilder: (_, index) {
                         if (index == 0) {
@@ -221,15 +229,19 @@ class _Packs extends ConsumerState<PackBrowser> {
                                     'File import and export are unavailable in this preview.',
                                   ),
                                 ),
-                              if (busy) const LinearProgressIndicator(),
+                              if (busy) const Padding(padding: EdgeInsets.only(top: 16), child: LinearProgressIndicator()),
+                              const SizedBox(height: 20),
                             ],
                           );
                         }
                         final p = items[index - 1];
                         final active = settings.packIds.contains(p.id);
-                        return Card(
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Card(
                           child: ListTile(
                             leading: Icon(
+                              color: active ? BeeTheme.honey : null,
                               active
                                   ? CupertinoIcons.checkmark_circle_fill
                                   : CupertinoIcons.square_stack_3d_up,
@@ -266,6 +278,8 @@ class _Packs extends ConsumerState<PackBrowser> {
                             trailing: p.builtIn && !supported
                                 ? null
                                 : PopupMenuButton<String>(
+                                    tooltip: 'More for ${p.name}',
+                                    icon: const Icon(CupertinoIcons.ellipsis),
                                     enabled: !busy,
                                     onSelected: (v) => run(
                                       () => v == 'edit' ? edit(p) : export(p),
@@ -283,6 +297,7 @@ class _Packs extends ConsumerState<PackBrowser> {
                                         ),
                                     ],
                                   ),
+                          ),
                           ),
                         );
                       },

@@ -103,11 +103,17 @@ class _EditorState extends State<PackEditor> {
                   const Text(
                     'Use on selected days, or leave empty for every day.',
                   ),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 6,
+                    runSpacing: 6,
                     children: [
                       for (var d = 1; d <= 7; d++)
                         FilterChip(
+                          // seven fit one row on a phone without the tick
+                          showCheckmark: false,
+                          labelPadding: EdgeInsets.zero,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                           label: Text(
                             const [
                               'Mon',
@@ -175,6 +181,7 @@ class _EditorState extends State<PackEditor> {
                     icon: const Icon(CupertinoIcons.add),
                     label: const Text('Add prompt'),
                   ),
+                  const SizedBox(height: 12),
                   FilledButton(
                     onPressed: review,
                     child: const Text('Review pack'),
