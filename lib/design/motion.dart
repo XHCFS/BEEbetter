@@ -1,9 +1,12 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/physics.dart';
+import 'package:material_ui/material_ui.dart' show ChipAnimationStyle;
 
 /// Unit mass. Responses target the first visually settled frame, not the
 /// asymptotic end of the spring.
 abstract final class Motion {
+  /// Chips turn from dark to light in one step: faded, their label would vanish halfway.
+  static final chip = ChipAnimationStyle(selectAnimation: const AnimationStyle(duration: Duration.zero));
   static final snappy = SpringDescription.withDampingRatio(
     mass: 1,
     stiffness: 900,
@@ -27,12 +30,12 @@ abstract final class Motion {
   static const fadeIn = Duration(milliseconds: 150);
   static const fadeOut = Duration(milliseconds: 100);
   static const press = Duration(milliseconds: 80);
-  static const pressedScale = .97;
-  static const stagger = Duration(milliseconds: 30);
-  static const maxStaggerItems = 6;
 
   /// Things below moving to make room for something new.
   static const settle = Duration(milliseconds: 220);
+  static const pressedScale = .97;
+  static const stagger = Duration(milliseconds: 30);
+  static const maxStaggerItems = 6;
   static const fadeCurve = Curves.easeOut;
 
   static SpringSimulation spring(

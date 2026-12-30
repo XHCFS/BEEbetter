@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../design/motion.dart';
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
 import '../capture/mood_picker.dart';
@@ -108,6 +109,7 @@ class _SetupState extends State<Setup> {
     children: [
       for (final v in list)
         ChoiceChip(
+          chipAnimationStyle: Motion.chip,
           label: Text('$v'),
           selected: v == selected,
           onSelected: (_) => setState(() => change(v)),

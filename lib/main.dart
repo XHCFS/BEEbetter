@@ -54,7 +54,9 @@ class _BeeBetterState extends ConsumerState<BeeBetter> {
   @override
   Widget build(BuildContext context) => MaterialApp.router(
     routerConfig: router,
-    builder: (_, child) => KeyboardRoom(child: child!),
+    // the change is faded as one picture, since on their own some words turn later than the page behind them
+    themeAnimationDuration: Duration.zero,
+    builder: (_, child) => ThemeFade(child: KeyboardRoom(child: child!)),
     title: 'BEEbetter',
     debugShowCheckedModeBanner: false,
     themeMode: ref.watch(appearanceProvider),

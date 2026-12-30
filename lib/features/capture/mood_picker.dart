@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../design/motion.dart';
 import '../../app/prefs.dart';
 import '../../core/emotions.dart';
 import '../../design/tokens.dart';
@@ -357,6 +358,7 @@ class _MoodSheetState extends State<_MoodSheet> {
                     children: [
                       for (final p in plutchik)
                         ChoiceChip(
+                          chipAnimationStyle: Motion.chip,
                           avatar: CircleAvatar(radius: 6, backgroundColor: Color(p.color)),
                           label: Text(_title(p.name)),
                           selected: felt.containsKey(p.name),
@@ -416,6 +418,7 @@ class _MoodSheetState extends State<_MoodSheet> {
     children: [
       for (final c in cores)
         ChoiceChip(
+          chipAnimationStyle: Motion.chip,
           avatar: CircleAvatar(
             radius: 6,
             backgroundColor: moodTint(

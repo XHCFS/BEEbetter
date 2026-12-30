@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../design/motion.dart';
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
 import '../capture/mood_picker.dart';
@@ -312,6 +313,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
           children: [
             for (final m in ThemeMode.values)
               ChoiceChip(
+                chipAnimationStyle: Motion.chip,
                 label: Text(switch (m) {
                   ThemeMode.system => 'System',
                   ThemeMode.light => 'Light',

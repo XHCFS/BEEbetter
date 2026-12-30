@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import '../../design/motion.dart';
 import '../../app/packs.dart';
 
 class PackEditor extends StatefulWidget {
@@ -110,6 +111,7 @@ class _EditorState extends State<PackEditor> {
                     children: [
                       for (var d = 1; d <= 7; d++)
                         FilterChip(
+                          chipAnimationStyle: Motion.chip,
                           // seven fit one row on a phone without the tick
                           showCheckmark: false,
                           labelPadding: EdgeInsets.zero,

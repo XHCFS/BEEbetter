@@ -143,6 +143,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
             for (final unit in CombLevel.values)
               Press(
                 builder: (_) => ChoiceChip(
+                  chipAnimationStyle: Motion.chip,
                   label: Text(switch (unit) {
                     CombLevel.days => 'Days',
                     CombLevel.weeks => 'Weeks',
