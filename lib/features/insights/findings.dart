@@ -36,10 +36,18 @@ final _small = {
       .split(' '),
 };
 
+final _crisis = Expando<bool>();
+
+/// Whether an entry sounds like a crisis, kept as the page asks more than once.
+bool _sounds(EntrySummary e) => _crisis[e] ??= soundsLikeCrisis('${e.title} ${e.body}');
+
+/// Whether an entry was heavy, by its mood or by words that sound like a crisis, whatever mood they were given.
+bool _hard(EntrySummary e) => isHeavy(moodOf(e)) || _sounds(e);
+
 /// The words an entry is about: once each, without web addresses, small words or feelings.
 /// An entry that sounds like a crisis gives none, so its words never come back as a pattern.
 Set<String> _topics(EntrySummary e) => {
-  if (!soundsLikeCrisis('${e.title} ${e.body}'))
+  if (!_sounds(e))
     for (final m in RegExp(r"[\p{L}]{4,}", unicode: true).allMatches('${e.title} ${plainText(e.body)}'.replaceAll(RegExp(r'(https?://|www\.)\S+'), ' ').toLowerCase()))
       if (!_small.contains(m[0]) && emotionOf(m[0]!) == null) m[0]!,
 };
@@ -98,20 +106,23 @@ class Findings {
       if (ago < 28 && mood != null) {
         final half = ago < 14 ? now2 : before2;
         half.$1.add(mood);
-        if (isHeavy(mood)) half.$2.add(mood);
+        if (_hard(e)) half.$2.add(mood);
       }
       if (ago < 90 && mood != null) {
         for (final w in _topics(e)) {
           (topics[w] ??= []).add(e);
         }
-        season[ago] ??= mood;
         moodDays++;
-        if (isHeavy(mood)) heavyDays++;
+        if (_hard(e)) heavyDays++;
+      }
+      if (ago < 90) {
+        if (mood != null) season[ago] ??= isHeavy(mood);
+        if (_sounds(e)) season[ago] = true;
       }
       if (written.add(DateTime(t.year, t.month, t.day))) weekdays[t.weekday - 1]++;
       if (mood != null) {
         moods[partOf(t)]++;
-        if (isHeavy(mood)) heavy[partOf(t)]++;
+        if (_hard(e)) heavy[partOf(t)]++;
       }
     }
     total = all.length;
@@ -145,20 +156,19 @@ class Findings {
   final now2 = (<String>[], <String>[]), before2 = (<String>[], <String>[]);
   // the entries of the last 90 days that hold a word
   final topics = <String, List<EntrySummary>>{};
-  // the newest mood of each of the last 90 days, today first
-  final season = List<String?>.filled(90, null);
+  // whether each of the last 90 days was heavy by its newest mood or held crisis words, today first
+  final season = List<bool?>.filled(90, null);
   int moodDays = 0, heavyDays = 0;
 
   /// Whether the week was hard enough that the page should keep its jokes to itself.
   bool get hardWeek {
-    final known = month.sublist(23).nonNulls;
-    return known.isNotEmpty && known.where(isHeavy).length * 2 >= known.length ||
-        _crisisIn(7);
+    final known = season.take(7).nonNulls;
+    return known.isNotEmpty && known.where((h) => h).length * 2 >= known.length || _crisisIn(7);
   }
 
   /// Whether an entry of the last [lately] days sounds like a crisis, whatever its mood says.
   /// Nothing on the page may then call that time light.
-  bool _crisisIn(int lately) => days.sublist(30 - lately).expand((d) => d).any((e) => soundsLikeCrisis('${e.title} ${e.body}'));
+  bool _crisisIn(int lately) => days.sublist(30 - lately).expand((d) => d).any(_sounds);
 
   /// The last week told in a few sentences.
   List<String> get weekStory {
@@ -170,7 +180,7 @@ class Findings {
     }
     final felt = counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!));
     // the days with a mood, oldest first, and which of them were heavy
-    final heavy = [for (var i = 23; i < 30; i++) if (month[i] case final m?) (i, isHeavy(m))];
+    final heavy = [for (var i = 23; i < 30; i++) if (season[29 - i] case final h?) (i, h)];
     final last = heavy.where((d) => d.$2).lastOrNull;
     final minds = weekTopics.keys.where((w) => weekTopics[w]! > 1).toList()..sort((a, b) => weekTopics[b]!.compareTo(weekTopics[a]!));
     return [
@@ -224,17 +234,17 @@ class Findings {
   String? monthsTakeaway(Span span) {
     final found = [
       for (final (m, entries) in months(span))
-        if (entries.map(moodOf).whereType<String>().toList() case final l when l.isNotEmpty) (m, l.where(isHeavy).length, l.length),
+        if (entries.where((e) => moodOf(e) != null).toList() case final l when l.isNotEmpty) (m, l.where(_hard).length, l.length, entries.any(_sounds)),
     ];
     final all = found.fold(0, (n, m) => n + m.$3), hard = found.fold(0, (n, m) => n + m.$2);
     if (all < 3) return null;
     final known = found.where((m) => m.$3 >= 5).toList()..sort((a, b) => (b.$2 / b.$3).compareTo(a.$2 / a.$3));
     if (known.length > 1 && _apart((known.first.$2, known.first.$3), (known.last.$2, known.last.$3))) {
       // named only when no other month ties or goes further, the ones with few moods included
-      double share((DateTime, int, int) m) => m.$2 / m.$3;
+      double share((DateTime, int, int, bool) m) => m.$2 / m.$3;
       final top = known.first, low = known.last;
       final heaviest = found.every((m) => m == top || share(m) < share(top)) ? DateFormat.MMMM().format(top.$1) : null;
-      final lightest = found.every((m) => m == low || share(m) > share(low)) ? DateFormat.MMMM().format(low.$1) : null;
+      final lightest = !low.$4 && found.every((m) => m == low || share(m) > share(low)) ? DateFormat.MMMM().format(low.$1) : null;
       if (heaviest != null) return '$heaviest was the heaviest month${lightest == null ? '' : ', and $lightest the lightest'}.';
       if (lightest != null) return '$lightest was the lightest month.';
     }
@@ -280,7 +290,7 @@ class Findings {
     final found = <bool>[];
     for (var ago = 1; ago < season.length && found.length < 12; ago++) {
       final next = season.sublist(max(0, ago - 3), ago).nonNulls;
-      if (isHeavy(season[ago]) && next.isNotEmpty) found.add(next.any((m) => !isHeavy(m)));
+      if (season[ago] == true && next.isNotEmpty) found.add(next.contains(false));
     }
     return found.length >= 4 && found.where((e) => e).length * 2 > found.length ? found : null;
   }
@@ -294,7 +304,7 @@ class Findings {
     ];
     if (old.isEmpty) return null;
     // the text is read last and only until one fits, as a long journal would take a while
-    bool fits((EntrySummary, DateTime) f) => plainText(f.$1.body).length >= 40 && !soundsLikeCrisis('${f.$1.title} ${f.$1.body}');
+    bool fits((EntrySummary, DateTime) f) => plainText(f.$1.body).length >= 40 && !_sounds(f.$1);
     final date = DateTime.utc(now.year, now.month, now.day);
     final turn = date.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay % old.length;
     final pick =
