@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io' show File;
-import 'dart:ui';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
@@ -564,42 +563,36 @@ class _ShellState extends ConsumerState<JournalShell> {
           const SizedBox(width: 4),
         ],
       ),
-      extendBody: true,
-      // a frosted bar the pages scroll under, with a hairline on top
-      bottomNavigationBar: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: Theme.of(context).dividerTheme.color!, width: 0.5)),
+      // a hairline on top sets it apart from the page
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Theme.of(context).dividerTheme.color!, width: 0.5)),
+        ),
+        child: NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (i) {
+            if (i == tab) return;
+            FocusManager.instance.primaryFocus?.unfocus();
+            unawaited(playAlone(null));
+            setState(() => tab = i);
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(CupertinoIcons.sun_max),
+              selectedIcon: Icon(CupertinoIcons.sun_max_fill),
+              label: 'Today',
             ),
-            child: NavigationBar(
-              selectedIndex: tab,
-              onDestinationSelected: (i) {
-                if (i == tab) return;
-                FocusManager.instance.primaryFocus?.unfocus();
-                unawaited(playAlone(null));
-                setState(() => tab = i);
-              },
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(CupertinoIcons.sun_max),
-                  selectedIcon: Icon(CupertinoIcons.sun_max_fill),
-                  label: 'Today',
-                ),
-                NavigationDestination(
-                  icon: Icon(CupertinoIcons.book),
-                  selectedIcon: Icon(CupertinoIcons.book_fill),
-                  label: 'Journal',
-                ),
-                NavigationDestination(
-                  icon: Icon(CupertinoIcons.chart_bar),
-                  selectedIcon: Icon(CupertinoIcons.chart_bar_fill),
-                  label: 'Insights',
-                ),
-              ],
+            NavigationDestination(
+              icon: Icon(CupertinoIcons.book),
+              selectedIcon: Icon(CupertinoIcons.book_fill),
+              label: 'Journal',
             ),
-          ),
+            NavigationDestination(
+              icon: Icon(CupertinoIcons.chart_bar),
+              selectedIcon: Icon(CupertinoIcons.chart_bar_fill),
+              label: 'Insights',
+            ),
+          ],
         ),
       ),
       body: SafeArea(
