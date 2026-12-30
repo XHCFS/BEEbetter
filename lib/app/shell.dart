@@ -56,12 +56,10 @@ class _GateState extends ConsumerState<JournalGate>
     super.dispose();
   }
 
-  // reminders follow journal settings and are planned again on every return to the app
-  void remind() => unawaited(reschedule(ref.read(portsProvider)).catchError((_) {}));
-
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) remind();
+    // Android sets alarms on the thread that draws, so they wait until there is nothing to see
+    if (state == AppLifecycleState.paused) unawaited(reschedule(ref.read(portsProvider)).catchError((_) {}));
     if (state == AppLifecycleState.paused && !authenticating) {
       away++;
       if (unlocked != null) setState(() => unlocked = null);
@@ -199,8 +197,9 @@ class _GateState extends ConsumerState<JournalGate>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(journalsProvider, (_, next) {
-      if (next.hasValue) remind();
+    ref.listen(journalsProvider, (before, now) {
+      bool remind(AsyncValue<List<JournalInfo>>? all) => all?.value?.any((j) => j.settings.enabled(Habit.reminders)) ?? false;
+      if ((before?.hasValue ?? false) && remind(now) && !remind(before)) unawaited(allowReminders().catchError((_) {}));
     });
     return _build(context);
   }
@@ -373,7 +372,6 @@ class _ShellState extends ConsumerState<JournalShell> {
       final name = await store.attachVoice(entry, file, alone: true);
       final link = '![Voice note]($name)';
       await store.save((id: entry, title: '', body: link, prompt: null, step: null));
-      remind(ports);
       final saved = (await store.voicesOf(entry)).where((f) => f.path.endsWith(name)).firstOrNull;
       if (saved != null) unawaited(writeOut(ports, store, entry, saved, link));
     } catch (_) {
@@ -421,8 +419,6 @@ class _ShellState extends ConsumerState<JournalShell> {
     if (mounted && soundsLikeCrisis(words)) unawaited(showSupport(context, afterEntry: true));
   }
 
-  void remind(AppPorts ports) => unawaited(reschedule(ports).catchError((_) {}));
-
   // a mood on its own, for days when there is nothing to write
   Future<void> logMood(BuildContext source) async {
     final ports = ref.read(portsProvider);
@@ -433,7 +429,6 @@ class _ShellState extends ConsumerState<JournalShell> {
     try {
       entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
       await store.setMood(entry, chosen: mood);
-      remind(ports);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -513,9 +508,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         },
       ),
     );
-    final changed = await Navigator.push(source, route);
-    remind(ports);
-    return changed ?? false;
+    return await Navigator.push(source, route) ?? false;
   }
 
   @override
@@ -666,7 +659,6 @@ class _ShellState extends ConsumerState<JournalShell> {
         remindAt: (minute) async {
           final ports = ref.read(portsProvider);
           await ports.journals.update(id, settings.copyWith(reminder: minute));
-          remind(ports);
         },
       );
     }

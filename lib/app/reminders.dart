@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -9,7 +10,7 @@ import 'ports.dart';
 typedef Reminder = ({int id, DateTime at, String title, String body});
 
 /// The reminders for the coming week: none on a day already written, none for plain journals.
-/// Planned again on every open, so a week away lets them lapse instead of piling up.
+/// Planned again every time the app is left, so a week away lets them lapse instead of piling up.
 List<Reminder> plan(List<(JournalInfo, List<EntrySummary>)> journals, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final out = <Reminder>[];
@@ -40,6 +41,27 @@ List<Reminder> plan(List<(JournalInfo, List<EntrySummary>)> journals, DateTime n
 
 final _notes = FlutterLocalNotificationsPlugin();
 var _ready = false;
+// null until the first plan, as an earlier run may have left some
+List<Reminder>? _set;
+
+Future<void> _open() async {
+  if (_ready) return;
+  await _notes.initialize(
+    settings: const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
+    ),
+  );
+  _ready = true;
+}
+
+/// Asks to show reminders, once someone turns them on.
+Future<void> allowReminders() async {
+  if (!Platform.isAndroid && !Platform.isIOS) return;
+  await _open();
+  await _notes.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+  await _notes.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true);
+}
 
 /// Replaces every scheduled reminder with this week's plan. Only phones can schedule.
 Future<void> reschedule(AppPorts ports) async {
@@ -48,19 +70,12 @@ Future<void> reschedule(AppPorts ports) async {
   final reminders = plan([
     for (final j in journals) (j, await ports.store(j.id).watch((text: '')).first),
   ], DateTime.now());
-  if (!_ready) {
-    await _notes.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
-      ),
-    );
-    _ready = true;
+  if (listEquals(reminders, _set)) return;
+  await _open();
+  // one still showing has done its job once the app was opened
+  for (final n in await _notes.getActiveNotifications()) {
+    if (n.id case final id?) await _notes.cancel(id: id);
   }
-  await _notes.cancelAll();
-  if (reminders.isEmpty) return;
-  await _notes.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
-  await _notes.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()?.requestPermissions(alert: true);
   const details = NotificationDetails(
     android: AndroidNotificationDetails('reminders', 'Writing reminders', importance: Importance.defaultImportance),
     iOS: DarwinNotificationDetails(),
@@ -76,4 +91,10 @@ Future<void> reschedule(AppPorts ports) async {
       body: r.body,
     );
   }
+  // the ones no longer planned go last, as Android may stop the app in the middle and would leave none
+  final planned = {for (final r in reminders) r.id};
+  for (final old in await _notes.pendingNotificationRequests()) {
+    if (!planned.contains(old.id)) await _notes.cancel(id: old.id);
+  }
+  _set = reminders;
 }
