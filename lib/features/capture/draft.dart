@@ -5,10 +5,10 @@ import 'dart:typed_data';
 /// Samples a second, and samples behind one loudness bar.
 const rate = 16000, beat = 1120;
 
-/// One stretch of recording.
+/// One stretch of recording, twice: with its background turned down, and just as it was heard.
 class Take {
-  const Take(this.file, this.samples, this.bars);
-  final File file;
+  const Take(this.clean, this.raw, this.samples, this.bars);
+  final File clean, raw;
   final int samples;
 
   /// How loud it was at every [beat], from 0 to 1.

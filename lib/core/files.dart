@@ -135,6 +135,11 @@ JournalSettings settingsFromJson(Object? json) {
   );
 }
 
+/// The sound of [note] before its background was turned down, kept only until its words are written out.
+/// Cleaned speech is nicer to hear, but whisper makes more mistakes on it when the room was loud.
+/// It never enters a journal: it stays in the phone's folder for temporary files, [temp], which is cleared at the next start.
+File asHeard(File note, Directory temp) => File(p.join(temp.path, 'bee-heard-${p.basename(note.path)}'));
+
 /// The entries of one journal, each a folder `YYYY/MM/DD/<time>_<slug>/` holding `entry.md`.
 /// Entries are read once into memory and kept in step with every save.
 class FileJournalStore implements JournalStore {
@@ -231,6 +236,9 @@ class FileJournalStore implements JournalStore {
       await recording.copy(target.path);
       await recording.delete();
     }
+    // the words can be read from the note too, so this one may get lost on the way
+    final heard = asHeard(recording, recording.parent);
+    if (await heard.exists()) await heard.rename(asHeard(target, recording.parent).path).catchError((_) => heard);
     if (alone && old.type != 'Voice') {
       final e = old.withMood(type: 'Voice');
       await writeAtomic(file, formatEntry(e, edited: DateTime.now()));

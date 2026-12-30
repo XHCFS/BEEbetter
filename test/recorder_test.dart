@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:beebetter/core/files.dart' show asHeard;
 import 'package:beebetter/features/capture/draft.dart';
 import 'package:beebetter/features/capture/recorder.dart';
 import 'package:beebetter/features/capture/seek_bar.dart';
@@ -170,7 +171,7 @@ void main() {
   });
 
   group('a draft is like a tape', () {
-    Take take(int samples, double loud) => Take(File('$loud'), samples, List.filled((samples / beat).ceil(), loud));
+    Take take(int samples, double loud) => Take(File('$loud'), File('$loud'), samples, List.filled((samples / beat).ceil(), loud));
     List<(double, int, int)> parts(Draft d) => [for (final p in d.parts) (p.take.bars.first, p.from, p.to)];
     final first = Draft().over(0, take(100000, .1));
 
@@ -203,9 +204,10 @@ void main() {
   });
 
   testWidgets('what a closed app left behind goes, and nothing else', (t) async {
-    for (final name in ['bee-take-1.wav', 'bee-draft-2.wav', 'other.wav']) {
+    for (final name in ['bee-take-1.wav', 'bee-take-1.wav.clean', 'bee-draft-2.wav', 'other.wav']) {
       File('${dir.path}/$name').writeAsBytesSync([1]);
     }
+    asHeard(File('3.wav'), dir).writeAsBytesSync([1]);
     await t.runAsync(clearTakes);
     expect([for (final f in dir.listSync()) f.uri.pathSegments.last], ['other.wav']);
   });
@@ -382,6 +384,22 @@ void main() {
     await gone(t);
   });
 
+  testWidgets('a note is kept even when its untouched sound can’t be', (t) async {
+    upright(t);
+    RecordPlatform.instance = Mic()..samples = rate;
+    File? saved;
+    await t.pumpWidget(MaterialApp(
+      home: Builder(builder: (c) => TextButton(onPressed: () async => saved = await recordVoice(c), child: const Text('Open'))),
+    ));
+    await tapOn(t, 'Open', 'Recording');
+    await tapOn(t, CupertinoIcons.pause_fill, CupertinoIcons.scissors);
+    dir.listSync().firstWhere((f) => f.path.contains('bee-take') && f.path.endsWith('.wav')).deleteSync();
+    await t.tap(find.text('Save'));
+    await until(t, () => saved != null);
+    expect((saved!.lengthSync(), asHeard(saved!, dir).existsSync()), (44 + 2 * rate, false));
+    await gone(t);
+  });
+
   testWidgets('a voice note is wound back, recorded over, cut, undone and saved', (t) async {
     final mic = RecordPlatform.instance = Mic();
     final scrub = <MethodCall>[];
@@ -442,8 +460,10 @@ void main() {
     final s = sound(saved!);
     expect(s.length, 4 * rate);
     expect((s[rate], s[5 * rate ~/ 2], s[7 * rate ~/ 2]), (1000, 2000, 1000));
-    // nothing else is left
-    await until(t, () => dir.listSync().length == 1);
+    // what is left is the note, and its untouched sound for the words
+    final kept = {saved!.path, asHeard(saved!, dir).path};
+    await until(t, () => dir.listSync().length == kept.length);
+    expect({for (final f in dir.listSync()) f.path}, kept);
     await gone(t);
   });
 }

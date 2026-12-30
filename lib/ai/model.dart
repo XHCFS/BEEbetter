@@ -5,9 +5,12 @@ import 'package:onnxruntime/onnxruntime.dart';
 
 /// Opens a model in the background and returns its address, which any isolate can use.
 /// Opening takes long enough to freeze the screen, and so does unpacking what a model returns.
-Future<int> openModel(Uint8List model) => Isolate.run(() {
+/// A model that runs while the screen moves should keep to one of the [cores].
+Future<int> openModel(Uint8List model, {int? cores}) => Isolate.run(() {
   OrtEnv.instance.init();
-  return OrtSession.fromBuffer(model, OrtSessionOptions()).address;
+  final options = OrtSessionOptions();
+  if (cores != null) options.setIntraOpNumThreads(cores);
+  return OrtSession.fromBuffer(model, options).address;
 });
 
 /// Runs the model at [address] and frees everything but the plain numbers of its first output.

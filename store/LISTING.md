@@ -12,7 +12,7 @@ BEEbetter is a calm, private journal. Everything stays on your phone: no account
 WRITE OR SPEAK
 • Write freely, or answer a short daily set of prompts.
 • Record voice notes on a disc you turn by hand: wind back, listen, and say it again.
-• They are turned into text on your phone, in many languages.
+• Background noise is turned down, and your words become text, in many languages, all on your phone.
 • Each entry is a plain file you own. Export a whole journal as a zip whenever you like.
 
 PROMPTS THAT HELP

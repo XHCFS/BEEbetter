@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:path_provider/path_provider.dart';
 import 'package:whisper_ggml/whisper_ggml.dart';
 
-import '../core/files.dart' show writeAtomic;
+import '../core/files.dart' show asHeard, writeAtomic;
 
 /// On-device transcription with whisper.cpp. Models are downloaded only when the person asks,
 /// from the whisper.cpp repository, and are checked against a pinned size and SHA-256 before use.
@@ -77,13 +78,22 @@ class Speech {
     return model != null && await installed(model);
   }
 
-  /// The words in [wav], or null when no model is installed or nothing was said.
+  /// The words in [wav], or null when no model is installed or nothing was said. Throws when it can't be read.
   Future<String?> transcribe(File wav) async {
+    final heard = asHeard(wav, await getTemporaryDirectory());
+    final words = await _words(await heard.exists() ? heard : wav);
+    // stays when that failed, for the next try
+    if (await heard.exists()) await heard.delete();
+    return words;
+  }
+
+  Future<String?> _words(File wav) async {
     if (!await ready()) return null;
     final s = await settings();
     final model = s.model!;
     final result = await _whisper.transcribe(model: model, audioPath: wav.path, lang: s.lang);
-    final text = result?.transcription.text.trim() ?? '';
+    if (result == null) throw StateError('whisper failed');
+    final text = result.transcription.text.trim();
     // whisper marks stretches without speech like [BLANK_AUDIO] or (silence)
     final words = text.replaceAll(RegExp(r'\[[^\]]*\]|\([^)]*\)'), '').trim();
     return words.isEmpty ? null : words;
