@@ -132,21 +132,25 @@ void main() {
   });
 
   testWidgets('insights after a month of entries', (t) async {
-    t.view.physicalSize = const Size(1080, 4000);
+    t.view.physicalSize = const Size(1080, 8400);
     t.view.devicePixelRatio = 1080 / 412;
     addTearDown(t.view.reset);
     final now = DateTime(2026, 12, 29, 20);
-    const moods = ['calm', 'happy', 'anxious', 'sad', 'calm', 'happy', 'neutral'];
+    // a year with a heavy autumn, lighter mornings and a garden
+    const light = ['calm', 'happy', 'grateful', 'calm, hopeful', 'content', 'joyful', 'neutral'], heavy = ['anxious', 'sad', 'tired', 'sad, lonely', 'angry'];
     final rows = [
-      for (var d = 0; d < 28; d++)
-        if (d % 3 != 1)
-          EntrySummary(
-            id: '$d',
-            createdAt: DateTime(2026, 12, 29 - d, d.isEven ? 21 : 8),
-            title: '',
-            body: d.isEven && d % 4 == 0 ? 'The deadline at work kept me awake' : 'A walk in the garden with my sister',
-            chosenMood: d.isEven && d % 4 == 0 ? 'anxious' : moods[d % 7],
-          ),
+      for (var d = 0; d < 360; d++)
+        if (d % 5 != 1)
+          if (d % 7 == 3 || d % 11 == 5 || (d > 50 && d < 95 && d % 3 != 0) case final hard)
+            EntrySummary(
+              id: '$d',
+              createdAt: DateTime(2026, 12, 29 - d, hard ? 21 : [8, 9, 8, 14, 21][d % 5]),
+              title: '',
+              body: hard
+                  ? 'The deadline at work kept me awake again, and the kitchen is a mess'
+                  : 'A slow morning in the garden with my sister. We drank tea and planned nothing at all, which was the whole point.',
+              chosenMood: hard ? heavy[d % 5] : light[d % 7],
+            ),
     ];
     for (final look in Brightness.values) {
       await t.pumpWidget(RepaintBoundary(
@@ -169,7 +173,12 @@ void main() {
         ),
       ));
       await t.pumpAndSettle();
-      await shot(t, 'insights-month-${look.name}');
+      for (final span in ['6 months', 'Year', 'Month']) {
+        await t.tap(find.text(span));
+        await t.pumpAndSettle();
+        await shot(t, 'insights-$span-${look.name}');
+      }
+      await t.pumpWidget(const SizedBox());
     }
   });
 }

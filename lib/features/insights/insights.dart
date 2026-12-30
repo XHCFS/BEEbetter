@@ -1,6 +1,6 @@
 import 'dart:io' show File;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,188 +8,21 @@ import '../../app/ports.dart';
 import '../../core/emotions.dart';
 import '../../core/markdown.dart' show plainText;
 import '../../design/bee.dart';
+import '../../design/comb.dart';
+import '../../design/motion.dart';
 import '../../design/press.dart';
 import '../../design/tokens.dart';
 import '../../guide/guide.dart' show isHeavy;
 import '../browser/browser.dart' show JournalItem;
 import '../honeycomb/comb_index.dart' show moodTint;
 import '../honeycomb/honeycomb.dart' show DayEntries, OpenReflection;
+import 'findings.dart';
 
-String? moodOf(EntrySummary e) => e.chosenMood ?? e.textMood ?? e.voiceMood;
+typedef _Show = void Function(BuildContext source, DateTime date, List<EntrySummary> found, {String? title, String? heading});
 
-const parts = ['Morning', 'Afternoon', 'Evening', 'Night'];
-int partOf(DateTime t) => t.hour >= 5 && t.hour < 12
-    ? 0
-    : t.hour >= 12 && t.hour < 17
-        ? 1
-        : t.hour >= 17 && t.hour < 22
-            ? 2
-            : 3;
-
-String _cap(String s) => s[0].toUpperCase() + s.substring(1);
-
-// shortcut: English only, other languages would show their small words until they get a list of their own
-final _small = {
-  ...'about above after again against also although always another around away back because been before being below between '
-          'both came cannot come could didn does doesn doing done don down during each else even ever every feel feeling feels felt '
-          'few find first from gave get getting give goes going gone good got had has have having here hers herself himself into '
-          'isn its itself just keep kept knew know last later least less let like liked little long look looked lot lots made make '
-          'making many maybe might mine more most much must myself need needed never next nothing now off often once one only onto '
-          'other others our ours over own past perhaps put quite rather really right said same saw say see seem seemed seems several '
-          'should since some someone something sometimes soon still such take taken than that the their them then there these they '
-          'thing things think thinking this those though thought through time times today together tomorrow tonight too took toward '
-          'towards under until upon used using very want wanted was wasn way well went were what when where whether which while who '
-          'whole whom whose why will wish with without won would yes yesterday yet you your yours yourself'
-      .split(' '),
-};
-
-/// The words an entry is about: once each, without small words, feelings or the prompt's own.
-Set<String> _topics(EntrySummary e) => {
-  for (final m in RegExp(r"[\p{L}]{4,}", unicode: true).allMatches('${e.title} ${plainText(e.body)}'.toLowerCase()))
-    if (!_small.contains(m[0]) && emotionOf(m[0]!) == null) m[0]!,
-};
-
-/// What the Insights tab shows, worked out from the entries alone.
-class Findings {
-  Findings(List<EntrySummary> all, DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    final local = [for (final e in all) (e, e.createdAt.toLocal())]..sort((a, b) => b.$2.compareTo(a.$2));
-    for (final (e, t) in local) {
-      final day = DateTime(t.year, t.month, t.day);
-      final ago = today.difference(day).inDays;
-      if (ago < 7) {
-        week++;
-        weekDays.add(day);
-        words += '${e.title} ${plainText(e.body)}'.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
-      }
-      final mood = moodOf(e);
-      if (ago < 30 && mood != null) month[29 - ago] ??= mood;
-      if (ago < 30) {
-        for (final f in feelingsOf(mood)) {
-          (felt[f] ??= []).add(e);
-        }
-      }
-      if (ago < 30) hours[t.hour]++;
-      if (ago < 28 && mood != null) {
-        final half = ago < 14 ? now2 : before2;
-        half.$1.add(mood);
-        if (isHeavy(mood)) half.$2.add(mood);
-      }
-      if (ago < 90 && mood != null) {
-        for (final w in _topics(e)) {
-          final n = topics[w] ??= [0, 0];
-          n[0]++;
-          if (isHeavy(mood)) n[1]++;
-        }
-        moodDays++;
-        if (isHeavy(mood)) heavyDays++;
-      }
-      weekdays[t.weekday - 1]++;
-      if (mood != null) {
-        moods[partOf(t)]++;
-        if (isHeavy(mood)) heavy[partOf(t)]++;
-      }
-    }
-    total = all.length;
-  }
-
-  int total = 0, week = 0, words = 0;
-  final weekDays = <DateTime>{};
-  // the newest mood of each of the last 30 days, oldest first, null where none was recorded
-  final month = List<String?>.filled(30, null);
-  final weekdays = List.filled(7, 0);
-  final moods = List.filled(4, 0), heavy = List.filled(4, 0);
-
-  /// The entries behind each feeling of the last 30 days.
-  final felt = <String, List<EntrySummary>>{};
-  final hours = List.filled(24, 0);
-  // every mood and the heavy ones, for the last two weeks and the two before
-  final now2 = (<String>[], <String>[]), before2 = (<String>[], <String>[]);
-  // how many entries of the last 90 days hold a word, and how many of those were heavy
-  final topics = <String, List<int>>{};
-  int moodDays = 0, heavyDays = 0;
-
-  List<MapEntry<String, List<EntrySummary>>> get feelings =>
-      felt.entries.toList()..sort((a, b) => b.value.length.compareTo(a.value.length));
-
-  String? get feltTakeaway {
-    final top = feelings;
-    final count = top.fold(0, (n, e) => n + e.value.length);
-    if (count < 3) return null;
-    if (top.length == 1) return 'Every mood you logged was ${top.first.key}.';
-    if (top[0].value.length == top[1].value.length) return '${top.length} different feelings in 30 days.';
-    return '${_cap(top.first.key)} came up most, out of ${top.length} different feelings.';
-  }
-
-  /// What moved between the last two weeks and the two before, or null when nothing clearly did.
-  String? get changed {
-    final (a, b) = (now2, before2);
-    if (a.$1.length < 4 || b.$1.length < 4) return null;
-    final shift = a.$2.length / a.$1.length - b.$2.length / b.$1.length;
-    if (shift <= -.25) return 'The last two weeks felt lighter than the two before.';
-    if (shift >= .25) return 'The last two weeks felt heavier than the two before. Go gently.';
-    final counts = <String, int>{};
-    for (final f in a.$1.expand(feelingsOf)) {
-      counts[f] = (counts[f] ?? 0) + 1;
-    }
-    final before = b.$1.expand(feelingsOf).toSet();
-    final fresh = [for (final e in counts.entries) if (e.value >= 2 && !before.contains(e.key)) e.key];
-    return fresh.isEmpty ? null : '${_cap(fresh.first)} showed up in the last two weeks, and not in the two before.';
-  }
-
-  /// Words that turn up clearly more on heavier days, or on lighter ones.
-  List<String> wordsWith({required bool heavier}) {
-    if (moodDays < 8) return const [];
-    final usual = heavyDays / moodDays;
-    final hits = [
-      for (final MapEntry(key: w, value: n) in topics.entries)
-        if (n[0] >= 3)
-          if (n[1] / n[0] - usual case final d when heavier ? d >= .3 : d <= -.3) (w, d.abs() * n[0]),
-    ]..sort((a, b) => b.$2.compareTo(a.$2));
-    return [for (final h in hits.take(6)) h.$1];
-  }
-
-  /// The hour most entries of the month start in, once a habit shows.
-  int? get usualHour {
-    final count = hours.reduce((a, b) => a + b);
-    var top = 0;
-    for (var h = 1; h < 24; h++) {
-      if (hours[h] > hours[top]) top = h;
-    }
-    return count >= 6 && hours[top] * 5 >= count * 2 ? top : null;
-  }
-
-  bool get enough => total >= 3;
-
-  String? get monthTakeaway {
-    final known = month.whereType<String>().toList();
-    if (known.length < 3) return null;
-    final h = known.where(isHeavy).length;
-    if (h * 2 > known.length) return 'More heavy days than light ones this month. Writing them down is already a way of looking after yourself.';
-    if (h == 0) return 'No heavy days recorded this month.';
-    return 'Mostly lighter days this month, with $h heavier ${h == 1 ? 'one' : 'ones'}.';
-  }
-
-  /// Names the part of the day whose entries are clearly heavier, once each part has a few moods.
-  String? get partTakeaway {
-    final shares = [for (var i = 0; i < 4; i++) if (moods[i] >= 3) (i, heavy[i] / moods[i])];
-    if (shares.length < 2) return null;
-    shares.sort((a, b) => b.$2.compareTo(a.$2));
-    if (shares.first.$2 - shares.last.$2 < 0.3) return 'Your mood looks about the same whatever the time of day.';
-    return '${parts[shares.first.$1]} entries tend to be heavier than ${parts[shares.last.$1].toLowerCase()} ones.';
-  }
-
-  String? get weekdayTakeaway {
-    if (total < 5) return null;
-    final most = weekdays.reduce((a, b) => a > b ? a : b);
-    // 1 January 2024 was a Monday
-    final top = [for (var i = 0; i < 7; i++) if (weekdays[i] == most) '${DateFormat('EEEE').format(DateTime(2024, 1, 1 + i))}s'];
-    if (top.length > 2) return 'You write across the whole week.';
-    return 'You write most on ${top.join(' and ')}.';
-  }
-}
-
-class Insights extends StatelessWidget {
+/// Patterns in the entries, in the order they are useful: the week, the moods and their names,
+/// what goes with the lighter ones, the writer's rhythm, and an old day to end on.
+class Insights extends StatefulWidget {
   const Insights({super.key, required this.rows, required this.now, required this.open, this.reminder, this.remindAt, this.voices, this.fit, this.bringBack});
   final List<EntrySummary> rows;
   final DateTime now;
@@ -205,77 +38,93 @@ class Insights extends StatelessWidget {
   final void Function(int minute)? remindAt;
 
   @override
+  State<Insights> createState() => _InsightsState();
+}
+
+class _InsightsState extends State<Insights> {
+  late Findings f = Findings(widget.rows, widget.now);
+  Span picked = Span.month;
+
+  @override
+  void didUpdateWidget(Insights old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.rows, widget.rows) || old.now != widget.now) f = Findings(widget.rows, widget.now);
+  }
+
+  void show(BuildContext source, DateTime date, List<EntrySummary> found, {String? title, String? heading}) => Navigator.of(source).push(
+    MaterialPageRoute<void>(
+      builder: (_) => DayEntries(
+        date: date,
+        title: title,
+        heading: heading,
+        entries: [for (final e in found) e.cell],
+        open: widget.open,
+        voices: widget.voices,
+      ),
+    ),
+  );
+
+  @override
   Widget build(BuildContext context) {
+    final Insights(:now, :fit, :reminder, :remindAt) = widget;
     final type = Theme.of(context).textTheme;
-    final f = Findings(rows, now);
     final scheme = Theme.of(context).colorScheme;
-    Widget card(String title, Widget body, String? takeaway) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+    final span = f.older ? picked : Span.month;
+
+    // a card says what was found first, then shows it
+    Widget card(String topic, String? finding, List<Widget> body, {Color? color, VoidCallback? onTap}) => _Kept(
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title.toUpperCase(), style: type.labelSmall?.copyWith(letterSpacing: 0.4, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 12),
-              body,
-              if (takeaway != null) ...[
-                const SizedBox(height: 14),
-                Text(takeaway, style: type.bodyMedium),
+        color: color,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(BeeTheme.radius),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(topic.toUpperCase(), style: type.labelSmall?.copyWith(letterSpacing: 0.4, fontWeight: FontWeight.w600)),
+                if (finding != null) ...[const SizedBox(height: 8), Text(finding, style: type.titleMedium)],
+                if (body.isNotEmpty) const SizedBox(height: 16),
+                ...body,
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
-    Widget number(int n, String label) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('$n', style: type.headlineMedium),
-          Text(label, style: type.bodySmall),
-        ],
-      ),
-    );
-    final lighter = f.wordsWith(heavier: false), heavier = f.wordsWith(heavier: true);
-    Widget words(String label, List<String> found) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    Widget note(String text) => Padding(padding: const EdgeInsets.only(top: 16), child: Text(text, style: type.bodyMedium));
+    // a row of cells with their names underneath
+    Widget named(List<(String, double, String)> cells) => Row(
       children: [
-        Text(label, style: type.bodySmall),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final w in found)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(color: scheme.surfaceContainerHigh, borderRadius: BorderRadius.circular(16)),
-                child: Text(w, style: type.bodyMedium),
-              ),
-          ],
-        ),
+        for (final (name, level, label) in cells)
+          Expanded(
+            child: Column(
+              children: [
+                Hive(widest: 60, rows: [[HexCell(layers: HexCell.honey, level: level, label: label)]]),
+                const SizedBox(height: 6),
+                ExcludeSemantics(child: FittedBox(fit: BoxFit.scaleDown, child: Text(name, style: type.labelSmall))),
+              ],
+            ),
+          ),
       ],
     );
-    // offered only when the habit and the reminder are clearly apart, around midnight included
-    final hour = f.usualHour;
-    final apart = hour == null || reminder == null ? 0 : (hour * 60 - reminder!).abs();
-    final move = hour != null && remindAt != null && apart >= 90 && 1440 - apart >= 90;
-    String clockOf(int h) => DateFormat.j().format(DateTime(2024, 1, 1, h));
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
-      children: [
-        Text('Insights', style: type.headlineLarge),
-        const SizedBox(height: 20),
-        if (!f.enough)
+
+    if (!f.enough) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
+        children: [
+          Text('Insights', style: type.headlineLarge),
+          const SizedBox(height: 20),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
                   const Bee('write', size: 110),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
+                  ExcludeSemantics(child: Hive(widest: 40, rows: [[for (var i = 0; i < 3; i++) HexCell(layers: i < f.total ? HexCell.honey : const [])]])),
+                  const SizedBox(height: 16),
                   Text('Patterns appear after a few entries', style: type.titleMedium, textAlign: TextAlign.center),
                   const SizedBox(height: 6),
                   Text(
@@ -286,178 +135,409 @@ class Insights extends StatelessWidget {
                 ],
               ),
             ),
-          )
-        else ...[
-          card(
-            'Last 7 days',
-            Row(children: [number(f.week, f.week == 1 ? 'entry' : 'entries'), number(f.weekDays.length, f.weekDays.length == 1 ? 'day' : 'days'), number(f.words, 'words')]),
-            null,
           ),
-          card(
-            'Mood, last 30 days',
-            Row(
-              children: [
-                for (final m in f.month)
-                  Expanded(
-                    child: Container(
-                      height: 28,
-                      margin: const EdgeInsets.symmetric(horizontal: 1),
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final tint in {for (final f in feelingsOf(m)) moodTint(f)}) Expanded(child: ColoredBox(color: tint)),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            f.changed ?? f.monthTakeaway,
-          ),
-          if (f.felt.isNotEmpty)
-            card(
-              'What you felt',
-              Column(
-                children: [
-                  for (final MapEntry(key: mood, value: found) in f.feelings.take(6))
-                    Press(
-                      builder: (source) => InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: () => Navigator.of(source).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => DayEntries(
-                              date: now,
-                              feeling: mood,
-                              entries: [for (final e in found) e.cell],
-                              open: open,
-                              voices: voices,
-                            ),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Row(
-                            children: [
-                              SizedBox(width: 104, child: Text(_cap(mood), style: type.bodyMedium)),
-                              Expanded(
-                                child: LinearProgressIndicator(
-                                  value: found.length / f.feelings.first.value.length,
-                                  minHeight: 10,
-                                  color: moodTint(mood),
-                                  backgroundColor: Colors.transparent,
-                                  borderRadius: BorderRadius.circular(5),
-                                  semanticsLabel: '$mood, ${found.length} ${found.length == 1 ? 'time' : 'times'}',
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text('${found.length}', style: type.bodyMedium),
-                              const SizedBox(width: 6),
-                              Icon(CupertinoIcons.chevron_right, size: 14, color: scheme.onSurfaceVariant),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              f.feltTakeaway,
-            ),
-          if (lighter.isNotEmpty || heavier.isNotEmpty)
-            card(
-              'What comes with it',
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (lighter.isNotEmpty) words('On lighter days', lighter),
-                  if (lighter.isNotEmpty && heavier.isNotEmpty) const SizedBox(height: 16),
-                  if (heavier.isNotEmpty) words('On heavier days', heavier),
-                ],
-              ),
-              'Words that turn up together with a mood. It doesn’t mean they cause it.',
-            ),
-          if (fit case final fit?) card('How your prompts adapt', _Fit(fit: fit, bringBack: bringBack), null),
-          if (f.partTakeaway != null)
-            card(
-              'Time of day',
-              Column(
-                children: [
-                  for (var i = 0; i < 4; i++)
-                    if (f.moods[i] > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Row(
-                          children: [
-                            SizedBox(width: 88, child: Text(parts[i], style: type.bodyMedium)),
-                            Expanded(
-                              child: LinearProgressIndicator(
-                                value: f.heavy[i] / f.moods[i],
-                                minHeight: 8,
-                                semanticsLabel: '${parts[i]} heavy share',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  Align(alignment: Alignment.centerLeft, child: Text('Share of heavy moods', style: type.bodySmall)),
-                ],
-              ),
-              f.partTakeaway,
-            ),
-          if (f.weekdayTakeaway != null)
-            card(
-              'Days you write',
-              SizedBox(
-                height: 90,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+        ],
+      );
+    }
+
+    final story = f.weekStory;
+    final lighter = f.wordsWith(heavier: false).take(6).toList(), heavier = f.wordsWith(heavier: true).take(6).toList();
+    final eased = f.eased;
+    // offered only when the habit and the reminder are clearly apart, around midnight included
+    final hour = f.usualHour;
+    final apart = hour == null || reminder == null ? 0 : (hour * 60 - reminder).abs();
+    final move = hour != null && remindAt != null && apart >= 90 && 1440 - apart >= 90;
+    String clockOf(int h) => DateFormat.j().format(DateTime(2024, 1, 1, h));
+    final busiest = f.weekdays.reduce((a, b) => a > b ? a : b);
+    final rhythm = [
+      if (f.partTakeaway case final found?) ...[
+        Text(found, style: type.titleMedium),
+        const SizedBox(height: 16),
+        named([
+          for (var i = 0; i < 4; i++)
+            if (f.moods[i] > 0)
+              (parts[i], 1 - f.heavy[i] / f.moods[i], '${parts[i]}, ${(100 - 100 * f.heavy[i] / f.moods[i]).round()} percent lighter moods'),
+        ]),
+        const SizedBox(height: 10),
+        Text('The more honey, the more of its moods were light.', style: type.bodySmall),
+      ],
+      if (f.weekdayTakeaway case final found?) ...[
+        Text(found, style: type.titleMedium),
+        const SizedBox(height: 16),
+        named([
+          for (var i = 0; i < 7; i++)
+            // 1 January 2024 was a Monday
+            ('MTWTFSS'[i], f.weekdays[i] / busiest, '${DateFormat.EEEE().format(DateTime(2024, 1, 1 + i))}, ${f.weekdays[i]} days'),
+        ]),
+      ],
+      if (move) ...[
+        Text('You usually write around ${clockOf(hour)}.', style: type.titleMedium),
+        const SizedBox(height: 4),
+        Text('A reminder at that time may fit you better.', style: type.bodyMedium),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonal(onPressed: () => remindAt(hour * 60), child: Text('Remind me at ${clockOf(hour)}')),
+        ),
+      ],
+    ];
+    // a gap before each finding but the first
+    for (var i = rhythm.length - 1; i > 0; i--) {
+      if (rhythm[i] case Text(:final style) when style == type.titleMedium) rhythm.insert(i, const SizedBox(height: 28));
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 36),
+      children: [
+        Text('Insights', style: type.headlineLarge),
+        const SizedBox(height: 20),
+        card('Your week', null, color: scheme.primaryContainer, [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var i = 0; i < 7; i++)
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Container(
-                              height: 64 * f.weekdays[i] / f.weekdays.reduce((a, b) => a > b ? a : b),
-                              margin: const EdgeInsets.symmetric(horizontal: 6),
-                              decoration: BoxDecoration(color: BeeTheme.honey, borderRadius: BorderRadius.circular(4)),
-                            ),
-                            const SizedBox(height: 6),
-                            Text('MTWTFSS'[i], style: type.labelSmall),
-                          ],
-                        ),
-                      ),
+                    Text(story.first, style: type.titleLarge),
+                    if (story.length > 1) ...[const SizedBox(height: 8), Text(story.skip(1).join(' '), style: type.bodyMedium)],
                   ],
                 ),
               ),
-              f.weekdayTakeaway,
-            ),
-          if (move)
-            card(
-              'Your rhythm',
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('You usually write around ${clockOf(hour)}. A reminder at that time may fit you better.', style: type.bodyMedium),
-                  const SizedBox(height: 14),
-                  FilledButton.tonal(
-                    onPressed: () => remindAt!(hour * 60),
-                    child: Text('Remind me at ${clockOf(hour)}'),
+              if (!f.hardWeek) const Padding(padding: EdgeInsets.only(left: 12), child: Bee('write', size: 84)),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Hive(
+            widest: 44,
+            rows: [
+              [
+                for (var i = 23; i < 30; i++)
+                  HexCell(
+                    base: scheme.surfaceContainerLow,
+                    layers: f.days[i].isEmpty ? const [] : HexCell.honey,
+                    label: '${DateFormat.EEEE().format(f.dayAt(i))}, ${f.days[i].isEmpty ? 'nothing written' : 'journaled'}',
+                    child: Text(
+                      DateFormat.E().format(f.dayAt(i))[0],
+                      style: type.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: f.days[i].isEmpty ? scheme.onSurfaceVariant : BeeTheme.ink),
+                    ),
                   ),
-                ],
-              ),
-              null,
+              ],
+            ],
+          ),
+        ]),
+        if (f.older)
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 16),
+            child: SegmentedButton<Span>(
+              showSelectedIcon: false,
+              segments: [for (final s in Span.values) ButtonSegment(value: s, label: FittedBox(fit: BoxFit.scaleDown, child: Text(s.label)))],
+              selected: {span},
+              onSelectionChanged: (s) {
+                HapticFeedback.selectionClick();
+                setState(() => picked = s.first);
+              },
             ),
-        ],
+          ),
+        card('Mood, ${span.title}', span == Span.month ? f.changed ?? f.monthTakeaway : f.monthsTakeaway(span), [
+          AnimatedSize(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.settle,
+            alignment: Alignment.topCenter,
+            child: KeyedSubtree(
+              key: ValueKey(span),
+              child: span == Span.month ? _Days(f: f, show: show) : _Months(months: f.months(span), across: span == Span.year ? 4 : 3, show: show),
+            ),
+          ),
+        ]),
+        if (f.feelings(span) case final felt when felt.isNotEmpty)
+          card('What you felt', f.feltTakeaway(span), [
+            _Feelings(key: ValueKey(span), felt: felt, open: (source, mood, found) => show(source, now, found, title: span.title, heading: 'Feeling $mood')),
+            if (f.closerWords(span) case final words?) note(words),
+          ]),
+        if (lighter.isNotEmpty || heavier.isNotEmpty)
+          card(
+            lighter.isEmpty ? 'What goes with heavier days' : 'What goes with lighter days',
+            switch ((lighter.firstOrNull ?? heavier.first)) {
+              MapEntry(key: final w, value: final found) => () {
+                final n = found.where((e) => isHeavy(moodOf(e)) == lighter.isEmpty).length;
+                return '“${capital(w)}” was in ${found.length} entries, ${n == found.length ? 'all' : '$n'} of them ${lighter.isEmpty ? 'heavier' : 'lighter'}.';
+              }(),
+            },
+            [
+              _Words(lighter.isEmpty ? heavier : lighter, honey: lighter.isNotEmpty, show: show, now: now),
+              if (lighter.isNotEmpty && heavier.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text('And with heavier ones', style: type.bodySmall),
+                const SizedBox(height: 8),
+                _Words(heavier, honey: false, show: show, now: now),
+              ],
+              note(
+                lighter.isEmpty
+                    ? 'They turn up together. It doesn’t mean one causes the other.'
+                    : 'They turn up together. It doesn’t mean one causes the other, but the lighter ones may be worth making room for.',
+              ),
+            ],
+          ),
+        if (eased != null)
+          card(
+            'After a heavy day',
+            eased.every((e) => e)
+                ? 'Each time you wrote again after a heavy day, a lighter one came within three days.'
+                : 'When you wrote again after a heavy day, a lighter one came within three days ${eased.where((e) => e).length} times out of ${eased.length}.',
+            [
+              ExcludeSemantics(
+                child: Hive(
+                  widest: 44,
+                  rows: [
+                    // oldest first, in one row or two that interlock
+                    for (final half in eased.length > 7 ? [0, 1] : [0])
+                      [
+                        for (final (i, e) in eased.reversed.indexed)
+                          if (eased.length <= 7 || (i < (eased.length + 1) ~/ 2) == (half == 0)) HexCell(layers: e ? HexCell.honey : const []),
+                      ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text('Each cell is a heavy day you wrote again after. Honey means a lighter one came.', style: type.bodySmall),
+            ],
+          ),
+        if (rhythm.isNotEmpty) card('Your rhythm', null, rhythm),
+        if (fit != null) card('How your prompts adapt', _Fit.depth(fit), [_Fit(fit: fit, bringBack: widget.bringBack)]),
+        if (f.revisit case (final e, final ago)?)
+          Press(
+            builder: (source) => Semantics(
+              button: true,
+              child: card('A day to revisit', ago, color: scheme.primaryContainer, onTap: () => widget.open(source, e.id), [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(plainText(e.body).replaceAll(RegExp(r'\s+'), ' '), maxLines: 4, overflow: TextOverflow.ellipsis, style: type.bodyLarge),
+                          const SizedBox(height: 10),
+                          Text(
+                            '${DateFormat.yMMMMd().format(e.createdAt.toLocal())} · ${moodName(moodOf(e)!)}',
+                            style: type.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (!f.hardWeek) const Padding(padding: EdgeInsets.only(left: 12), child: Bee('ride', size: 76)),
+                  ],
+                ),
+              ]),
+            ),
+          ),
       ],
     );
   }
 }
 
+/// A card that stays built once seen, so its honey does not rise again on every scroll past.
+class _Kept extends StatefulWidget {
+  const _Kept({required this.child});
+  final Widget child;
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Padding(padding: const EdgeInsets.only(bottom: 12), child: widget.child);
+  }
+}
+
+/// The last 30 days as a comb in the colours of their moods. A day opens its entries.
+class _Days extends StatelessWidget {
+  const _Days({required this.f, required this.show});
+  final Findings f;
+  final _Show show;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    Widget day(int i) {
+      final date = f.dayAt(i), mood = f.month[i], found = f.days[i];
+      final style = type.labelMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        color: mood != null
+            ? BeeTheme.ink
+            : found.isEmpty
+            ? scheme.onSurfaceVariant
+            : scheme.onSurface,
+      );
+      // today and the start of a month are named, so the dates can be placed
+      final name = i == 29
+          ? 'TODAY'
+          : i == 0 || date.day == 1
+          ? DateFormat.MMM().format(date).toUpperCase()
+          : null;
+      return HexCell(
+        base: found.isEmpty ? scheme.surfaceContainerHigh.withValues(alpha: .45) : null,
+        layers: [for (final tint in {for (final m in feelingsOf(mood)) moodTint(m)}) (tint, 1)],
+        label: [DateFormat.MMMMd().format(date), if (mood != null) moodName(mood) else if (found.isEmpty) 'nothing written'].join(', '),
+        onTap: found.isEmpty ? null : (source) => show(source, date, found),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('${date.day}', style: style),
+            if (name != null) Text(name, style: style?.copyWith(fontSize: 8.5, fontWeight: FontWeight.w800, letterSpacing: .6, height: 1.3)),
+          ],
+        ),
+      );
+    }
+
+    return Hive(
+      rows: [
+        for (var row = 0; row < 5; row++) [for (var i = row * 6; i < row * 6 + 6; i++) day(i)],
+      ],
+    );
+  }
+}
+
+/// A cell for each month, layered with the colours of what was felt in it. A month opens its entries.
+class _Months extends StatelessWidget {
+  const _Months({required this.months, required this.across, required this.show});
+  final List<(DateTime, List<EntrySummary>)> months;
+  final int across;
+  final _Show show;
+
+  // light feelings settle at the top of a cell, heavy ones at the bottom
+  static final order = [for (final m in ['happy', 'calm', 'neutral', 'sad', 'anxious', 'angry']) moodTint(m)];
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    Widget month((DateTime, List<EntrySummary>) m) {
+      final (first, entries) = m;
+      final tints = <Color, int>{};
+      for (final tint in entries.expand((e) => feelingsOf(moodOf(e))).map(moodTint)) {
+        tints[tint] = (tints[tint] ?? 0) + 1;
+      }
+      final ink = tints.isNotEmpty
+          ? BeeTheme.ink
+          : entries.isEmpty
+          ? scheme.onSurfaceVariant
+          : scheme.onSurface;
+      return HexCell(
+        base: entries.isEmpty ? scheme.surfaceContainerHigh.withValues(alpha: .45) : null,
+        layers: [for (final tint in tints.keys.toList()..sort((a, b) => order.indexOf(a).compareTo(order.indexOf(b)))) (tint, tints[tint]!)],
+        label: '${DateFormat.yMMMM().format(first)}, ${entries.isEmpty ? 'no' : entries.length} ${entries.length == 1 ? 'entry' : 'entries'}',
+        onTap: entries.isEmpty ? null : (source) => show(source, first, entries, title: '${first.year}', heading: DateFormat.MMMM().format(first)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(DateFormat.MMM().format(first), style: type.titleSmall?.copyWith(color: ink)),
+            if (entries.isNotEmpty) Text('${entries.length}', style: type.labelSmall?.copyWith(color: ink)),
+          ],
+        ),
+      );
+    }
+
+    return Hive(
+      rows: [
+        for (var i = 0; i < months.length; i += across) [for (final m in months.skip(i).take(across)) month(m)],
+      ],
+    );
+  }
+}
+
+/// The feelings that came up most as one cluster, the most frequent in the middle and the rarer ones smaller.
+class _Feelings extends StatelessWidget {
+  const _Feelings({super.key, required this.felt, required this.open});
+  final List<MapEntry<String, List<EntrySummary>>> felt;
+  final void Function(BuildContext source, String mood, List<EntrySummary> found) open;
+
+  // how many cells each row holds, and which rank sits in each place
+  static const shapes = [
+    (rows: [1], places: [0]),
+    (rows: [2], places: [0, 1]),
+    (rows: [2, 1], places: [0, 1, 2]),
+    (rows: [1, 2, 1], places: [2, 0, 1, 3]),
+    (rows: [2, 3], places: [1, 2, 3, 0, 4]),
+    (rows: [1, 2, 3], places: [3, 0, 1, 4, 2, 5]),
+    (rows: [2, 3, 2], places: [1, 2, 6, 0, 3, 5, 4]),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final top = felt.take(7).toList();
+    final shape = shapes[top.length - 1];
+    Widget cell(int rank) {
+      final MapEntry(key: mood, value: found) = top[rank];
+      return FractionallySizedBox(
+        widthFactor: .76 + .24 * found.length / top.first.value.length,
+        heightFactor: .76 + .24 * found.length / top.first.value.length,
+        child: HexCell(
+          layers: [(moodTint(mood), 1)],
+          label: '$mood, ${found.length} ${found.length == 1 ? 'time' : 'times'}',
+          onTap: (source) => open(source, mood, found),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(capital(mood), style: type.titleSmall?.copyWith(color: BeeTheme.ink)),
+              Text('${found.length}', style: type.labelMedium?.copyWith(color: BeeTheme.ink)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    var place = 0;
+    return Hive(
+      widest: 112,
+      gap: 2,
+      rows: [
+        for (final n in shape.rows) [for (var i = 0; i < n; i++) cell(shape.places[place++])],
+      ],
+    );
+  }
+}
+
+/// Words with how many entries hold them. A word opens those entries.
+class _Words extends StatelessWidget {
+  const _Words(this.words, {required this.honey, required this.show, required this.now});
+  final List<MapEntry<String, List<EntrySummary>>> words;
+  final bool honey;
+  final _Show show;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final MapEntry(key: w, value: found) in words)
+          Press(
+            builder: (source) => ActionChip(
+              backgroundColor: honey ? scheme.primaryContainer : null,
+              label: Text.rich(
+                TextSpan(
+                  text: w,
+                  children: [TextSpan(text: '  ${found.length}', style: TextStyle(color: scheme.onSurfaceVariant))],
+                ),
+              ),
+              labelStyle: type.bodyMedium,
+              onPressed: () => show(source, now, found, title: 'Last 90 days', heading: capital(w)),
+            ),
+          ),
+      ],
+    );
+  }
+}
 
 /// What the daily prompts have learnt about the writer, and what they do with it.
 class _Fit extends StatelessWidget {
@@ -465,13 +545,20 @@ class _Fit extends StatelessWidget {
   final PromptFit fit;
   final void Function(String exercise)? bringBack;
 
+  /// Where the prompts stand, in one sentence.
+  static String depth(PromptFit fit) => fit.gentle
+      ? 'Kept light for now, since the last few days looked heavy.'
+      : switch (fit.deeperIn) {
+          null => 'Prompts go as deep as they get. You’ve earned the hard questions.',
+          final n => 'Depth ${fit.depth} of 5. ${n == 1 ? 'One more day' : '$n more days'} of journaling opens deeper questions.',
+        };
+
   // the packs name some exercises with their full method in brackets
   static String name(String exercise) => exercise.split(' (').first;
 
   @override
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final kinds = fit.answered.entries.take(4).toList();
     Widget label(String text) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 6),
@@ -482,31 +569,13 @@ class _Fit extends StatelessWidget {
       children: [
         Semantics(
           label: 'Prompt depth ${fit.depth} of 5',
-          child: Row(
-            children: [
-              for (var i = 1; i <= 5; i++)
-                Expanded(
-                  child: Container(
-                    height: 10,
-                    margin: EdgeInsets.only(right: i < 5 ? 4 : 0),
-                    decoration: BoxDecoration(
-                      color: i <= fit.depth ? BeeTheme.honey : scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                  ),
-                ),
+          excludeSemantics: true,
+          child: Hive(
+            widest: 44,
+            rows: [
+              [for (var i = 1; i <= 5; i++) HexCell(layers: i <= fit.depth ? HexCell.honey : const [])],
             ],
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          fit.gentle
-              ? 'Kept light for now, since the last few days looked heavy.'
-              : switch (fit.deeperIn) {
-                  null => 'Prompts go as deep as they get. You’ve earned the hard questions.',
-                  final n => 'Depth ${fit.depth} of 5. ${n == 1 ? 'One more day' : '$n more days'} of journaling opens deeper questions.',
-                },
-          style: type.bodyMedium,
         ),
         if (kinds.isNotEmpty) ...[
           label('What you answer, last 6 months'),
