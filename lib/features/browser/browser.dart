@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
@@ -8,14 +9,16 @@ import '../../app/ports.dart';
 import '../../core/markdown.dart';
 import '../../design/bee.dart';
 import '../../design/press.dart';
+import '../capture/voice.dart';
 import '../honeycomb/comb_index.dart';
 import '../honeycomb/honeycomb.dart';
 
 enum ViewMode { honeycomb, list }
 
 extension JournalItem on EntrySummary {
-  String get heading =>
-      title.trim().isNotEmpty ? title : prompt ?? 'Untitled entry';
+  String get heading => title.trim().isNotEmpty
+      ? title
+      : prompt ?? (type == 'Voice' ? 'Voice note' : 'Untitled entry');
   CombEntry get cell => CombEntry(
     id: id,
     createdAt: createdAt,
@@ -23,6 +26,7 @@ extension JournalItem on EntrySummary {
     chosenMood: chosenMood,
     voiceMood: voiceMood,
     textMood: textMood,
+    voice: type == 'Voice',
   );
 }
 
@@ -33,12 +37,16 @@ class Browser extends StatefulWidget {
     required this.open,
     required this.today,
     this.related,
+    this.voices,
   });
   final List<EntrySummary> entries;
   final Future<List<EntryId>> Function(String query, List<EntrySummary> among)?
   related;
   final OpenReflection open;
   final DateTime today;
+
+  /// The voice notes of an entry, so voice-only entries play right in the list.
+  final Future<List<File>> Function(EntryId id)? voices;
   @override
   State<Browser> createState() => _BrowserState();
 }
@@ -123,14 +131,16 @@ class _BrowserState extends State<Browser> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Press(
         builder: (source) => Card(
-          child: ListTile(
+          child: Column(
+            children: [
+              ListTile(
             onTap: () => widget.open(source, item.id),
             title: Text(item.heading),
             subtitle: Text(
               [
                 [
                   DateFormat.jm().format(item.createdAt.toLocal()),
-                  if (item.type == 'Voice') 'Voice note',
+                  if (item.type == 'Voice' && item.heading != 'Voice note') 'Voice note',
                   ?item.cell.label,
                 ].join(' · '),
                 if (previews[item.id]!.isNotEmpty) previews[item.id]!,
@@ -138,6 +148,13 @@ class _BrowserState extends State<Browser> {
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
             ),
+          ),
+              if (item.type == 'Voice' && widget.voices != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  child: EntryVoices(key: ValueKey(item.id), load: () => widget.voices!(item.id)),
+                ),
+            ],
           ),
         ),
       ),
@@ -183,7 +200,7 @@ class _BrowserState extends State<Browser> {
         ),
         const SizedBox(height: 16),
         if (mode == ViewMode.honeycomb)
-          Honeycomb(entries: cells, today: widget.today, onOpen: widget.open)
+          Honeycomb(entries: cells, today: widget.today, onOpen: widget.open, voices: widget.voices)
         else ...[
           TextField(
               controller: search,

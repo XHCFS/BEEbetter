@@ -263,16 +263,18 @@ class PreviewStore implements JournalStore {
     return id;
   }
 
-  final _voices = <EntryId, File>{};
+  final _voices = <EntryId, List<File>>{};
   @override
-  Future<void> attachVoice(EntryId id, File recording) async {
-    _voices[id] = recording;
-    _entries[id] = _entries[id]!.withMood(type: 'Voice');
+  Future<String> attachVoice(EntryId id, File recording) async {
+    (_voices[id] ??= []).add(recording);
+    final e = _entries[id]!;
+    if (e.title.trim().isEmpty && e.body.trim().isEmpty) _entries[id] = e.withMood(type: 'Voice');
     _updates.add(null);
+    return recording.path;
   }
 
   @override
-  Future<File?> voiceOf(EntryId id) async => _voices[id];
+  Future<List<File>> voicesOf(EntryId id) async => [...?_voices[id]];
   @override
   Future<String> attachImage(EntryId id, File picture) async => throw UnsupportedError('Preview entries are not saved');
   @override

@@ -13,8 +13,11 @@ class CombEntry {
     this.chosenMood,
     this.textMood,
     this.voiceMood,
+    this.voice = false,
   });
   final String id;
+  // a voice-only entry, played back right in the lists
+  final bool voice;
   final DateTime createdAt;
   final String title;
   final String? chosenMood;

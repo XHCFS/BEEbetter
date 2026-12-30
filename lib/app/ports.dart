@@ -184,11 +184,12 @@ abstract interface class JournalStore {
   Future<EntryId> save(EntryDraft draft);
   Future<void> setMood(EntryId id, {String? chosen, String? text, String? voice});
 
-  /// Moves a finished recording into the entry and marks the entry as a voice note.
-  Future<void> attachVoice(EntryId id, File recording);
+  /// Moves a finished recording into the entry and returns the path to write in its Markdown,
+  /// like `voice/1735600000.wav`. An entry with no words yet becomes a voice-only entry.
+  Future<String> attachVoice(EntryId id, File recording);
 
-  /// The entry's voice note, or null when it has none.
-  Future<File?> voiceOf(EntryId id);
+  /// The entry's voice notes, oldest first.
+  Future<List<File>> voicesOf(EntryId id);
 
   /// Copies a picture into the entry and returns the path to write in its Markdown, like `images/1735600000.jpg`.
   Future<String> attachImage(EntryId id, File picture);

@@ -47,17 +47,23 @@ void main() {
     expect((await reopened.watch((text: 'weighed')).first).single.prompt, 'What weighed on you?');
   });
 
-  test('a voice note moves into its entry and survives a restart with its moods', () async {
+  test('voice notes move into their entry in order and survive a restart with its moods', () async {
     final store = FileJournalStore(Directory('${root.path}/j'));
     final id = await store.save((id: null, title: '', body: '', prompt: null, step: null));
     final rec = File('${root.path}/rec.wav')..writeAsBytesSync([1, 2, 3]);
-    await store.attachVoice(id, rec);
+    final name = await store.attachVoice(id, rec);
+    expect(name, matches(RegExp(r'^voice/\d+\.wav$')));
+    await store.attachVoice(id, File('${root.path}/rec2.wav')..writeAsBytesSync([4]));
     await store.setMood(id, voice: 'sad');
     expect(rec.existsSync(), isFalse);
     final again = FileJournalStore(Directory('${root.path}/j'));
     final e = await again.load(id);
     expect([e.type, e.voiceMood], ['Voice', 'sad']);
-    expect((await again.voiceOf(id))!.readAsBytesSync(), [1, 2, 3]);
+    expect([for (final f in await again.voicesOf(id)) f.readAsBytesSync()], [[1, 2, 3], [4]]);
+    // a note added to an entry that already has words keeps it a text entry
+    final t = await store.save((id: null, title: 'Walk', body: 'Cold air', prompt: null, step: null));
+    await store.attachVoice(t, File('${root.path}/rec3.wav')..writeAsBytesSync([5]));
+    expect((await store.load(t)).type, 'Text');
   });
 
   test('export zips the journal folder as plain files', () async {
@@ -71,7 +77,7 @@ void main() {
     final names = zip.files.map((f) => f.name).toList();
     expect(names, contains('journal.json'));
     expect(names.where((n) => n.endsWith('entry.md')), hasLength(1));
-    expect(names.where((n) => n.endsWith('voice.wav')), hasLength(1));
+    expect(names.where((n) => n.contains('voice/') && n.endsWith('.wav')), hasLength(1));
     expect(names.where((n) => n.endsWith('.tmp')), isEmpty);
     final md = zip.files.firstWhere((f) => f.name.endsWith('entry.md'));
     expect(String.fromCharCodes(md.content), contains('Still water'));

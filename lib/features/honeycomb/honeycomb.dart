@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../../design/entry_route.dart';
 import '../../design/motion.dart';
 import '../../design/hexagon.dart';
 import '../../design/press.dart';
+import '../capture/voice.dart';
 import 'comb_index.dart';
 
 typedef OpenReflection = Future<bool> Function(BuildContext source, String id);
@@ -23,7 +25,9 @@ class Honeycomb extends StatefulWidget {
     required this.today,
     required this.onOpen,
     this.todayKey,
+    this.voices,
   });
+  final Future<List<File>> Function(String id)? voices;
   final List<CombEntry> entries;
   final DateTime today;
   final OpenReflection onOpen;
@@ -116,7 +120,7 @@ class _HoneycombState extends State<Honeycomb> with TickerProviderStateMixin {
       source: source,
       hexagon: true,
       builder: (_) =>
-          DayEntries(date: d, entries: entries, open: widget.onOpen),
+          DayEntries(date: d, entries: entries, open: widget.onOpen, voices: widget.voices),
     );
     await Navigator.of(context).push(route);
   }
@@ -576,10 +580,12 @@ class DayEntries extends StatelessWidget {
     required this.date,
     required this.entries,
     required this.open,
+    this.voices,
   });
   final DateTime date;
   final List<CombEntry> entries;
   final OpenReflection open;
+  final Future<List<File>> Function(String id)? voices;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -600,7 +606,9 @@ class DayEntries extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: Press(
                 builder: (source) => Card.filled(
-                  child: ListTile(
+                  child: Column(
+                    children: [
+                      ListTile(
                     leading: e.label == null
                         ? null
                         : CircleAvatar(
@@ -619,6 +627,13 @@ class DayEntries extends StatelessWidget {
                       final changed = await open(source, e.id);
                       if (changed && context.mounted) Navigator.pop(context);
                     },
+                  ),
+                      if (e.voice && voices != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                          child: EntryVoices(key: ValueKey(e.id), load: () => voices!(e.id)),
+                        ),
+                    ],
                   ),
                 ),
               ),

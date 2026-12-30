@@ -11,6 +11,9 @@ import '../design/entry_route.dart';
 import '../design/tokens.dart';
 import '../design/press.dart';
 import '../features/browser/browser.dart';
+import '../core/markdown.dart';
+import '../features/capture/voice.dart';
+import '../features/capture/voice_entry.dart';
 import '../features/capture/writing.dart';
 import '../features/insights/insights.dart';
 import '../features/setup/setup.dart';
@@ -303,15 +306,44 @@ class _ShellState extends ConsumerState<JournalShell> {
     super.dispose();
   }
 
+  // a voice-only entry: the recording, then its mood and words worked out in the background
+  Future<void> speak(BuildContext source) async {
+    final file = await recordVoice(source);
+    if (file == null) return;
+    final ports = ref.read(portsProvider);
+    final store = ports.store(id);
+    final entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
+    final name = await store.attachVoice(entry, file);
+    final link = '![Voice note]($name)';
+    await store.save((id: entry, title: '', body: link, prompt: null, step: null));
+    final saved = (await store.voicesOf(entry)).where((f) => f.path.endsWith(name)).firstOrNull;
+    if (saved == null) return;
+    unawaited(ports.readVoiceMood(saved).then((m) {
+      if (m != null) return store.setMood(entry, voice: m);
+    }).catchError((_) {}));
+    final words = await ports.speech?.transcribe(saved).catchError((_) => null);
+    if (words == null || words.trim().isEmpty) return;
+    await store.save((id: entry, title: '', body: afterLink(link, link, words), prompt: null, step: null));
+    final read = await ports.readMood(words).catchError((_) => null);
+    if (read != null) await store.setMood(entry, text: read);
+    // spoken words get the same gentle check as written ones
+    if (soundsLikeCrisis(words) && source.mounted) await showSupport(source, afterEntry: true);
+  }
+
   Future<bool> write(
     BuildContext source, {
     EntrySummary? entry,
     DailyPrompt? prompt,
-    bool speak = false,
   }) async {
     final ports = ref.read(portsProvider);
     final store = ports.store(id);
     final method = ref.read(moodMethodProvider);
+    if (entry?.type == 'Voice') {
+      return await Navigator.of(source).push<bool>(MaterialPageRoute(
+            builder: (_) => VoiceEntry(store: store, entry: entry!, method: method, readVoiceMood: ports.readVoiceMood),
+          )) ??
+          false;
+    }
     final route = EntryRoute<bool>(
       source: source,
       builder: (_) => Writing(
@@ -324,7 +356,6 @@ class _ShellState extends ConsumerState<JournalShell> {
         transcribe: ports.speech?.transcribe,
         concern: () => showSupport(source, afterEntry: true),
         moodMethod: method,
-        speak: speak,
         openLinked: (title) async {
           final all = await store.watch((text: '')).first;
           final hit = all.where((e) => e.title.trim().toLowerCase() == title.toLowerCase()).firstOrNull;
@@ -446,6 +477,7 @@ class _ShellState extends ConsumerState<JournalShell> {
                 if (tab == 1) {
                   return Browser(
                     entries: rows,
+                    voices: ref.read(portsProvider).store(id).voicesOf,
                     related: ref.read(portsProvider).related,
                     today: now,
                     open: (source, key) => write(
@@ -504,12 +536,37 @@ class _ShellState extends ConsumerState<JournalShell> {
                               icon: CupertinoIcons.mic_fill,
                               label: 'Voice note',
                               honey: true,
-                              onTap: () => write(source, speak: true),
+                              onTap: () => speak(source),
                             ),
                           ),
                         ),
                       ],
                     ),
+                    for (final e in rows.where((e) => e.type == 'Voice' && DateUtils.isSameDay(e.createdAt.toLocal(), now)))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Press(
+                          builder: (source) => Card(
+                            child: Column(
+                              children: [
+                                ListTile(
+                                  leading: const Icon(CupertinoIcons.waveform),
+                                  title: Text('Voice note · ${DateFormat.jm().format(e.createdAt.toLocal())}'),
+                                  subtitle: switch (plainText(e.body).trim()) {
+                                    '' => null,
+                                    final words => Text(words, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  },
+                                  onTap: () => write(source, entry: e),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                                  child: EntryVoices(key: ValueKey(e.id), load: () => ref.read(portsProvider).store(id).voicesOf(e.id)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     if (temporary)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 16),

@@ -43,8 +43,32 @@ void main() {
         ),
       ),
     ));
-    expect(find.text('Online pictures are not loaded'), findsOneWidget);
+    expect(find.text('Online files are not loaded'), findsOneWidget);
     expect(find.text('Picture not found'), findsOneWidget);
     expect(find.byType(Image), findsNothing);
+  });
+  testWidgets('voice notes play inline from the entry folder only', (t) async {
+    final root = Directory.systemTemp.createTempSync('bee-voice');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final folder = Directory('${root.path}/entry')..createSync();
+    Directory('${folder.path}/voice').createSync();
+    for (final n in ['1', '2']) {
+      File('${folder.path}/voice/$n.wav').writeAsBytesSync(List.filled(44 + 32000, 0));
+    }
+    File('${root.path}/other.wav').writeAsBytesSync([1]);
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: EntryMarkdown(
+            folder: folder,
+            text: 'Morning\n\n![Voice note](voice/1.wav)\n\nfirst words\n\n![Voice note](voice/2.wav)\n\n![Voice note](../other.wav)',
+          ),
+        ),
+      ),
+    ));
+    expect(t.takeException(), isNull);
+    expect(find.byTooltip('Play voice note'), findsNWidgets(2));
+    expect(find.text('first words'), findsOneWidget);
+    expect(find.text('Voice note not found'), findsOneWidget);
   });
 }

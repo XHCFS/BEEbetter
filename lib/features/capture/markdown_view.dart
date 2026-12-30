@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/markdown.dart';
 import '../../design/tokens.dart';
 import '../honeycomb/comb_index.dart' show moodTint;
+import 'voice.dart';
 
 const calloutIcons = {
   'gratitude': CupertinoIcons.heart_fill,
@@ -122,12 +123,13 @@ class EntryMarkdown extends StatelessWidget {
     );
   }
 
-  // pictures come only from the entry's own folder: nothing is fetched from the network and no path leaves the folder
+  // pictures and voice notes come only from the entry's own folder: nothing is fetched from the network and no path leaves the folder
   Widget _picture(BuildContext context, Uri uri, String? alt) {
     final dir = folder;
     final path = dir == null || uri.hasScheme
         ? null
         : p.normalize(p.join(dir.path, Uri.decodeComponent(uri.path)));
+    final audio = uri.path.toLowerCase().endsWith('.wav');
     if (path == null ||
         !p.isWithin(dir!.path, path) ||
         !File(path).existsSync()) {
@@ -140,12 +142,14 @@ class EntryMarkdown extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(CupertinoIcons.photo, size: 18),
+            Icon(audio ? CupertinoIcons.waveform : CupertinoIcons.photo, size: 18),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 uri.hasScheme
-                    ? 'Online pictures are not loaded'
+                    ? 'Online files are not loaded'
+                    : audio
+                    ? 'Voice note not found'
                     : (alt?.isNotEmpty == true ? alt! : 'Picture not found'),
               ),
             ),
@@ -153,6 +157,8 @@ class EntryMarkdown extends StatelessWidget {
         ),
       );
     }
+    // voice notes use picture syntax, which other Markdown apps also show as an audio player
+    if (audio) return VoicePlayer(key: ValueKey(path), file: File(path));
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: ClipRRect(

@@ -94,7 +94,7 @@ void main() {
     await record();
     await t.runAsync(() async => words.last.complete('Walked by the river'));
     await frames();
-    expect(find.text('Walked by the river'), findsOneWidget);
+    expect(find.textContaining('Walked by the river'), findsOneWidget);
     await t.tap(find.text('Done'));
     await frames();
 
@@ -106,7 +106,9 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
     await frames();
-    final bodies = {for (final e in await store.watch((text: '')).first) e.body: e};
+    // each body is the voice note line followed by its words
+    final bodies = {for (final e in await store.watch((text: '')).first) e.body.split('\n\n').last.trim(): e};
+    expect(bodies.values.every((e) => e.body.startsWith('![Voice note](')), isTrue);
     expect(bodies.keys, containsAll(['Walked by the river', 'Thinking about tomorrow']));
     expect(bodies['Walked by the river']!.textMood, 'calm');
     expect(bodies['Thinking about tomorrow']!.textMood, 'calm');

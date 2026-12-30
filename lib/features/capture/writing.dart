@@ -20,6 +20,14 @@ import 'mood_picker.dart';
 import 'voice.dart';
 
 
+/// Puts a voice note's words on the line after its link, or at the end when the link is gone.
+String afterLink(String text, String link, String words) {
+  final i = text.indexOf(link);
+  if (i < 0) return text.trim().isEmpty ? words : '${text.trimRight()}\n\n$words';
+  final end = i + link.length;
+  return '${text.substring(0, end)}\n\n$words${text.substring(end)}';
+}
+
 class Writing extends StatefulWidget {
   const Writing({
     super.key,
@@ -33,7 +41,6 @@ class Writing extends StatefulWidget {
     this.concern,
     this.openLinked,
     this.moodMethod = MoodMethod.quick,
-    this.speak = false,
   });
   final JournalStore store;
   final Future<String?> Function(String text)? readMood;
@@ -46,9 +53,6 @@ class Writing extends StatefulWidget {
   /// Opens the entry a `[[title]]` link points to.
   final void Function(String title)? openLinked;
   final MoodMethod moodMethod;
-
-  /// Opens recording straight away instead of the keyboard.
-  final bool speak;
   final EntrySummary? entry;
   final String? prompt;
   final SetStep? step;
@@ -63,7 +67,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   late String? mood = widget.entry?.chosenMood;
   late bool reading = widget.entry?.body.trim().isNotEmpty ?? false;
   Directory? folder;
-  File? voice;
+  List<File> voices = const [];
   bool transcribing = false, untranscribed = false;
   Timer? timer;
   int revision = 0, stored = 0;
@@ -75,8 +79,8 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (id case final id?) {
-      widget.store.voiceOf(id).then((f) {
-        if (mounted) setState(() => voice = f);
+      widget.store.voicesOf(id).then((f) {
+        if (mounted) setState(() => voices = f);
       }, onError: (_) {});
       widget.store.folderOf(id).then((d) {
         if (mounted) setState(() => folder = d);
@@ -98,12 +102,19 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     return id;
   }
 
+  // each recording lands at the cursor as its own note, and its words follow it
   Future<void> attach(File recording) async {
     final id = await saved();
-    await widget.store.attachVoice(id, recording);
-    final file = await widget.store.voiceOf(id);
-    if (mounted) setState(() => voice = file);
-    if (file != null && widget.transcribe != null) unawaited(words(id, file));
+    final name = await widget.store.attachVoice(id, recording);
+    final link = '![Voice note]($name)';
+    if (mounted) {
+      insertBlock('$link\n');
+      changed(body.text);
+    }
+    final all = await widget.store.voicesOf(id);
+    if (mounted) setState(() => voices = all);
+    final file = all.where((f) => f.path.endsWith(name)).firstOrNull;
+    if (file != null && widget.transcribe != null) unawaited(words(id, file, link));
     if (file != null) {
       unawaited(
         widget.readVoiceMood
@@ -173,16 +184,14 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
 
   // the transcript joins whatever was already typed and is saved like typing
   // when the editor was closed meanwhile, the words go straight into the saved entry
-  Future<void> words(EntryId id, File file) async {
+  Future<void> words(EntryId id, File file, String link) async {
     setState(() => transcribing = true);
     String? text;
     try {
       text = await widget.transcribe!(file);
       if (!mounted && text != null) {
         final e = await widget.store.load(id);
-        final joined = e.body.trim().isEmpty
-            ? text
-            : '${e.body.trimRight()}\n\n$text';
+        final joined = afterLink(e.body, link, text);
         await widget.store.save((
           id: id,
           title: e.title,
@@ -204,9 +213,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
       untranscribed = text == null;
     });
     if (text == null) return;
-    body.text = body.text.trim().isEmpty
-        ? text
-        : '${body.text.trimRight()}\n\n$text';
+    body.text = afterLink(body.text, link, text);
     changed(body.text);
   }
 
@@ -477,14 +484,13 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                             padding: const EdgeInsets.only(bottom: 24),
                             child: Text(widget.prompt!, style: text.titleLarge),
                           ),
-                        if (voice case final voice?)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 20),
-                            child: VoicePlayer(
-                              key: ValueKey(voice.path),
-                              file: voice,
+                        // while editing every note plays from here, while reading only notes the text doesn't place
+                        for (final voice in voices)
+                          if (!reading || !body.text.contains(voice.path.split('/').last))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: VoicePlayer(key: ValueKey(voice.path), file: voice),
                             ),
-                          ),
                         if (transcribing)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 16),
@@ -512,6 +518,8 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                             const SizedBox(height: 16),
                           ],
                           EntryMarkdown(
+                            // the Markdown redraws only on new text, so a folder that loads later needs a fresh widget
+                            key: ValueKey(folder?.path),
                             text: body.text,
                             folder: folder,
                             openEntry: widget.openLinked,
@@ -531,7 +539,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                           const SizedBox(height: 16),
                           TextField(
                             controller: body,
-                            autofocus: widget.entry == null && !widget.speak,
+                            autofocus: widget.entry == null,
                             onChanged: changed,
                             minLines: 12,
                             maxLines: null,
@@ -552,7 +560,6 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
                 child: RecordBar(
                   done: attach,
-                  autoStart: widget.speak,
                   idle: Align(
                     alignment: Alignment.centerLeft,
                     heightFactor: 1,

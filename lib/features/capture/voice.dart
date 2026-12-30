@@ -4,171 +4,43 @@ import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:record/record.dart';
 
 import '../../design/tokens.dart';
+import 'recorder.dart';
 
-String clock(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+export 'recorder.dart' show clock, recordVoice;
 
-/// The microphone button, and while recording a bar with the time, a live level and stop.
-/// Records 16 kHz mono WAV, the format the on-device mood and transcription models read.
-class RecordBar extends StatefulWidget {
-  const RecordBar({super.key, required this.done, required this.idle, this.autoStart = false});
+/// The honey voice-note button beside [idle]; it opens the recording studio and hands back what was kept.
+class RecordBar extends StatelessWidget {
+  const RecordBar({super.key, required this.done, required this.idle});
   final Future<void> Function(File recording) done;
   final Widget idle;
 
-  /// Starts recording as soon as the bar appears, for entries begun by voice.
-  final bool autoStart;
   @override
-  State<RecordBar> createState() => _RecordBarState();
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: idle),
+      const SizedBox(width: 8),
+      // voice is a first-class way to journal, so it gets the one honey button on the bar
+      FilledButton.icon(
+        onPressed: () async {
+          final file = await recordVoice(context);
+          if (file != null) await done(file);
+        },
+        style: FilledButton.styleFrom(
+          backgroundColor: BeeTheme.honey,
+          foregroundColor: BeeTheme.ink,
+          minimumSize: const Size(0, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+        ),
+        icon: const Icon(CupertinoIcons.mic_fill, size: 18),
+        label: const Text('Voice note'),
+      ),
+    ],
+  );
 }
 
-class _RecordBarState extends State<RecordBar> {
-  // made on the first tap, so opening the editor never touches the microphone
-  AudioRecorder? recorder;
-  StreamSubscription<Amplitude>? levels;
-  Timer? ticker;
-  DateTime? started;
-  double level = 0;
-  bool saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // wait for the opening animation so the permission prompt doesn't land mid-flight
-    if (widget.autoStart) Future.delayed(const Duration(milliseconds: 450), () => mounted ? start() : null);
-  }
-
-  Future<void> start() async {
-    final recorder = this.recorder ??= AudioRecorder();
-    if (!await recorder.hasPermission()) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Microphone access is off. You can turn it on in system settings.')),
-        );
-      }
-      return;
-    }
-    final dir = await getTemporaryDirectory();
-    final path = '${dir.path}/bee-${DateTime.now().microsecondsSinceEpoch}.wav';
-    await recorder.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1), path: path);
-    levels = recorder.onAmplitudeChanged(const Duration(milliseconds: 80)).listen(
-      // decibels from about -50 (quiet room) to 0 (loud) mapped to 0 to 1
-      (a) => setState(() => level = ((a.current + 50) / 50).clamp(0, 1)),
-    );
-    ticker = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
-    setState(() => started = DateTime.now());
-  }
-
-  Future<void> stop({bool keep = true}) async {
-    levels?.cancel();
-    ticker?.cancel();
-    setState(() => saving = keep);
-    try {
-      if (!keep) {
-        await recorder!.cancel();
-        return;
-      }
-      final path = await recorder!.stop();
-      if (path != null) await widget.done(File(path));
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t save the recording. Try again.')));
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          started = null;
-          saving = false;
-        });
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    levels?.cancel();
-    ticker?.cancel();
-    recorder?.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final type = Theme.of(context).textTheme;
-    final on = started != null;
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      child: !on
-          ? Row(
-              key: const ValueKey('idle'),
-              children: [
-                Expanded(child: widget.idle),
-                const SizedBox(width: 8),
-                // voice is a first-class way to journal, so it gets the one honey button on the bar
-                FilledButton.icon(
-                  onPressed: start,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: BeeTheme.honey,
-                    foregroundColor: BeeTheme.ink,
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                  ),
-                  icon: const Icon(CupertinoIcons.mic_fill, size: 18),
-                  label: const Text('Voice note'),
-                ),
-              ],
-            )
-          : Row(
-              key: const ValueKey('recording'),
-              children: [
-                IconButton(
-                  tooltip: 'Discard recording',
-                  onPressed: saving ? null : () => stop(keep: false),
-                  icon: const Icon(CupertinoIcons.trash),
-                ),
-                const Icon(CupertinoIcons.circle_fill, size: 10, color: Color(0xffff3b30)),
-                const SizedBox(width: 8),
-                Text(
-                  clock(DateTime.now().difference(started!)),
-                  style: type.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Semantics(
-                    label: 'Recording level',
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < 12; i++)
-                          Expanded(
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 80),
-                              margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                              height: 4 + 24 * level * (1 - (i - 5.5).abs() / 8),
-                              decoration: BoxDecoration(color: BeeTheme.honey, borderRadius: BorderRadius.circular(2)),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                IconButton.filled(
-                  tooltip: 'Stop recording',
-                  style: IconButton.styleFrom(backgroundColor: const Color(0xffff3b30), foregroundColor: Colors.white),
-                  onPressed: saving ? null : stop,
-                  icon: saving
-                      ? const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(CupertinoIcons.stop_fill, size: 18),
-                ),
-              ],
-            ),
-    );
-  }
-}
-
-/// Plays an entry's voice note: one button, a progress line and the time left.
+/// Plays an entry's voice note with pause, seeking, ten-second skips and speed.
 class VoicePlayer extends StatefulWidget {
   const VoicePlayer({super.key, required this.file});
   final File file;
@@ -186,16 +58,38 @@ class _VoicePlayerState extends State<VoicePlayer> {
   Duration at = Duration.zero;
   bool playing = false;
 
-  // the player starts on the first tap, so showing a voice note costs nothing
-  Future<void> toggle() async {
-    if (player case final p?) return playing ? p.pause() : p.resume();
+  static const speeds = [1.0, 1.25, 1.5, 2.0];
+  double speed = 1;
+
+  // the player is made on first use, so showing a voice note costs nothing
+  Future<AudioPlayer> ready() async {
+    if (player case final p?) return p;
     final p = player = AudioPlayer();
     subs
       ..add(p.onPositionChanged.listen((d) => setState(() => at = d)))
       ..add(p.onDurationChanged.listen((d) => setState(() => length = d)))
       ..add(p.onPlayerStateChanged.listen((s) => setState(() => playing = s == PlayerState.playing)))
       ..add(p.onPlayerComplete.listen((_) => setState(() => at = Duration.zero)));
-    await p.play(DeviceFileSource(widget.file.path));
+    await p.setSource(DeviceFileSource(widget.file.path));
+    await p.setPlaybackRate(speed);
+    if (at > Duration.zero) await p.seek(at);
+    return p;
+  }
+
+  Future<void> toggle() async {
+    final p = await ready();
+    if (playing) return p.pause();
+    await p.resume();
+  }
+
+  Future<void> seek(Duration to) async {
+    setState(() => at = to < Duration.zero ? Duration.zero : (to > length ? length : to));
+    await player?.seek(at);
+  }
+
+  Future<void> faster() async {
+    setState(() => speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length]);
+    await player?.setPlaybackRate(speed);
   }
 
   @override
@@ -211,36 +105,87 @@ class _VoicePlayerState extends State<VoicePlayer> {
   Widget build(BuildContext context) {
     final type = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
+    final time = type.bodySmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final total = length.inMilliseconds.toDouble();
     return Card(
       color: scheme.surfaceContainerHigh,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
+        child: Column(
           children: [
-            IconButton(
-              tooltip: playing ? 'Pause' : 'Play voice note',
-              onPressed: toggle,
-              icon: Icon(playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, color: scheme.onSurface),
+            Row(
+              children: [
+                IconButton(
+                  tooltip: playing ? 'Pause' : 'Play voice note',
+                  onPressed: toggle,
+                  icon: Icon(playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, color: scheme.onSurface),
+                ),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 4,
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                      overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+                    ),
+                    child: Slider(
+                      value: total == 0 ? 0 : at.inMilliseconds.clamp(0, total).toDouble(),
+                      max: total == 0 ? 1 : total,
+                      activeColor: BeeTheme.honey,
+                      // the track has to show against the card before anything has played
+                      inactiveColor: scheme.onSurface.withValues(alpha: .14),
+                      semanticFormatterCallback: (_) => '${clock(at)} of ${clock(length)}',
+                      onChanged: total == 0 ? null : (v) => seek(Duration(milliseconds: v.round())),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: LinearProgressIndicator(
-                value: length.inMilliseconds == 0 ? 0 : at.inMilliseconds / length.inMilliseconds,
-                semanticsLabel: 'Voice note position',
-                // the track has to show against the card before anything has played
-                color: BeeTheme.honey,
-                backgroundColor: scheme.onSurface.withValues(alpha: .14),
-                minHeight: 4,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              clock(length - at),
-              style: type.bodySmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+            Row(
+              children: [
+                const SizedBox(width: 14),
+                Text('${clock(at)} / ${clock(length)}', style: time),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Back 10 seconds',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => seek(at - const Duration(seconds: 10)),
+                  icon: const Icon(CupertinoIcons.gobackward_10, size: 20),
+                ),
+                IconButton(
+                  tooltip: 'Forward 10 seconds',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => seek(at + const Duration(seconds: 10)),
+                  icon: const Icon(CupertinoIcons.goforward_10, size: 20),
+                ),
+                TextButton(
+                  onPressed: faster,
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 36), foregroundColor: scheme.onSurface),
+                  child: Text('${speed == speed.roundToDouble() ? speed.round() : speed}×', semanticsLabel: 'Speed $speed times'),
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// The voice notes of one entry, loaded once and played in place.
+class EntryVoices extends StatefulWidget {
+  const EntryVoices({super.key, required this.load});
+  final Future<List<File>> Function() load;
+  @override
+  State<EntryVoices> createState() => _EntryVoicesState();
+}
+
+class _EntryVoicesState extends State<EntryVoices> {
+  late final files = widget.load();
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<File>>(
+    future: files,
+    builder: (_, got) => Column(
+      children: [for (final f in got.data ?? const <File>[]) VoicePlayer(key: ValueKey(f.path), file: f)],
+    ),
+  );
 }

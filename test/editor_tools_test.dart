@@ -28,4 +28,9 @@ void main() {
     expect(field().controller!.text, '- \nfirst\n**second**');
     await t.pump(const Duration(seconds: 1));
   });
+  test('the words of a voice note go right under it', () {
+    expect(afterLink('a\n\n![Voice note](voice/1.wav)\n\nb', '![Voice note](voice/1.wav)', 'hello'),
+        'a\n\n![Voice note](voice/1.wav)\n\nhello\n\nb');
+    expect(afterLink('', '![Voice note](voice/1.wav)', 'hello'), 'hello');
+  });
 }

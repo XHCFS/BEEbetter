@@ -218,10 +218,12 @@ class FileJournalStore implements JournalStore {
   }
 
   @override
-  Future<void> attachVoice(EntryId id, File recording) async {
+  Future<String> attachVoice(EntryId id, File recording) async {
     final entries = await _entries();
     final (file, old) = entries[id] ?? (throw StateError('No entry $id'));
-    final target = File(p.join(file.parent.path, 'voice.wav'));
+    final name = 'voice/${DateTime.now().microsecondsSinceEpoch}.wav';
+    final target = File(p.join(file.parent.path, name));
+    await target.parent.create(recursive: true);
     try {
       await recording.rename(target.path);
     } on FileSystemException {
@@ -229,10 +231,14 @@ class FileJournalStore implements JournalStore {
       await recording.copy(target.path);
       await recording.delete();
     }
-    final e = old.withMood(type: 'Voice');
-    await writeAtomic(file, formatEntry(e, edited: DateTime.now()));
-    entries[id] = (file, e);
+    // a recording made before any words is a voice-only entry
+    if (old.title.trim().isEmpty && old.body.trim().isEmpty && old.type != 'Voice') {
+      final e = old.withMood(type: 'Voice');
+      await writeAtomic(file, formatEntry(e, edited: DateTime.now()));
+      entries[id] = (file, e);
+    }
     _changes.add(null);
+    return name;
   }
 
   @override
@@ -251,10 +257,18 @@ class FileJournalStore implements JournalStore {
   Future<Directory?> folderOf(EntryId id) async => (await _entries())[id]?.$1.parent;
 
   @override
-  Future<File?> voiceOf(EntryId id) async {
+  Future<List<File>> voicesOf(EntryId id) async {
     final hit = (await _entries())[id];
-    final f = hit == null ? null : File(p.join(hit.$1.parent.path, 'voice.wav'));
-    return f != null && await f.exists() ? f : null;
+    if (hit == null) return const [];
+    final folder = hit.$1.parent.path;
+    // entries made before several notes per entry kept a single voice.wav
+    final legacy = File(p.join(folder, 'voice.wav'));
+    final dir = Directory(p.join(folder, 'voice'));
+    final notes = await dir.exists()
+        ? (await dir.list().where((f) => f is File && f.path.endsWith('.wav')).cast<File>().toList())
+        : <File>[];
+    notes.sort((a, b) => a.path.compareTo(b.path));
+    return [if (await legacy.exists()) legacy, ...notes];
   }
 
   static String _folder(DateTime t, String title) {
