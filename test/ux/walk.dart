@@ -118,11 +118,7 @@ void main() {
         'Long day. The meeting went badly and I kept replaying it on the walk home. Dinner with Omar helped.'));
     await act(t, 'done', () => tap(t, 'Done'));
     await act(t, 'journal', () => tap(t, 'Journal'));
-    await act(t, 'timeline', () async {
-      await t.tap(find.byTooltip('Change journal view'));
-      await settle(t);
-      await tap(t, 'Timeline');
-    });
+    await act(t, 'timeline', () => tap(t, 'List'));
     await act(t, 'insights', () => tap(t, 'Insights'));
     await act(t, 'settings', () => t.tap(find.byTooltip('Settings')));
   });

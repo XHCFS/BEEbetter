@@ -107,14 +107,12 @@ void main() {
     expect(find.text('Reflect'), findsNothing);
     expect(ports.calls, hasLength(1));
     await tap(t, 'Journal');
-    await tap(t, 'Honeycomb');
-    await tap(t, 'Timeline');
+    await tap(t, 'List');
     expect(find.text('Private title'), findsNothing);
     await tap(t, 'Work');
     await tap(t, 'My journal');
     await tap(t, 'Journal');
-    await tap(t, 'Honeycomb');
-    await tap(t, 'Timeline');
+    await tap(t, 'List');
     await tap(t, 'Private title');
     expect(find.text('A thought'), findsOneWidget);
     await stop(t);
@@ -161,7 +159,7 @@ void main() {
     await stop(t);
   });
 
-  testWidgets('Calendar timeline and search open the same reflection', (
+  testWidgets('Honeycomb list and search open the same reflection', (
     t,
   ) async {
     final id = await ports.create(
@@ -176,16 +174,13 @@ void main() {
     ));
     await start(t);
     await tap(t, 'Journal');
-    await tap(t, 'Honeycomb');
-    await tap(t, 'Calendar');
     await tap(t, DateTime.now().day.toString());
     await tap(t, 'At the lake');
     expect(find.text('Still water'), findsOneWidget);
     await tap(t, 'Done');
     await t.tap(find.byType(CloseButton));
     await t.pumpAndSettle();
-    await tap(t, 'Calendar');
-    await tap(t, 'Timeline');
+    await tap(t, 'List');
     await tap(t, 'At the lake');
     // a written entry opens for reading
     await t.tap(find.byTooltip('Edit'));
