@@ -220,11 +220,13 @@ void main() {
     for (final (size, text) in const [(Size(320, 480), 1.0), (Size(360, 640), 2.0), (Size(844, 390), 1.0), (Size(568, 320), 1.5)]) {
       t.view.physicalSize = size;
       t.platformDispatcher.textScaleFactorTestValue = text;
-      await t.pumpWidget(const MaterialApp(home: VoiceRecorder()));
+      const prompt = 'Imagine it is a year from now and the decision went badly. What most likely went wrong?';
+      await t.pumpWidget(const MaterialApp(home: VoiceRecorder(prompt: prompt)));
+      expect(find.text(prompt), findsOneWidget);
       await until(t, () => shown('Recording'));
       await t.ensureVisible(find.byIcon(CupertinoIcons.pause_fill));
       await tapOn(t, CupertinoIcons.pause_fill, CupertinoIcons.scissors);
-      expect(t.getSize(find.byType(VoiceDisc)).shortestSide, greaterThan(100), reason: '$size');
+      expect(t.getSize(find.byType(VoiceDisc)).shortestSide, greaterThan(80), reason: '$size');
       await t.pumpWidget(const SizedBox());
       await gone(t);
     }

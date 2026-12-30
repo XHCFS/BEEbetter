@@ -3,6 +3,9 @@ import 'dart:io';
 
 import 'package:beebetter/app/ports.dart';
 import 'package:beebetter/app/preview.dart';
+import 'package:beebetter/features/capture/recorder.dart';
+import 'package:beebetter/features/capture/voice_entry.dart';
+import 'package:beebetter/features/capture/writing.dart';
 import 'package:beebetter/features/insights/insights.dart';
 import 'package:beebetter/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,7 +110,7 @@ void main() {
       expect(find.textContaining('15-minute'), findsOneWidget);
       await t.tap(find.byTooltip('Another prompt'));
       await t.pumpAndSettle();
-      await tap(t, 'Reflect');
+      await tap(t, 'Write');
       await t.enterText(find.byType(TextField).last, 'Morning walk');
       await tap(t, 'Done');
       expect(find.textContaining('2 OF 5'), findsOneWidget);
@@ -127,7 +130,7 @@ void main() {
     await tap(t, 'New journal');
     await t.enterText(find.byType(TextField).first, 'Work');
     await tap(t, 'Just write, no prompts or streaks');
-    expect(find.text('Reflect'), findsNothing);
+    expect(find.text('Write'), findsNothing);
     expect(ports.calls, hasLength(1));
     await tap(t, 'Journal');
     await tap(t, 'List');
@@ -146,7 +149,7 @@ void main() {
     await ports.create(const JournalSettings('Locked', locked: true));
     await start(t);
     await tap(t, 'Unlock');
-    expect(find.text('Reflect'), findsNothing);
+    expect(find.text('Write'), findsNothing);
     ports.allow = true;
     await tap(t, 'Unlock');
     await tap(t, 'Write freely');
@@ -265,13 +268,61 @@ void main() {
       const JournalSettings('Short', answers: Examination(minutes: 1)),
     );
     await start(t);
-    await tap(t, 'Reflect');
+    await tap(t, 'Write');
     await t.enterText(find.byType(TextField).last, 'A little sun');
     await tap(t, 'Done');
     expect(find.text('Today’s set is complete'), findsOneWidget);
     expect(find.text('Set streak'), findsOneWidget);
     expect(find.text('Day streak'), findsOneWidget);
     expect(find.text('1'), findsNWidgets(2));
+    await stop(t);
+  });
+
+  testWidgets('A prompt answered by voice stays a voice note and still counts', (t) async {
+    final id = await ports.create(const JournalSettings('Mine', answers: Examination(minutes: 15)));
+    final take = File('${Directory.systemTemp.createTempSync('bee-take').path}/take.wav')..writeAsBytesSync(List.filled(44 + 32000, 0));
+    addTearDown(() => take.parent.deleteSync(recursive: true));
+    // stands in for a finished recording
+    Future<void> record() async {
+      Navigator.of(t.element(find.byType(VoiceRecorder))).pop(take);
+      await t.pumpAndSettle();
+    }
+
+    Future<List<EntrySummary>> entries() => ports.store(id).watch((text: '')).first;
+    await start(t);
+    final prompts = await ports.today(id);
+    await tap(t, 'Speak');
+    expect(find.descendant(of: find.byType(VoiceRecorder), matching: find.text(prompts[0].content)), findsOneWidget);
+    await record();
+    var all = await entries();
+    expect([all.single.type, all.single.prompt, all.single.step], ['Voice', prompts[0].content, prompts[0].step]);
+    expect(find.textContaining('2 OF'), findsOneWidget);
+    // it opens as a voice note under its question, not as Markdown
+    await tap(t, prompts[0].content);
+    expect(find.byType(VoiceEntry), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await t.pumpAndSettle();
+    // the page of a prompt gives way to the voice while nothing is written on it
+    await tap(t, 'Write');
+    await t.tap(find.widgetWithText(FilledButton, 'Voice note'));
+    await t.pumpAndSettle();
+    await record();
+    all = await entries();
+    expect([all.first.type, all.first.step], ['Voice', prompts[1].step]);
+    expect(find.byType(Writing), findsNothing);
+    // and keeps the note among the words once there are some
+    await tap(t, 'Write');
+    await t.enterText(find.byType(TextField).last, 'Typed first');
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, 'Voice note'));
+    await t.pumpAndSettle();
+    await record();
+    expect(find.byType(Writing), findsOneWidget);
+    await tap(t, 'Done');
+    all = await entries();
+    expect(all, hasLength(3));
+    expect(all.first.type, 'Text');
+    expect(all.first.body, allOf(contains('Typed first'), contains('![Voice note](')));
     await stop(t);
   });
 
@@ -297,7 +348,7 @@ void main() {
     // the next unlock opens it with the prompt already there
     await t.tap(find.text('Unlock'));
     await t.pumpAndSettle();
-    expect(find.text('Reflect'), findsOneWidget);
+    expect(find.text('Write'), findsOneWidget);
     await stop(t);
   });
 
@@ -414,7 +465,7 @@ void main() {
     await t.tap(find.byTooltip('Another prompt'));
     await t.pump();
     steady();
-    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Reflect')).enabled, isTrue);
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Write')).enabled, isTrue);
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Settings'));
     await t.pumpAndSettle();

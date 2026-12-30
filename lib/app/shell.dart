@@ -362,22 +362,31 @@ class _ShellState extends ConsumerState<JournalShell> {
 
   // a voice-only entry: the recording is kept first, its words and mood follow in the background
   // everything is read before the recorder opens, as a locked journal takes this page away when the phone sleeps
-  Future<void> speak(BuildContext source) async {
+  Future<void> speak(BuildContext source, {DailyPrompt? prompt}) async {
     final ports = ref.read(portsProvider);
     final store = ports.store(id);
-    final file = await recordVoice(source);
+    final file = await recordVoice(source, prompt: prompt?.content);
     if (file == null) return;
+    try {
+      await keep(ports, store, file, prompt);
+    } catch (_) {
+      if (mounted) sayNotSaved(context);
+    }
+  }
+
+  Future<void> keep(AppPorts ports, JournalStore store, File file, DailyPrompt? prompt, {String? mood}) async {
     EntryId? entry;
     try {
-      entry = await store.save((id: null, title: '', body: '', prompt: null, step: null));
+      entry = await store.save((id: null, title: '', body: '', prompt: prompt?.content, step: prompt?.step));
       final name = await store.attachVoice(entry, file, alone: true);
       final link = '![Voice note]($name)';
-      await store.save((id: entry, title: '', body: link, prompt: null, step: null));
+      await store.save((id: entry, title: '', body: link, prompt: prompt?.content, step: prompt?.step));
+      if (mood != null) await store.setMood(entry, chosen: mood);
       final saved = (await store.voicesOf(entry)).where((f) => f.path.endsWith(name)).firstOrNull;
       if (saved != null) unawaited(writeOut(ports, store, entry, saved, link));
     } catch (_) {
-      if (mounted) sayNotSaved(context);
       if (entry != null && (await store.voicesOf(entry)).isEmpty) await store.remove(entry);
+      rethrow;
     }
   }
 
@@ -456,8 +465,8 @@ class _ShellState extends ConsumerState<JournalShell> {
     final speechReady = entry?.type == 'Voice' ? await ports.speech?.ready().catchError((_) => false) : null;
     opening = false;
     if (!source.mounted) return false;
-    // an older entry marked as voice may hold a title or a prompt, which only the editor shows
-    if (entry != null && entry.type == 'Voice' && entry.title.trim().isEmpty && entry.prompt == null) {
+    // an older entry marked as voice may hold a title, which only the editor shows
+    if (entry != null && entry.type == 'Voice' && entry.title.trim().isEmpty) {
       final changed = await Navigator.of(source).push<bool>(MaterialPageRoute(
             builder: (_) => VoiceEntry(
               store: store,
@@ -492,6 +501,7 @@ class _ShellState extends ConsumerState<JournalShell> {
         folder: folder,
         prompt: prompt?.content ?? entry?.prompt,
         step: prompt?.step ?? entry?.step,
+        speak: prompt == null ? null : (file, mood) => keep(ports, store, file, prompt, mood: mood),
         readMood: ports.readMood,
         readVoiceMood: ports.readVoiceMood,
         transcribe: ports.speech?.transcribe,
@@ -706,8 +716,8 @@ class _ShellState extends ConsumerState<JournalShell> {
                 .map((e) => e.step)
                 .whereType<SetStep>()
                 .toSet(),
-            write: (source, prompt) =>
-                write(source, prompt: prompt),
+            write: (source, prompt) => write(source, prompt: prompt),
+            speak: (source, prompt) => speak(source, prompt: prompt),
           ),
           const SizedBox(height: 12),
         ],
@@ -751,7 +761,7 @@ class _ShellState extends ConsumerState<JournalShell> {
                   children: [
                     ListTile(
                       leading: const Icon(CupertinoIcons.waveform),
-                      title: Text('Voice note', style: type.titleMedium),
+                      title: Text(e.prompt ?? 'Voice note', maxLines: 2, overflow: TextOverflow.ellipsis, style: type.titleMedium),
                       subtitle: Text(
                         [DateFormat.jm().format(e.createdAt.toLocal()), if (e.preview.isNotEmpty) e.preview].join('\n'),
                         maxLines: 3,

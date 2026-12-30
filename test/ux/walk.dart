@@ -113,7 +113,7 @@ void main() {
       await tap(t, 'Open journal');
       await settle(t, rounds: 200);
     });
-    await act(t, 'reflect', () => tap(t, 'Reflect'));
+    await act(t, 'reflect', () => tap(t, 'Write'));
     await act(t, 'typed', () => t.enterText(find.byType(TextField).last,
         'Long day. The meeting went badly and I kept replaying it on the walk home. Dinner with Omar helped.'));
     await act(t, 'done', () => tap(t, 'Done'));

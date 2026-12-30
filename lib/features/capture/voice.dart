@@ -15,9 +15,10 @@ export 'recorder.dart' show clock, recordVoice;
 
 /// The honey voice-note button beside [idle]; it opens the recording studio and hands back what was kept.
 class RecordBar extends StatelessWidget {
-  const RecordBar({super.key, required this.done, required this.idle});
+  const RecordBar({super.key, required this.done, required this.idle, this.prompt});
   final Future<void> Function(File recording) done;
   final Widget idle;
+  final String? prompt;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -27,7 +28,7 @@ class RecordBar extends StatelessWidget {
       // voice is a first-class way to journal, so it gets the one honey button on the bar
       FilledButton.icon(
         onPressed: () async {
-          final file = await recordVoice(context);
+          final file = await recordVoice(context, prompt: prompt);
           if (file == null) return;
           try {
             await done(file);

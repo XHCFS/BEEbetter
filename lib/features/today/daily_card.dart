@@ -13,10 +13,11 @@ class DailyCard extends ConsumerStatefulWidget {
     required this.id,
     required this.answered,
     required this.write,
+    required this.speak,
   });
   final JournalId id;
   final Set<SetStep> answered;
-  final void Function(BuildContext, DailyPrompt) write;
+  final void Function(BuildContext, DailyPrompt) write, speak;
   @override
   ConsumerState<DailyCard> createState() => _DailyCardState();
 }
@@ -170,14 +171,29 @@ class _DailyCardState extends ConsumerState<DailyCard> {
                       padding: const EdgeInsets.only(right: 12),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: Press(
-                              builder: (source) => FilledButton(
-                                onPressed: () => widget.write(source, prompt),
-                                child: const Text('Reflect'),
+                          // a prompt can be answered either way, so neither one leads
+                          for (final (label, icon, answer, voice) in [
+                            ('Write', CupertinoIcons.pencil, widget.write, false),
+                            ('Speak', CupertinoIcons.mic_fill, widget.speak, true),
+                          ]) ...[
+                            if (voice) const SizedBox(width: 10),
+                            Expanded(
+                              child: Press(
+                                builder: (source) => FilledButton(
+                                  onPressed: () => answer(source, prompt),
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    backgroundColor: voice ? BeeTheme.honey : null,
+                                    foregroundColor: voice ? BeeTheme.ink : null,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(children: [Icon(icon, size: 18), const SizedBox(width: 8), Text(label)]),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                           const SizedBox(width: 10),
                           IconButton.filledTonal(
                             tooltip: 'Another prompt',

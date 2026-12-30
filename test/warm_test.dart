@@ -18,7 +18,7 @@ void main() {
     await t.runAsync(() => warm(scope));
     await t.pumpWidget(UncontrolledProviderScope(container: scope, child: const BeeBetter()));
     expect(find.text('Write freely'), findsOneWidget);
-    expect(find.text('Reflect'), findsOneWidget);
+    expect(find.text('Write'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
     await t.pumpAndSettle();
   });
