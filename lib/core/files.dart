@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:archive/archive.dart';
@@ -46,7 +47,7 @@ class FileJournals implements Journals {
       if (d is! Directory || !await f.exists()) continue;
       try {
         out.add((id: p.basename(d.path), settings: settingsFromJson(jsonDecode(await f.readAsString()))));
-      } on FormatException {
+      } catch (_) {
         // a damaged settings file hides that journal rather than every journal
       }
     }
@@ -75,12 +76,16 @@ class FileJournals implements Journals {
 
   @override
   Future<void> delete(JournalId id) async {
+    _stores.remove(id);
     final d = Directory(p.join(_dir.path, id));
     if (await d.exists()) await d.delete(recursive: true);
     _changes.add(null);
   }
 
-  FileJournalStore store(JournalId id) => FileJournalStore(Directory(p.join(_dir.path, id)));
+  final _stores = <JournalId, FileJournalStore>{};
+
+  /// The one store of a journal, shared by everything that asks, so its files are read once.
+  FileJournalStore store(JournalId id) => _stores.putIfAbsent(id, () => FileJournalStore(Directory(p.join(_dir.path, id))));
 
   // shortcut: the whole zip is built in memory, fine for years of text; stream it once voice notes get large
   @override
@@ -140,6 +145,22 @@ JournalSettings settingsFromJson(Object? json) {
 /// It never enters a journal: it stays in the phone's folder for temporary files, [temp], which is cleared at the next start.
 File asHeard(File note, Directory temp) => File(p.join(temp.path, 'bee-heard-${p.basename(note.path)}'));
 
+/// Every entry under [folder] with its path, read in the background as a long journal would freeze the screen.
+Future<List<(String, EntrySummary)>> readEntries(String folder) => Isolate.run(() {
+  final dir = Directory(folder);
+  final out = <(String, EntrySummary)>[];
+  if (!dir.existsSync()) return out;
+  for (final f in dir.listSync(recursive: true)) {
+    if (f is! File || p.basename(f.path) != 'entry.md') continue;
+    try {
+      out.add((f.path, parseEntry(f.readAsStringSync())));
+    } catch (_) {
+      // a damaged entry stays on disk untouched and is skipped
+    }
+  }
+  return out;
+});
+
 /// The entries of one journal, each a folder `YYYY/MM/DD/<time>_<slug>/` holding `entry.md`.
 /// Entries are read once into memory and kept in step with every save.
 class FileJournalStore implements JournalStore {
@@ -150,20 +171,9 @@ class FileJournalStore implements JournalStore {
 
   Future<Map<EntryId, (File, EntrySummary)>> _entries() => _loaded ??= _scan();
 
-  Future<Map<EntryId, (File, EntrySummary)>> _scan() async {
-    final out = <EntryId, (File, EntrySummary)>{};
-    if (!await dir.exists()) return out;
-    await for (final f in dir.list(recursive: true)) {
-      if (f is! File || p.basename(f.path) != 'entry.md') continue;
-      try {
-        final e = parseEntry(await f.readAsString());
-        out[e.id] = (f, e);
-      } on FormatException {
-        // a damaged entry stays on disk untouched and is skipped
-      }
-    }
-    return out;
-  }
+  Future<Map<EntryId, (File, EntrySummary)>> _scan() async => {
+    for (final (path, e) in await readEntries(dir.path)) e.id: (File(path), e),
+  };
 
   @override
   Stream<List<EntrySummary>> watch(EntryQuery query) async* {
@@ -171,7 +181,7 @@ class FileJournalStore implements JournalStore {
       final words = query.text.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
       final list = [
         for (final (_, e) in (await _entries()).values)
-          if (words.every('${e.title}\n${e.body}\n${e.prompt ?? ''}\n${e.chosenMood ?? ''}'.toLowerCase().contains)) e,
+          if (words.isEmpty || words.every('${e.title}\n${e.body}\n${e.prompt ?? ''}\n${e.chosenMood ?? ''}'.toLowerCase().contains)) e,
       ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
     }

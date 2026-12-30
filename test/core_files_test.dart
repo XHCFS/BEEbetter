@@ -56,6 +56,25 @@ void main() {
     expect((await reopened.watch((text: 'weighed')).first).single.prompt, 'What weighed on you?');
   });
 
+  test('a journal is read once and shared, and a damaged file hides only itself', () async {
+    final journals = FileJournals(root);
+    final id = await journals.create(const JournalSettings('Me'));
+    expect(journals.store(id), same(journals.store(id)));
+    await journals.store(id).save((id: null, title: '', body: 'kept', prompt: null, step: null));
+    final folder = '${root.path}/journals/$id/2026/12/30';
+    for (final (i, text) in ['no fence', '---\nid: [1]\ncreated: 7\n---\nwrong kinds', '---\n: : :\n---\n'].indexed) {
+      File('$folder/$i/entry.md')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(text);
+    }
+    File('${root.path}/journals/other/journal.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{"name": 7, "habits": 3}');
+    final again = FileJournals(root);
+    expect((await again.watch().first).map((j) => j.id), [id]);
+    expect((await again.store(id).watch((text: '')).first).single.body, 'kept');
+  });
+
   test('voice notes move into their entry in order and survive a restart with its moods', () async {
     final store = FileJournalStore(Directory('${root.path}/j'));
     final id = await store.save((id: null, title: '', body: '', prompt: null, step: null));
