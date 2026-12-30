@@ -54,7 +54,7 @@ A person might keep "Me", "Work" and "Grief", or a couple might share one phone.
 
 ### 1. Capture
 - **Write**: Markdown with a minimal toolbar, autosaved continuously, never a "save" button that can be missed.
-- **Speak**: one tap records. A disc turns under a needle, and the voice fills its groove with honey, one cell every quarter of a second, larger for louder words. A hand on the disc winds back and ahead, with the voice heard and its words felt as they pass. Recording from any point replaces what comes next, like on a tape, the rest can be cut off, and both can be undone. When the note is kept, the app transcribes on the device and the transcript becomes editable text under the audio.
+- **Speak**: one tap records. A disc turns under a needle, and the voice fills its groove with honey, one cell every quarter of a second, larger for louder words. A hand on the disc winds back and ahead, with the voice heard and its words felt as they pass. Recording from any point replaces what comes next, like on a tape, the rest can be cut off, and both can be undone. The background is turned down on the device. When the note is kept, the app transcribes on the device and the transcript becomes editable text under the audio.
 - **Photos**: attach from camera or gallery. They are copied into the entry's folder.
 - **Quick capture without opening the app**: an Android home-screen widget (record, write, today's streak) and an app shortcut on long press.
 - **Guided prompts**: when you don't know what to write, the app offers a prompt chosen for your goals, recent moods and what you engaged with before.

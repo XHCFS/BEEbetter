@@ -16,7 +16,7 @@ BEEbetter is coming soon to Google Play.
 
 ## What it does
 
-- **Writing and voice notes.** Entries are Markdown files. Voice notes are recorded on a disc that you turn by hand to go back and say something again. Their words are written out on the phone.
+- **Writing and voice notes.** Entries are Markdown files. Voice notes are recorded on a disc that you turn by hand to go back and say something again. Background noise is turned down and the words are written out, both on the phone.
 - **Adaptive prompts.** More than 300 prompts based on well-studied techniques, in packs you can edit and share.
 - **Emotion tracking.** Log one emotion or several, or accept a suggestion read from what you wrote or said.
 - **Insights.** Your week in a few sentences, moods up to a year back, the words that go with lighter and heavier days, and an old day to read again. What is shown, and in which order, draws on [published research](design/PRODUCT.md#insights).
@@ -54,6 +54,7 @@ Contributions and feature requests are welcome. Open an [issue](https://github.c
 BEEbetter is released under the [MIT License](LICENSE). Some bundled material has its own terms:
 
 - The Inter and Noto Sans fonts use the SIL Open Font License ([Inter](assets/fonts/OFL-Inter.txt), [Noto Sans](assets/fonts/OFL.txt)).
+- The model that turns down background noise is made from [GTCRN](https://github.com/Xiaobin-Rong/gtcrn), under the [MIT License](assets/models/clean/LICENSE).
 - The [WHO-5 questionnaire](assets/setup/who5.json) is from World Health Organization. *The World Health Organization-Five Well-Being Index (WHO-5)*. Geneva, 2024. WHO/UCN/MSD/MHE/2024.1. © WHO 2024, [CC BY-NC-SA 3.0 IGO](https://creativecommons.org/licenses/by-nc-sa/3.0/igo/). It is shown one item at a time, and no WHO endorsement is implied. See the [official English version](https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf).
 
 BEEbetter is a journal, not a medical device or a crisis service.

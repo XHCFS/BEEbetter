@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+import '../../ai/clean_voice.dart';
+import '../../core/files.dart' show asHeard;
 import '../../design/motion.dart';
 import '../../design/tokens.dart';
 import 'draft.dart';
@@ -61,7 +63,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   double level = 0;
   // the loudness of the room itself in decibels, which speech has to rise above
   double room = -50;
-  File? take;
+  VoiceCleaner? cleaner;
   bool recording = false, leaving = false, interrupted = false;
   // where a hand took hold of the disc, and whether that stopped the note
   Duration hold = Duration.zero;
@@ -144,6 +146,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     final dir = await getTemporaryDirectory();
     if (!mounted) return;
     final path = '${dir.path}/bee-take-${DateTime.now().microsecondsSinceEpoch}.wav';
+    final clean = await joinWav([], File('$path.clean'));
     await recorder.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: rate, numChannels: 1), path: path);
     if (!mounted) return;
     _keepScreenOn(true);
@@ -160,10 +163,12 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       final passed = samplesIn(at - begun) ~/ beat;
       while (bars.length <= passed) {
         bars.add(level);
+        // about every two seconds
+        if (bars.length % 30 == 0) cleaner?.advance().ignore();
       }
       setState(() {});
     });
-    take = File(path);
+    cleaner = VoiceCleaner(File(path), clean);
     recording = true;
     since = Stopwatch()..start();
   });
@@ -182,9 +187,9 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       // even if the recorder failed, what it heard until then is in the file
       await recorder.stop().catchError((_) => null);
       HapticFeedback.lightImpact();
-      final file = take!, samples = (await file.length() - await dataStart(file)) ~/ 2;
+      final raw = cleaner!.take, samples = (await raw.length() - await dataStart(raw)) ~/ 2;
       if (samples <= 0) return;
-      takes.add(Take(file, samples, live));
+      takes.add(Take(await cleaned(raw), raw, samples, live));
       past.add((draft, begun));
       draft = draft.over(samplesIn(begun), takes.last);
       // the clock and the sound differ by a few milliseconds
@@ -195,6 +200,21 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       await rebuild();
     }
   });
+
+  // the take with its background turned down, or just as it was recorded if that fails
+  Future<File> cleaned(File take) async {
+    final c = cleaner;
+    cleaner = null;
+    try {
+      await c!.advance(last: true);
+      // nothing said may go missing
+      if (await c.out.length() != await take.length()) throw StateError('incomplete');
+      return c.out;
+    } catch (_) {
+      c?.drop().ignore();
+      return take;
+    }
+  }
 
   // drops the joined draft but not the place in it
   void letGo() {
@@ -215,7 +235,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     } else {
       final dir = await getTemporaryDirectory();
       final next = await joinWav(
-        [for (final p in draft.parts) (file: p.take.file, from: p.from, to: p.to)],
+        [for (final p in draft.parts) (file: p.take.clean, from: p.from, to: p.to)],
         File('${dir.path}/bee-draft-${DateTime.now().microsecondsSinceEpoch}.wav'),
       );
       final length = lasting(draft.samples);
@@ -311,6 +331,15 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
         say('Couldn’t put the recording together. Free some space, then tap Save again.');
       }
     }
+    if (note != null) {
+      final heard = asHeard(note!.file, note!.file.parent);
+      try {
+        await joinWav([for (final p in draft.parts) (file: p.take.raw, from: p.from, to: p.to)], heard);
+      } catch (_) {
+        // the words can be read from the cleaned note, but half of this one would lose some
+        await heard.delete().catchError((_) => heard);
+      }
+    }
     if (!mounted) return;
     if (note == null) {
       leaving = false;
@@ -350,11 +379,14 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     _scrub.invokeMethod<void>('stop').ignore();
     levels?.cancel();
     states.cancel();
+    cleaner?.drop().ignore();
     note?.dispose();
     recorder.dispose();
     // takes live on only inside the joined draft
     for (final t in takes) {
-      t.file.delete().ignore();
+      for (final path in {t.clean.path, t.raw.path}) {
+        File(path).delete().ignore();
+      }
     }
     super.dispose();
   }

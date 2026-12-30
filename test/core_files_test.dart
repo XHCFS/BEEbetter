@@ -1,13 +1,22 @@
 import 'dart:io';
 
 import 'package:archive/archive.dart';
+import 'package:beebetter/ai/speech.dart';
 import 'package:beebetter/app/ports.dart';
 import 'package:beebetter/core/files.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:whisper_ggml/whisper_ggml.dart' show WhisperModel;
 
 void main() {
   late Directory root;
-  setUp(() async => root = await Directory.systemTemp.createTemp('bee'));
+  setUp(() async {
+    root = await Directory.systemTemp.createTemp('bee');
+    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => root.path,
+    );
+  });
   tearDown(() => root.delete(recursive: true));
 
   test('awkward titles, prompts and bodies survive a round trip', () {
@@ -53,17 +62,39 @@ void main() {
     final rec = File('${root.path}/rec.wav')..writeAsBytesSync([1, 2, 3]);
     final name = await store.attachVoice(id, rec, alone: true);
     expect(name, matches(RegExp(r'^voice/\d+\.wav$')));
-    await store.attachVoice(id, File('${root.path}/rec2.wav')..writeAsBytesSync([4]));
+    final rec2 = File('${root.path}/rec2.wav')..writeAsBytesSync([4]);
+    asHeard(rec2, root).writeAsBytesSync([44]);
+    await store.attachVoice(id, rec2);
     await store.setMood(id, voice: 'sad');
-    expect(rec.existsSync(), isFalse);
+    expect([rec, rec2, asHeard(rec2, root)].any((f) => f.existsSync()), isFalse);
     final again = FileJournalStore(Directory('${root.path}/j'));
     final e = await again.load(id);
     expect([e.type, e.voiceMood], ['Voice', 'sad']);
-    expect([for (final f in await again.voicesOf(id)) f.readAsBytesSync()], [[1, 2, 3], [4]]);
+    final voices = await again.voicesOf(id);
+    expect([for (final f in voices) f.readAsBytesSync()], [[1, 2, 3], [4]]);
+    // the untouched sound stays out of the journal, and goes once there was a chance to write out the words
+    final heard = asHeard(voices.last, root);
+    expect(heard.readAsBytesSync(), [44]);
+    expect(voices.last.parent.listSync(), hasLength(2));
+    expect(await Speech(root).transcribe(voices.last), isNull);
+    expect((heard.existsSync(), voices.last.existsSync()), (false, true));
     // a note added to an entry that already has words keeps it a text entry
     final t = await store.save((id: null, title: 'Walk', body: 'Cold air', prompt: null, step: null));
     await store.attachVoice(t, File('${root.path}/rec3.wav')..writeAsBytesSync([5]));
     expect((await store.load(t)).type, 'Text');
+  });
+
+  test('the untouched sound of a note outlives a failed try at its words', () async {
+    final speech = Speech(root), note = File('${root.path}/a.wav')..writeAsBytesSync([1]);
+    asHeard(note, root).writeAsBytesSync([2]);
+    // as large as a model, but empty
+    File('${root.path}/ggml-tiny.bin').openSync(mode: FileMode.write)
+      ..truncateSync(WhisperModel.tiny.sizeBytes)
+      ..closeSync();
+    await speech.choose(WhisperModel.tiny, 'en');
+    expect(await speech.ready(), isTrue);
+    await expectLater(speech.transcribe(note), throwsStateError);
+    expect(asHeard(note, root).existsSync(), isTrue);
   });
 
   test('export zips the journal folder as plain files', () async {

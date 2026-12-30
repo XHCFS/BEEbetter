@@ -25,6 +25,9 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks([
       'Inter',
     ], await rootBundle.loadString('assets/fonts/OFL-Inter.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'GTCRN',
+    ], await rootBundle.loadString('assets/models/clean/LICENSE'));
   });
   final root = await getApplicationSupportDirectory();
   final ports = await LocalPorts.open(root);
