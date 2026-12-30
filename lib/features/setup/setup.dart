@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
 import '../../design/cells.dart';
-import '../../design/motion.dart';
 import '../../design/press.dart';
 
 class Setup extends StatefulWidget {
@@ -34,8 +33,11 @@ class _SetupState extends State<Setup> {
   late String? time = answers.time, mode = answers.mode;
   late final questionnaire = rootBundle
       .loadString('assets/setup/who5.json')
-      .then((s) => jsonDecode(s) as Map<String, dynamic>);
+      .then((s) => loaded = jsonDecode(s) as Map<String, dynamic>);
+  // kept so a new question page shows at once instead of a loading bar for one frame
+  Map<String, dynamic>? loaded;
   int step = 0;
+  bool forward = true;
   bool busy = false;
   String? error;
 
@@ -48,6 +50,7 @@ class _SetupState extends State<Setup> {
   void move(int next) {
     FocusScope.of(context).unfocus();
     setState(() {
+      forward = next > step;
       step = next;
       error = null;
     });
@@ -163,8 +166,19 @@ class _SetupState extends State<Setup> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 560),
               child: AnimatedSwitcher(
-                duration: Motion.fadeIn,
-                reverseDuration: Motion.fadeOut,
+                duration: const Duration(milliseconds: 300),
+                reverseDuration: const Duration(milliseconds: 220),
+                // pages slide in the direction of travel so a new question never looks like a cleared answer
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: Offset((child.key == ValueKey(step)) == forward ? .18 : -.18, 0),
+                      end: Offset.zero,
+                    ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+                    child: child,
+                  ),
+                ),
                 child: ListView(
                   key: ValueKey(step),
                   padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
@@ -233,10 +247,10 @@ class _SetupState extends State<Setup> {
                               'Questionnaire unavailable. You can skip this step.',
                             );
                           }
-                          if (!result.hasData) {
+                          final data = result.data ?? loaded;
+                          if (data == null) {
                             return const LinearProgressIndicator();
                           }
-                          final data = result.requireData;
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -255,7 +269,7 @@ class _SetupState extends State<Setup> {
                                   setState(() => scores[i] = v);
                                   // a short pause lets the choice register before the next question slides in
                                   Future.delayed(
-                                    const Duration(milliseconds: 280),
+                                    const Duration(milliseconds: 350),
                                     () {
                                       if (mounted && step == i + 2) {
                                         move(step + 1);
