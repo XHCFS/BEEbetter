@@ -12,7 +12,7 @@ BEEbetter is a journal that keeps everything on your device.
 
 ## What happens on your device
 
-- Mood suggestions, voice transcription and search by meaning run on your phone with built-in models.
+- Mood suggestions, voice transcription and search by meaning run on your phone, with models stored on it.
 - Your words and recordings are never sent anywhere to do this.
 - Reminders are scheduled on your phone.
 - Device unlock, when you turn it on, uses your phone's own fingerprint, face or PIN check. The app never sees that data.
