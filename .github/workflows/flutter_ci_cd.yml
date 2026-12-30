@@ -42,6 +42,9 @@ jobs:
       run: flutter analyze
       continue-on-error: true
     
+    - name: Accept Android SDK licences
+      run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+
     - name: Build APK
       run: |
         # Cargokit requires CARGOKIT_DARWIN_PLATFORM_NAME even for Android builds
