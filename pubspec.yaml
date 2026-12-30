@@ -42,6 +42,7 @@ flutter:
     - assets/fonts/OFL.txt
     - assets/fonts/OFL-Inter.txt
     - assets/setup/
+    - assets/bee/
     - assets/packs/
     - assets/models/text/
     - assets/models/voice/

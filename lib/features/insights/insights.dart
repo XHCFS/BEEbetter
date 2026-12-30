@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
-import '../../design/cells.dart';
+import '../../design/bee.dart';
 import '../../design/tokens.dart';
 import '../../guide/guide.dart' show isHeavy;
 import '../honeycomb/comb_index.dart' show moodTint;
@@ -129,7 +129,7 @@ class Insights extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  HoneyCells(filled: f.total),
+                  const Bee('write', size: 110),
                   const SizedBox(height: 12),
                   Text('Patterns appear after a few entries', style: type.titleMedium, textAlign: TextAlign.center),
                   const SizedBox(height: 6),

@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
-import '../../design/cells.dart';
+import '../../design/bee.dart';
 import '../../design/press.dart';
 
 class Setup extends StatefulWidget {
@@ -186,7 +186,7 @@ class _SetupState extends State<Setup> {
                     if (step == 0 && widget.first) ...[
                       const Align(
                         alignment: Alignment.centerLeft,
-                        child: HoneyCells(filled: 3),
+                        child: Bee('write', size: 150),
                       ),
                       const SizedBox(height: 20),
                     ],

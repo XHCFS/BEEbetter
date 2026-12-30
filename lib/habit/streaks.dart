@@ -3,6 +3,7 @@ import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/ports.dart';
+import '../design/bee.dart';
 import '../design/motion.dart';
 import '../design/tokens.dart';
 
@@ -129,16 +130,26 @@ class StreakPanel extends StatelessWidget {
       card = Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Card(
-          child: ListTile(
-            contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            leading: const Icon(
-              CupertinoIcons.flame,
-              color: BeeTheme.honey,
-              size: 28,
-            ),
-            title: const Text('Your streak starts with one entry'),
-            subtitle: const Text(
-              'A sentence counts. Each week you keep it earns a freeze for a day you miss.',
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Your streak starts with one entry', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        'A sentence counts. Each week you keep it earns a freeze for a day you miss.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Bee('ride', size: 84),
+              ],
             ),
           ),
         ),

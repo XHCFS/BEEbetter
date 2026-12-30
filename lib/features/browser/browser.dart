@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../../app/ports.dart';
 import '../../core/markdown.dart';
+import '../../design/bee.dart';
 import '../../design/press.dart';
 import '../honeycomb/comb_index.dart';
 import '../honeycomb/honeycomb.dart';
@@ -204,10 +205,15 @@ class _BrowserState extends State<Browser> {
           if (matches.isEmpty && extra.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
-              child: Text(
-                query.isNotEmpty
-                    ? 'No matching entries.'
-                    : 'Your first entry will appear here.',
+              child: Column(
+                children: [
+                  Bee(query.isNotEmpty ? 'worried' : 'write', size: 120),
+                  const SizedBox(height: 12),
+                  Text(
+                    query.isNotEmpty ? 'No entries match that yet.' : 'Your first entry will appear here.',
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
           for (final group in groups.entries) ...[
