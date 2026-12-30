@@ -8,6 +8,7 @@ import '../../design/tokens.dart';
 import '../../design/waiting.dart';
 import 'playback.dart';
 import 'recorder.dart';
+import 'seek_bar.dart';
 
 export 'playback.dart' show playAlone;
 export 'recorder.dart' show clock, recordVoice;
@@ -83,31 +84,12 @@ class _VoicePlayerState extends State<VoicePlayer> {
     final type = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final time = type.bodySmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final total = length.inMilliseconds.toDouble();
     final play = IconButton(
       tooltip: playing ? 'Pause' : 'Play voice note',
       onPressed: note.toggle,
       icon: Icon(playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, color: scheme.onSurface),
     );
-    final track = Expanded(
-      child: SliderTheme(
-        data: SliderTheme.of(context).copyWith(
-          trackHeight: 4,
-          thumbColor: BeeTheme.honey,
-          // the track has to show against the card before anything has played
-          inactiveTrackColor: scheme.onSurface.withValues(alpha: .14),
-          thumbShape: RoundSliderThumbShape(enabledThumbRadius: widget.compact ? 5 : 7, elevation: 0, pressedElevation: 0),
-          overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-        ),
-        child: Slider(
-          value: total == 0 ? 0 : at.inMilliseconds.clamp(0, total).toDouble(),
-          max: total == 0 ? 1 : total,
-          semanticFormatterCallback: (_) => '${clock(at)} of ${clock(length)}',
-          onChanged: total == 0 ? null : (v) => note.drag(Duration(milliseconds: v.round())),
-          onChangeEnd: (_) => note.drop(),
-        ),
-      ),
-    );
+    final track = Expanded(child: SeekBar(note, compact: widget.compact));
     if (widget.compact) {
       return Row(
         children: [
