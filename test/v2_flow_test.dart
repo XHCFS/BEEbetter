@@ -379,6 +379,20 @@ void main() {
     await stop(t);
   });
 
+  testWidgets('The keyboard waits for the editor to finish opening', (t) async {
+    await ports.journals.create(const JournalSettings('Mine'));
+    await start(t);
+    await t.tap(find.text('Write freely'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('What’s on your mind?'), findsOneWidget);
+    expect(t.testTextInput.isVisible, isFalse);
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump();
+    expect(t.testTextInput.isVisible, isTrue);
+    await stop(t);
+  });
+
   testWidgets('Tabs and settings change without a flash of loading or greying', (t) async {
     await ports.journals.create(const JournalSettings('Mine', habits: {Habit.daily, Habit.journal}));
     await start(t);

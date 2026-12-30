@@ -87,12 +87,14 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
   Timer? timer;
   int revision = 0, stored = 0;
   bool failed = false, closing = false;
+  final typing = FocusNode();
   Future<void>? pending;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.entry == null) WidgetsBinding.instance.addPostFrameCallback((_) => begin());
     if (id case final id? when folder == null) {
       widget.store.voicesOf(id).then((f) {
         if (mounted) setState(() => voices = f);
@@ -101,6 +103,22 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
         if (mounted) setState(() => folder = d);
       }, onError: (_) {});
     }
+  }
+
+  // the keyboard comes once the page is open, because its arrival would freeze the opening halfway
+  void begin() {
+    if (!mounted) return;
+    final opening = ModalRoute.of(context)?.animation;
+    void ready(AnimationStatus status) {
+      if (!status.isCompleted) return;
+      opening?.removeStatusListener(ready);
+      WidgetsBinding.instance.endOfFrame.then((_) {
+        if (mounted && FocusScope.of(context).focusedChild == null) typing.requestFocus();
+      });
+    }
+
+    opening?.addStatusListener(ready);
+    ready(opening?.status ?? AnimationStatus.completed);
   }
 
   // recordings and pictures need an entry folder, so an untouched new entry is saved first
@@ -294,6 +312,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
     guessing?.cancel();
     title.dispose();
     body.dispose();
+    typing.dispose();
     super.dispose();
   }
 
@@ -632,7 +651,7 @@ class _WritingState extends State<Writing> with WidgetsBindingObserver {
                           const SizedBox(height: 16),
                           TextField(
                             controller: body,
-                            autofocus: widget.entry == null,
+                            focusNode: typing,
                             onChanged: changed,
                             minLines: 12,
                             maxLines: null,

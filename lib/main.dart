@@ -11,6 +11,7 @@ import 'app/local.dart';
 import 'app/prefs.dart';
 import 'app/shell.dart';
 import 'app/warm.dart';
+import 'design/keyboard_room.dart';
 import 'design/tokens.dart';
 import 'design/appearance.dart';
 
@@ -53,6 +54,7 @@ class _BeeBetterState extends ConsumerState<BeeBetter> {
   @override
   Widget build(BuildContext context) => MaterialApp.router(
     routerConfig: router,
+    builder: (_, child) => KeyboardRoom(child: child!),
     title: 'BEEbetter',
     debugShowCheckedModeBanner: false,
     themeMode: ref.watch(appearanceProvider),
