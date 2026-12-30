@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart' show HapticFeedback, MethodChannel;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -12,124 +10,116 @@ import 'package:record/record.dart';
 
 import '../../design/motion.dart';
 import '../../design/tokens.dart';
+import 'draft.dart';
 import 'playback.dart';
+import 'seek_bar.dart';
+import 'voice_disc.dart';
 
 String clock(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
-/// Joins 16 kHz mono 16-bit WAV takes into one WAV, the format the on-device models read.
-/// Audio is copied straight from file to file, so a long note never sits in memory.
-Future<File> joinWav(List<File> takes, File out) async {
-  final parts = [for (final t in takes) (t, await _dataStart(t), await t.length())];
-  final size = parts.fold(0, (sum, p) => sum + p.$3 - p.$2);
-  final header = ByteData(44)
-    ..setUint32(0, 0x52494646) // RIFF
-    ..setUint32(4, 36 + size, Endian.little)
-    ..setUint32(8, 0x57415645) // WAVE
-    ..setUint32(12, 0x666d7420) // fmt
-    ..setUint32(16, 16, Endian.little)
-    ..setUint16(20, 1, Endian.little) // PCM
-    ..setUint16(22, 1, Endian.little) // mono
-    ..setUint32(24, 16000, Endian.little)
-    ..setUint32(28, 32000, Endian.little) // bytes a second
-    ..setUint16(32, 2, Endian.little)
-    ..setUint16(34, 16, Endian.little)
-    ..setUint32(36, 0x64617461) // data
-    ..setUint32(40, size, Endian.little);
-  final sink = out.openWrite()..add(header.buffer.asUint8List());
-  try {
-    for (final (take, start, _) in parts) {
-      await sink.addStream(take.openRead(start));
-    }
-  } finally {
-    await sink.close();
-  }
-  return out;
-}
-
-// the samples start after the "data" chunk header, which is byte 44 in a plain WAV
-Future<int> _dataStart(File take) async {
-  final b = [for (final part in await take.openRead(0, 512).toList()) ...part];
-  for (var i = 12; i + 8 <= b.length; i++) {
-    if (b[i] == 0x64 && b[i + 1] == 0x61 && b[i + 2] == 0x74 && b[i + 3] == 0x61) return i + 8;
-  }
-  return math.min(44, b.length);
-}
-
 // Android turns the microphone off with the screen, so the screen stays on while recording
-void _keepScreenOn(bool on) =>
-    unawaited(const MethodChannel('beebetter/screen').invokeMethod<void>('keepOn', on).catchError((_) {}));
+void _keepScreenOn(bool on) => const MethodChannel('beebetter/screen').invokeMethod<void>('keepOn', on).ignore();
+
+// the sound under the needle while a hand turns the disc
+// shortcut: only Android plays it, write the same for iPhone when the app is built for it
+const _scrub = MethodChannel('beebetter/scrub');
 
 /// Opens the recording studio and returns the finished voice note, or null when it was discarded.
 Future<File?> recordVoice(BuildContext context) =>
     Navigator.of(context).push<File>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const VoiceRecorder()));
 
-/// A full screen for drafting a voice note: record, pause, play back, scrub, undo a take and save.
+/// A full screen for drafting a voice note on a disc: record, wind back, record over, listen, cut, undo and save.
 class VoiceRecorder extends StatefulWidget {
   const VoiceRecorder({super.key});
   @override
   State<VoiceRecorder> createState() => _VoiceRecorderState();
 }
 
-class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProviderStateMixin {
+class _VoiceRecorderState extends State<VoiceRecorder> {
   final recorder = AudioRecorder();
-  final takes = <File>[];
-  // loudness bars from 0 to 1, and where each take's bars begin
-  final bars = <double>[];
-  final starts = <int>[];
-  Duration kept = Duration.zero;
-  DateTime? since;
+  Draft draft = Draft();
+  // every take so far, and what the draft and the place in it were before each change
+  final takes = <Take>[];
+  final past = <(Draft, Duration)>[];
+
+  // the needle while there is no note to ask, and the loudness of the take being recorded
+  Duration here = Duration.zero, begun = Duration.zero;
+  // where a take ends that is still being put away, as the draft doesn't have it yet
+  Duration closing = Duration.zero;
+  List<double> live = const [];
+  // not the time of day, which the phone may correct meanwhile
+  Stopwatch? since;
   StreamSubscription<Amplitude>? levels;
   double level = 0;
-
-  // how many bars have scrolled in, in fractions, so the wave glides between two measurements
-  final scrolled = ValueNotifier(0.0);
-  late final Ticker ticker = createTicker((now) {
-    final step = (now - ticked).inMicroseconds / (_beat.inMicroseconds);
-    ticked = now;
-    final next = scrolled.value + step;
-    scrolled.value = next + (bars.length - next) * .06;
-  });
-  Duration ticked = Duration.zero;
-  static const _beat = Duration(milliseconds: 70);
+  // the loudness of the room itself in decibels, which speech has to rise above
+  double room = -50;
+  File? take;
   bool recording = false, leaving = false;
-  // the one start, pause or undo in flight, which saving waits for
-  Future<void>? work;
+  // where a hand took hold of the disc, and whether that stopped the note
+  Duration hold = Duration.zero;
+  bool resume = false;
+  // changes to the draft happen one at a time, in the order they were asked for
+  Future<void> work = Future.value();
   late final AppLifecycleListener lifecycle;
 
   // the whole draft, ready to play while paused
   Playback? note;
+  // moves the disc from one layout to the other, so it stays in the hand when the phone is put on its side
+  final grip = GlobalKey<VoiceDiscState>();
 
-  Duration get length => kept + (since == null ? Duration.zero : DateTime.now().difference(since!));
+  static int samplesIn(Duration d) => d.inMicroseconds * rate ~/ 1000000;
+  static Duration lasting(int samples) => Duration(microseconds: samples * 1000000 ~/ rate);
+
+  Duration get at => since == null ? note?.at ?? here : begun + since!.elapsed;
+  bool get empty => draft.parts.isEmpty && live.isEmpty && !recording;
+  // a needle that rests just before the end was meant to be at the end
+  bool get ended => lasting(draft.samples) - at < const Duration(milliseconds: 200);
+
+  // the beat the take being recorded starts at
+  int get first => (samplesIn(begun) + beat - 1) ~/ beat;
+
+  /// How loud the draft is at beat [i], with the take being recorded already in it.
+  double? loud(int i) {
+    final k = i - first;
+    if (k >= 0 && k < live.length) return live[k];
+    return i < draft.bars.length ? draft.bars[i] : null;
+  }
 
   @override
   void initState() {
     super.initState();
     // another app or a call can take the microphone, so what was said so far is closed safely
-    lifecycle = AppLifecycleListener(onHide: () async {
-      await work;
-      await pause();
-    });
+    lifecycle = AppLifecycleListener(onHide: pause);
     // waits for the page to arrive so the permission prompt doesn't land mid-flight
     Future.delayed(const Duration(milliseconds: 450), () => mounted ? record() : null);
   }
 
-  Future<void> once(Future<void> Function() action) => work ??= () async {
-    try {
-      await action();
-    } catch (_) {
-      say('The microphone stopped unexpectedly. What you recorded so far is kept.');
-    } finally {
-      work = null;
-      if (mounted) setState(() {});
-    }
-  }();
+  // everything happens at the needle, so a disc that still spins stops first
+  void still() {
+    resume = false;
+    grip.currentState?.halt();
+  }
+
+  Future<void> next(Future<void> Function() change) {
+    still();
+    return work = work.then((_) async {
+      try {
+        await change();
+      } catch (_) {
+        say('The microphone stopped unexpectedly. What you recorded so far is kept.');
+      } finally {
+        if (mounted) setState(() {});
+      }
+    });
+  }
 
   void say(String text) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<void> record() => once(() async {
-    if (recording) return;
+  // from the needle on, over whatever is already there
+  Future<void> record() => next(() async {
+    if (recording || leaving) return;
     await playAlone(null);
     if (!await recorder.hasPermission()) {
       return say('Microphone access is off. You can turn it on in system settings.');
@@ -137,90 +127,167 @@ class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProvider
     final dir = await getTemporaryDirectory();
     if (!mounted) return;
     final path = '${dir.path}/bee-take-${DateTime.now().microsecondsSinceEpoch}.wav';
-    await recorder.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: 16000, numChannels: 1), path: path);
+    await recorder.start(const RecordConfig(encoder: AudioEncoder.wav, sampleRate: rate, numChannels: 1), path: path);
     if (!mounted) return;
     _keepScreenOn(true);
     HapticFeedback.mediumImpact();
-    starts.add(bars.length);
-    levels = recorder.onAmplitudeChanged(_beat).listen((a) {
-      // decibels from about -50 (quiet room) to 0 (loud) mapped to 0 to 1
-      level = ((a.current + 50) / 50).clamp(0.0, 1.0);
-      bars.add(level);
+    begun = ended ? lasting(draft.samples) : at;
+    letGo();
+    final bars = live = <double>[];
+    levels = recorder.onAmplitudeChanged(const Duration(milliseconds: beat * 1000 ~/ rate)).listen((a) {
+      // the room is as loud as the quietest moments, and is followed up slowly when it gets louder
+      // before the microphone hears anything it reports far less than any room
+      if (a.current > -100) room = math.min(room + .1, math.max(a.current, -60));
+      level = ((a.current - room - 4) / 30).clamp(0.0, 1.0);
+      // reports come late or not at all, so the clock says how many beats have passed
+      final passed = samplesIn(at - begun) ~/ beat;
+      while (bars.length <= passed) {
+        bars.add(level);
+      }
+      setState(() {});
     });
-    scrolled.value = bars.length.toDouble();
-    ticked = Duration.zero;
-    unawaited(ticker.start());
+    take = File(path);
     recording = true;
-    since = DateTime.now();
+    since = Stopwatch()..start();
   });
 
   // each pause closes a take, so the whole draft can always be played
-  Future<void> pause() => once(() async {
+  Future<void> pause() => next(() async {
     if (!recording) return;
-    final before = kept;
-    kept = length;
+    final stopped = here = closing = at;
     since = null;
     recording = false;
     level = 0;
     levels?.cancel();
-    ticker.stop();
     _keepScreenOn(false);
     if (mounted) setState(() {});
-    String? path;
     try {
-      path = await recorder.stop();
+      // even if the recorder failed, what it heard until then is in the file
+      await recorder.stop().catchError((_) => null);
+      HapticFeedback.lightImpact();
+      final file = take!, samples = (await file.length() - await dataStart(file)) ~/ 2;
+      if (samples <= 0) return;
+      takes.add(Take(file, samples, live));
+      past.add((draft, begun));
+      draft = draft.over(samplesIn(begun), takes.last);
+      // the clock and the sound differ by a few milliseconds
+      if (here == stopped) here = begun + lasting(samples);
     } finally {
-      // without a take there is nothing to undo, play or save
-      if (path == null) {
-        bars.removeRange(starts.removeLast(), bars.length);
-        kept = before;
-      }
+      live = const [];
+      closing = Duration.zero;
+      await rebuild();
     }
-    HapticFeedback.lightImpact();
-    if (path != null) takes.add(File(path));
-    await rebuild();
   });
 
-  Future<void> rebuild() async {
-    // let go first, so a full phone can't leave the old draft playing
+  // drops the joined draft but not the place in it
+  void letGo() {
+    // a hand may still be winding through it
+    _scrub.invokeMethod<void>('stop').ignore();
+    here = at;
     final old = note;
     note = null;
     old?.dispose();
-    await old?.file.delete().catchError((_) => old.file);
-    if (takes.isEmpty) {
-      kept = Duration.zero;
+    old?.file.delete().ignore();
+  }
+
+  Future<void> rebuild() async {
+    // let go first, so a full phone can't leave the old draft playing
+    letGo();
+    if (draft.parts.isEmpty) {
+      here = Duration.zero;
     } else {
       final dir = await getTemporaryDirectory();
-      final next = await joinWav(takes, File('${dir.path}/bee-draft-${DateTime.now().microsecondsSinceEpoch}.wav'));
-      // 16 kHz mono 16-bit is 32,000 bytes a second after the 44-byte header
-      kept = Duration(milliseconds: ((await next.length() - 44) / 32).round());
+      final next = await joinWav(
+        [for (final p in draft.parts) (file: p.take.file, from: p.from, to: p.to)],
+        File('${dir.path}/bee-draft-${DateTime.now().microsecondsSinceEpoch}.wav'),
+      );
+      final length = lasting(draft.samples);
       // rests at the end like the recording just did, and playing from there starts at the top
-      note = Playback(next, kept, at: kept, restAtEnd: true);
+      note = Playback(next, length, at: here < length ? here : length, restAtEnd: true);
     }
   }
 
   // the pause just tapped may still be closing its take
   Future<void> play() async {
+    still();
     await work;
     if (!recording) await note?.toggle();
   }
 
-  Future<void> undo() => once(() async {
-    if (recording || takes.isEmpty) return;
+  // back to before the last change, with whatever was recorded over or cut off
+  Future<void> undo() => next(() async {
+    if (recording || leaving || past.isEmpty) return;
     HapticFeedback.selectionClick();
-    final last = takes.removeLast();
-    bars.removeRange(starts.removeLast(), bars.length);
+    letGo();
+    final (before, where) = past.removeLast();
+    draft = before;
+    here = where;
     await rebuild();
-    await last.delete().catchError((_) => last);
   });
+
+  // ends the draft at the needle
+  Future<void> cut() => next(() async {
+    // a second tap finds nothing left to cut
+    if (recording || leaving || ended) return;
+    HapticFeedback.mediumImpact();
+    past.add((draft, at));
+    draft = draft.upTo(samplesIn(at));
+    await rebuild();
+  });
+
+  void tap() {
+    if (recording) {
+      pause();
+    } else {
+      HapticFeedback.lightImpact();
+      // even a tap can turn the disc a little
+      here = hold;
+      note?.drag(hold);
+      drop();
+      // a hand on a playing disc has already paused it
+      if (!resume) play();
+    }
+    resume = false;
+  }
+
+  void grab() {
+    hold = at;
+    if (recording) {
+      pause();
+    } else if (note?.playing ?? false) {
+      resume = true;
+      note!.pause();
+    }
+  }
+
+  void turn(double seconds) {
+    here = Duration(microseconds: (seconds * 1e6).round());
+    // until the last take is put away there is nothing to hear
+    if (note == null) return setState(() {});
+    note!.drag(here);
+    _scrub.invokeMethod<void>('to', {'path': note!.file.path, 'at': seconds}).ignore();
+  }
+
+  // goes on from where the hand left it
+  void drop() {
+    _scrub.invokeMethod<void>('stop').ignore();
+    note?.drop();
+  }
+
+  void rest() {
+    drop();
+    if (resume && note != null && !ended) note!.toggle();
+    resume = false;
+  }
 
   Future<void> save() async {
     if (leaving) return;
     leaving = true;
+    // a take may just be starting
     await work;
-    await pause();
+    if (recording) await pause();
     // joining can fail on a full phone, and works again once there is room
-    if (note == null && takes.isNotEmpty) {
+    if (note == null && draft.parts.isNotEmpty) {
       try {
         await rebuild();
       } catch (_) {
@@ -236,7 +303,8 @@ class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProvider
   }
 
   Future<void> close() async {
-    if (takes.isNotEmpty || recording) {
+    if (leaving) return;
+    if (!empty) {
       final drop = await showDialog<bool>(
         context: context,
         useRootNavigator: false,
@@ -262,14 +330,13 @@ class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProvider
   void dispose() {
     lifecycle.dispose();
     _keepScreenOn(false);
+    _scrub.invokeMethod<void>('stop').ignore();
     levels?.cancel();
-    ticker.dispose();
-    scrolled.dispose();
     note?.dispose();
     recorder.dispose();
     // takes live on only inside the joined draft
     for (final t in takes) {
-      t.delete().catchError((_) => t);
+      t.file.delete().ignore();
     }
     super.dispose();
   }
@@ -278,7 +345,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProvider
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final type = Theme.of(context).textTheme;
-    final reviewing = !recording && starts.isNotEmpty;
+    final reviewing = !recording && !empty;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (popped, _) {
@@ -292,7 +359,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProvider
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton(
-                onPressed: starts.isEmpty ? null : save,
+                onPressed: empty ? null : save,
                 style: FilledButton.styleFrom(minimumSize: const Size(0, 38)),
                 child: const Text('Save'),
               ),
@@ -301,119 +368,162 @@ class _VoiceRecorderState extends State<VoiceRecorder> with SingleTickerProvider
         ),
         body: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 28),
             child: ListenableBuilder(
-              listenable: Listenable.merge([scrolled, note]),
+              listenable: Listenable.merge([note]),
               builder: (_, _) {
-                final at = note?.at ?? kept, playing = note?.playing ?? false;
-                return Column(
-                  children: [
-                    const Spacer(),
-                    Text(
-                      recording ? 'Recording' : reviewing ? (playing ? 'Playing back' : 'Paused') : 'Ready',
-                      style: type.labelMedium?.copyWith(color: recording ? const Color(0xffff3b30) : scheme.onSurfaceVariant),
+                final at = this.at, playing = note?.playing ?? false, joined = lasting(draft.samples);
+                final all = joined > closing ? joined : closing, end = all > at ? all : at, inside = end - at > const Duration(milliseconds: 200);
+                Duration by(int seconds) => at + Duration(seconds: seconds);
+                String place(Duration d) => '${clock(d < Duration.zero ? Duration.zero : d > end ? end : d)} of ${clock(end)}';
+                final status = Text(
+                  recording ? 'Recording' : playing ? 'Playing back' : reviewing ? 'Paused' : 'Ready',
+                  style: type.labelMedium?.copyWith(color: recording ? const Color(0xffff3b30) : scheme.onSurfaceVariant),
+                );
+                final disc = Semantics(
+                  label: 'Recording',
+                  value: place(at),
+                  slider: reviewing,
+                  increasedValue: reviewing ? place(by(5)) : null,
+                  decreasedValue: reviewing ? place(by(-5)) : null,
+                  onIncrease: reviewing ? () => note?.seek(by(5)) : null,
+                  onDecrease: reviewing ? () => note?.seek(by(-5)) : null,
+                  child: VoiceDisc(
+                    key: grip,
+                    loud: loud,
+                    at: () => this.at.inMicroseconds / 1e6,
+                    length: end.inMicroseconds / 1e6,
+                    running: recording || playing,
+                    level: recording ? level : null,
+                    written: recording ? first + live.length : null,
+                    onGrab: grab,
+                    onTurn: empty ? null : turn,
+                    onRest: rest,
+                    onTap: tap,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          clock(at),
+                          style: type.headlineMedium?.copyWith(fontWeight: FontWeight.w400, fontFeatures: const [FontFeature.tabularFigures()]),
+                        ),
+                        // keeps its room, so the time doesn't jump
+                        Text(reviewing && inside ? 'of ${clock(end)}' : '', style: type.bodySmall),
+                      ],
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      clock(reviewing ? at : length),
-                      style: type.displaySmall?.copyWith(fontSize: 56, fontWeight: FontWeight.w300, fontFeatures: const [FontFeature.tabularFigures()]),
-                    ),
-                    // keeps its room at the end, so the page doesn't jump
-                    Text(reviewing && at < kept ? 'of ${clock(kept)}' : '', style: type.bodySmall),
-                    const SizedBox(height: 28),
-                    Semantics(
-                      label: reviewing ? 'Voice note, drag to move through it' : 'Recording level',
-                      child: LayoutBuilder(
-                        builder: (_, box) {
-                          void drag(Offset to) => note?.drag(kept * (to.dx / box.maxWidth).clamp(0.0, 1.0));
-                          return GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTapDown: (d) => drag(d.localPosition),
-                            onTapUp: (_) => note?.drop(),
-                            onTapCancel: () => note?.drop(),
-                            onHorizontalDragUpdate: (d) => drag(d.localPosition),
-                            onHorizontalDragEnd: (_) => note?.drop(),
-                            child: SizedBox(
-                              height: 150,
-                              // the scrolling wave melts into the whole note once it is paused
-                              child: AnimatedSwitcher(
-                                duration: Motion.fadeIn,
-                                child: CustomPaint(
-                                  key: ValueKey(recording),
-                                  size: Size.infinite,
-                                  painter: _Wave(
-                                    bars,
-                                    scrolled: recording ? scrolled.value : null,
-                                    played: reviewing && kept > Duration.zero ? at.inMicroseconds / kept.inMicroseconds : null,
-                                    on: BeeTheme.honey,
-                                    off: scheme.onSurface.withValues(alpha: .16),
+                  ),
+                );
+                final controls = [
+                  // keeps its room while recording, so nothing jumps when it appears
+                  SizedBox(
+                    height: 48,
+                    child: AnimatedSwitcher(
+                      duration: Motion.fadeIn,
+                      child: note == null
+                          ? null
+                          : Row(
+                              children: [
+                                // as wide as the button, so the bar stays under the middle of the disc
+                                const SizedBox(width: 48),
+                                Expanded(
+                                  child: Listener(onPointerDown: (_) => still(), child: SeekBar(note!)),
+                                ),
+                                AnimatedOpacity(
+                                  opacity: inside ? 1 : 0,
+                                  duration: Motion.fadeIn,
+                                  child: IconButton(
+                                    tooltip: 'Cut off the rest',
+                                    onPressed: inside && at > Duration.zero ? cut : null,
+                                    icon: const Icon(CupertinoIcons.scissors, size: 22),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
-                          );
-                        },
-                      ),
                     ),
-                    const Spacer(),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _Side(
-                          icon: CupertinoIcons.arrow_uturn_left,
-                          label: 'Undo take',
-                          onTap: reviewing ? undo : null,
-                        ),
-                        // the one big honey button, swelling a little with your voice while it records
-                        Semantics(
-                          button: true,
-                          label: recording ? 'Pause recording' : 'Record',
-                          child: GestureDetector(
-                            onTap: recording ? pause : record,
-                            child: AnimatedScale(
-                              scale: recording ? 1 + .12 * level : 1,
-                              duration: const Duration(milliseconds: 90),
-                              child: AnimatedContainer(
-                                duration: Motion.fadeIn,
-                                width: 84,
-                                height: 84,
-                                decoration: BoxDecoration(
-                                  color: recording ? const Color(0xffff3b30) : BeeTheme.honey,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: (recording ? const Color(0xffff3b30) : BeeTheme.honey).withValues(alpha: .35),
-                                      blurRadius: 24,
-                                    ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  recording ? CupertinoIcons.pause_fill : CupertinoIcons.mic_fill,
-                                  size: 34,
-                                  color: recording ? Colors.white : BeeTheme.ink,
-                                ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _Side(
+                        icon: CupertinoIcons.arrow_uturn_left,
+                        label: 'Undo',
+                        onTap: reviewing && past.isNotEmpty ? undo : null,
+                      ),
+                      // the one big honey button, swelling a little with your voice while it records
+                      Semantics(
+                        button: true,
+                        label: recording ? 'Pause recording' : 'Record',
+                        child: GestureDetector(
+                          onTap: recording ? pause : record,
+                          child: AnimatedScale(
+                            scale: recording ? 1 + .12 * level : 1,
+                            duration: const Duration(milliseconds: 90),
+                            child: AnimatedContainer(
+                              duration: Motion.fadeIn,
+                              width: 84,
+                              height: 84,
+                              decoration: BoxDecoration(
+                                color: recording ? const Color(0xffff3b30) : BeeTheme.honey,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: (recording ? const Color(0xffff3b30) : BeeTheme.honey).withValues(alpha: .35),
+                                    blurRadius: 24,
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                recording ? CupertinoIcons.pause_fill : CupertinoIcons.mic_fill,
+                                size: 34,
+                                color: recording ? Colors.white : BeeTheme.ink,
                               ),
                             ),
                           ),
                         ),
-                        _Side(
-                          icon: playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
-                          label: playing ? 'Pause' : 'Play',
-                          onTap: reviewing ? play : null,
+                      ),
+                      _Side(
+                        icon: playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill,
+                        label: playing ? 'Pause' : 'Play',
+                        onTap: reviewing ? play : null,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    recording
+                        ? 'Turn the disc back to say something again.'
+                        : reviewing
+                        ? inside
+                              ? 'Recording now replaces what comes next.'
+                              : 'Turn the disc to go back, or record more.'
+                        : 'Tap the honey button to record.',
+                    style: type.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ];
+                return LayoutBuilder(
+                  builder: (_, box) => box.maxWidth > box.maxHeight
+                      ? Row(
+                          children: [
+                            Expanded(child: disc),
+                            Expanded(
+                              child: Center(
+                                child: SingleChildScrollView(
+                                  child: Column(children: [status, const SizedBox(height: 8), ...controls]),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            status,
+                            const SizedBox(height: 8),
+                            Expanded(child: disc),
+                            ...controls,
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      recording
-                          ? 'Tap to pause. You can listen back and carry on.'
-                          : reviewing
-                          ? 'Tap the honey button to add more.'
-                          : 'Tap the honey button to record.',
-                      style: type.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
                 );
               },
             ),
@@ -450,67 +560,4 @@ class _Side extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Loudness bars: the newest ones gliding in from the right while recording, the whole note fitted to the width while reviewing.
-class _Wave extends CustomPainter {
-  _Wave(this.bars, {required this.scrolled, required this.played, required this.on, required this.off})
-    : count = bars.length;
-  final List<double> bars;
-
-  /// How many bars have come in while recording, in fractions, null while reviewing.
-  final double? scrolled;
-  final double? played;
-  final Color on, off;
-  // the list grows in place, so its length when painted tells when there is something new to draw
-  final int count;
-
-  static const _pitch = 5.0, _width = 3.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final mid = size.height / 2;
-    final paint = Paint()
-      ..strokeWidth = _width
-      ..strokeCap = StrokeCap.round;
-    void bar(double x, double loud) {
-      final h = math.max(3.0, loud * size.height * .9) / 2;
-      canvas.drawLine(Offset(x, mid - h), Offset(x, mid + h), paint);
-    }
-
-    if (bars.isEmpty) {
-      canvas.drawLine(Offset(0, mid), Offset(size.width, mid), Paint()..color = off..strokeWidth = 2);
-      return;
-    }
-    if (scrolled case final now?) {
-      canvas.clipRect(Offset.zero & size);
-      paint.color = on;
-      // the newest bar starts at the right edge
-      for (var i = bars.length - 1; i >= 0; i--) {
-        final x = size.width - (now - 1 - i) * _pitch;
-        if (x < -_width) break;
-        bar(x, bars[i]);
-      }
-      return;
-    }
-    // fit the whole note: each slot shows the loudest moment it covers
-    final slots = math.min(bars.length, (size.width / _pitch).floor());
-    final p = played ?? 1;
-    for (var i = 0; i < slots; i++) {
-      final from = i * bars.length ~/ slots, to = math.max(from + 1, (i + 1) * bars.length ~/ slots);
-      // each bar fills as the line crosses it instead of switching at once
-      paint.color = Color.lerp(off, on, (p * slots - i).clamp(0.0, 1.0))!;
-      bar(i * size.width / slots + _width / 2, bars.sublist(from, to).reduce(math.max));
-    }
-    final x = p * size.width;
-    final head = Paint()
-      ..color = on
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(x, 6), Offset(x, size.height - 6), head);
-    canvas.drawCircle(Offset(x, 6), 6, head);
-  }
-
-  @override
-  bool shouldRepaint(_Wave old) => old.count != bars.length || old.played != played || old.scrolled != scrolled || old.on != on;
 }

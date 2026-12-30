@@ -9,6 +9,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
+    private var scrub: Scrub? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beebetter/screen")
@@ -30,5 +32,33 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 result.success(null)
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beebetter/scrub")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "to" -> {
+                        val path = call.argument<String>("path")!!
+                        val at = call.argument<Double>("at")!!
+                        if (scrub?.path != path) {
+                            quiet()
+                            scrub = Scrub(path, at).apply { start() }
+                        }
+                        scrub?.at = at
+                    }
+                    "stop" -> quiet()
+                    else -> return@setMethodCallHandler result.notImplemented()
+                }
+                result.success(null)
+            }
+    }
+
+    private fun quiet() {
+        scrub?.held = false
+        scrub = null
+    }
+
+    // a disc still coasting when the app is left is not heard anymore
+    override fun onStop() {
+        quiet()
+        super.onStop()
     }
 }
