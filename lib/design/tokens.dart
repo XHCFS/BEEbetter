@@ -1,6 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 
+import 'motion.dart';
+import 'touch.dart';
+
 /// Grouped surfaces on a quiet grey page, ink for actions, honey only where something is alive:
 /// streaks, progress and today's cell. Type follows the iOS scale, set in Inter.
 abstract final class BeeTheme {
@@ -79,8 +82,10 @@ abstract final class BeeTheme {
       fontFamilyFallback: fallback,
       textTheme: text,
       scaffoldBackgroundColor: scheme.surface,
-      splashFactory: NoSplash.splashFactory,
-      highlightColor: fg.withAlpha(14),
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: _Page()}),
+      splashFactory: const Touch(),
+      splashColor: fg.withAlpha(20),
+      highlightColor: Colors.transparent,
       appBarTheme: AppBarThemeData(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
@@ -239,4 +244,11 @@ abstract final class BeeTheme {
       ),
     );
   }
+}
+
+/// Android's own page change, back gesture included, in about half the time.
+class _Page extends PredictiveBackPageTransitionsBuilder {
+  const _Page();
+  @override
+  Duration get transitionDuration => Motion.page;
 }

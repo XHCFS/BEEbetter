@@ -32,6 +32,9 @@ abstract final class Motion {
   static const fadeOut = Duration(milliseconds: 100);
   static const press = Duration(milliseconds: 80);
 
+  /// One page taking the place of another. Android's own 450 ms feels like waiting.
+  static const page = Duration(milliseconds: 240);
+
   /// Things below moving to make room for something new.
   static const settle = Duration(milliseconds: 220);
 

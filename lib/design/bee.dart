@@ -22,13 +22,14 @@ class Bee extends StatefulWidget {
 class _BeeState extends State<Bee> with SingleTickerProviderStateMixin {
   late final float = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
   Animation<double>? arriving;
+  bool hovered = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (MediaQuery.disableAnimationsOf(context)) {
       float.stop();
-    } else if (!float.isAnimating && float.value == 0 && arriving == null) {
+    } else if (!hovered && arriving == null) {
       final page = ModalRoute.of(context)?.animation;
       if (page == null || page.isCompleted) return hover();
       page.addStatusListener(landed);
@@ -36,8 +37,11 @@ class _BeeState extends State<Bee> with SingleTickerProviderStateMixin {
     }
   }
 
-  // two slow hovers once its page has landed, then it rests
-  void hover() => float.repeat(count: 2);
+  // two slow hovers once its page has landed, then it rests for good
+  void hover() {
+    hovered = true;
+    float.repeat(count: 2);
+  }
 
   void landed(AnimationStatus status) {
     if (!status.isCompleted) return;
