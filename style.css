@@ -54,6 +54,7 @@ a.button.plain:hover{background:#f2f2f7}
 .insights ul{margin:24px 0 0;padding:0;list-style:none;display:grid;gap:12px}
 .insights li{padding-left:34px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 22'%3E%3Cpath d='M10 1l9 5v10l-9 5-9-5V6z' fill='%23f5a524'/%3E%3C/svg%3E") 0 .22em/18px no-repeat}
 .insights .phone{width:min(330px,100%);justify-self:center}
+@media(min-width:761px){.voice{grid-template-columns:1fr 1.2fr}.voice .phone{order:-1}}
 
 .join{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center}
 .join p{margin-top:16px;max-width:36em}
