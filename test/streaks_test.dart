@@ -1,6 +1,7 @@
 import 'package:beebetter/app/ports.dart';
 import 'package:beebetter/habit/streaks.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   DateTime day(int n) => DateTime(2026, 1, n);
@@ -28,5 +29,19 @@ void main() {
     ];
     expect(completedDays(rows), isEmpty);
     expect(completedDays([...rows, row(1, 'a', 1)]), [day(1)]);
+  });
+  testWidgets('a streak that starts over is not called a first day', (t) async {
+    EntrySummary on(int d) => EntrySummary(id: '$d', createdAt: day(d), title: '', body: 'x');
+    Future<void> show(List<EntrySummary> entries) => t.pumpWidget(MaterialApp(
+      home: StreakPanel(
+        settings: const JournalSettings('Mine', habits: {Habit.journal, Habit.milestones}),
+        entries: entries,
+        today: day(20),
+      ),
+    ));
+    await show([on(20)]);
+    expect(find.text('Your first day of writing.'), findsOneWidget);
+    await show([on(20), on(3)]);
+    expect(find.text('Your first day of writing.'), findsNothing);
   });
 }

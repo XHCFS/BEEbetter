@@ -108,6 +108,8 @@ class StreakPanel extends StatelessWidget {
     final milestone =
         settings.enabled(Habit.milestones) &&
         {1, 7, 30, 100, 365}.contains(journal.days) &&
+        // a streak that starts over is not a first day
+        (journal.days > 1 || entries.every((e) => _day(e.createdAt) == _day(today))) &&
         entries.any((e) => _day(e.createdAt) == _day(today));
     final note = [
       if (journal.returning && settings.enabled(Habit.journal))
