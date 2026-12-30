@@ -141,6 +141,15 @@ void main() {
     expect(f.weekStory.join(), isNot(contains('On your mind')));
   });
 
+  test('a month with few moods can still stop another from being named', () {
+    final f = Findings([
+      for (var d = 1; d < 5; d++) e(DateTime(2026, 11, d), 'sad'),
+      for (var d = 1; d < 11; d++) e(DateTime(2026, 10, d), d < 9 ? 'sad' : 'calm'),
+      for (var d = 1; d < 11; d++) e(DateTime(2026, 8, d), 'calm'),
+    ], now);
+    expect(f.monthsTakeaway(Span.half), 'August was the lightest month.');
+  });
+
   test('months that tie are not named', () {
     List<EntrySummary> month(int m, int heavy) => [for (var d = 1; d < 11; d++) e(DateTime(2026, m, d), d <= heavy ? 'sad' : 'calm')];
     String? said(List<EntrySummary> rows) => Findings(rows, now).monthsTakeaway(Span.half);
