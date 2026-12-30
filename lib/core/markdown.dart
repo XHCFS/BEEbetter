@@ -33,7 +33,24 @@ String? strongestFeeling(String text) {
 }
 
 /// The words of a Markdown entry without its syntax, for previews, search and the mood model.
+// working it out is slow, and lists ask for the same entries again on every change, so the answers are kept
+// shortcut: about 4 million letters are kept, a longer journal works the rest out again each time
 String plainText(String source) {
+  if (_plain[source] case final known?) return known;
+  final plain = _plain[source] = _plainText(source);
+  _kept += source.length;
+  while (_kept > 4000000) {
+    final oldest = _plain.keys.first;
+    _plain.remove(oldest);
+    _kept -= oldest.length;
+  }
+  return plain;
+}
+
+final _plain = <String, String>{};
+int _kept = 0;
+
+String _plainText(String source) {
   final prepared = source
       .replaceAllMapped(feelingPattern, (m) => m[1]!)
       .replaceAllMapped(RegExp(r'\[\[([^\]\n]+)\]\]'), (m) => m[1]!)

@@ -40,15 +40,24 @@ extension JournalItem on EntrySummary {
     final used = title.trim().isEmpty && prompt == null && type != 'Voice';
     return lines.skip(used ? 1 : 0).firstOrNull ?? '';
   }
-  CombEntry get cell => CombEntry(
-    id: id,
-    createdAt: createdAt,
-    title: heading,
-    chosenMood: chosenMood,
-    voiceMood: voiceMood,
-    textMood: textMood,
-    voice: type == 'Voice',
-  );
+  CombEntry get cell => _Cell(this);
+}
+
+// reads its title only when shown, since that takes going through the whole entry
+class _Cell extends CombEntry {
+  _Cell(this.entry)
+    : super(
+        id: entry.id,
+        createdAt: entry.createdAt,
+        title: '',
+        chosenMood: entry.chosenMood,
+        voiceMood: entry.voiceMood,
+        textMood: entry.textMood,
+        voice: entry.type == 'Voice',
+      );
+  final EntrySummary entry;
+  @override
+  String get title => entry.heading;
 }
 
 class Browser extends StatefulWidget {
@@ -97,17 +106,12 @@ class _BrowserState extends State<Browser> {
 
   late List<EntrySummary> sorted;
   late List<CombEntry> cells;
-  late CombIndex index;
-  // worked out once per change, since both read the whole entry
-  late Map<EntryId, String> previews;
   late Map<EntryId, CombEntry> cellOf;
   void populate() {
     sorted = [...widget.entries]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    previews = {for (final e in sorted) e.id: e.preview};
     cells = sorted.map((e) => e.cell).toList();
     cellOf = {for (final c in cells) c.id: c};
-    index = CombIndex(cells);
   }
 
   @override
@@ -168,7 +172,7 @@ class _BrowserState extends State<Browser> {
                   if (!item.moodOnly)
                     if (cellOf[item.id]!.label case final m?) moodName(m),
                 ].join(' · '),
-                if (previews[item.id]!.isNotEmpty) previews[item.id]!,
+                if (item.preview case final p when p.isNotEmpty) p,
               ].join('\n'),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
@@ -263,11 +267,13 @@ class _BrowserState extends State<Browser> {
               ),
             ),
           for (final group in groups.entries) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 20, bottom: 10),
-              child: Text(
-                DateFormat.yMMMEd().format(group.key),
-                style: type.titleMedium,
+            Builder(
+              builder: (_) => Padding(
+                padding: const EdgeInsets.only(top: 20, bottom: 10),
+                child: Text(
+                  DateFormat.yMMMEd().format(group.key),
+                  style: type.titleMedium,
+                ),
               ),
             ),
             for (final item in group.value) tile(item),
