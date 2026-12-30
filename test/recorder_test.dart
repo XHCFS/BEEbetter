@@ -202,6 +202,14 @@ void main() {
     });
   });
 
+  testWidgets('what a closed app left behind goes, and nothing else', (t) async {
+    for (final name in ['bee-take-1.wav', 'bee-draft-2.wav', 'other.wav']) {
+      File('${dir.path}/$name').writeAsBytesSync([1]);
+    }
+    await t.runAsync(clearTakes);
+    expect([for (final f in dir.listSync()) f.uri.pathSegments.last], ['other.wav']);
+  });
+
   testWidgets('the recorder fits small phones, large text and a phone on its side', (t) async {
     RecordPlatform.instance = Mic()..samples = 4 * rate;
     addTearDown(t.view.reset);
