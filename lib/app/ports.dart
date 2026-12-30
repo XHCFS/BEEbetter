@@ -172,11 +172,29 @@ abstract interface class Journals {
   Future<List<int>> export(JournalId id);
 }
 
+/// How the daily prompts fit the writer right now, the same facts the daily set is picked from.
+///
+/// [depth] is the hardest prompt offered, 1 to 5, and [deeperIn] the days of journaling until the next step.
+/// [answered] counts the kinds of prompt answered in the last six months.
+/// [resting] holds kinds that come up less because they were mostly swapped away.
+typedef PromptFit = ({
+  int depth,
+  int? deeperIn,
+  bool gentle,
+  Map<String, int> answered,
+  String? favourite,
+  Set<String> resting,
+});
+
 abstract interface class Guide implements PackLibrary {
   Future<String> sessionNotes(JournalId journal,DateTime since);
   Future<Routine> plan(JournalId journal, Examination answers);
   Future<DailySet> today(JournalId journal);
   Future<DailyPrompt> another(JournalId journal, {required PromptId skipped});
+  Future<PromptFit> fit(JournalId journal);
+
+  /// Lets a resting kind of prompt come up as before.
+  Future<void> bringBack(JournalId journal, String exercise);
 }
 
 abstract interface class JournalStore {

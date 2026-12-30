@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -69,6 +70,66 @@ void main() {
 
     expect(deepest(0), lessThanOrEqualTo(2));
     expect(deepest(30), greaterThan(2));
+  });
+
+  test('prompts lean towards the kind a writer keeps answering, never on heavy days', () {
+    final packs = builtIn();
+    final kind = [for (final pk in packs) for (final q in pk.prompts) if (q.role == 'main' && q.exercise == 'Gratitude journaling') q.text];
+    int leaning(Signals s) {
+      var n = 0;
+      for (var seed = 0; seed < 60; seed++) {
+        final set = chooseSet(packs: packs, signals: s, minutes: 1, daily: true, now: now, random: Random(seed));
+        if (set.single.$2 == 'You often answer prompts like this') {
+          expect(set.single.$1.exercise, 'Gratitude journaling');
+          n++;
+        }
+      }
+      return n;
+    }
+
+    final used = kind.take(3).toSet();
+    expect(leaning(Signals(heavy: false, daysJournaled: 60, used: used, answered: used)), inInclusiveRange(10, 50));
+    expect(leaning(Signals(heavy: false, daysJournaled: 60, used: used, answered: used.take(2).toSet())), 0);
+    expect(leaning(Signals(heavy: true, daysJournaled: 60, used: used, answered: used)), 0);
+  });
+
+  test('the fit says how deep prompts go and which kinds rest', () {
+    final packs = builtIn();
+    final fresh = fitOf(packs, calm);
+    expect([fresh.depth, fresh.deeperIn, fresh.favourite, fresh.resting], [2, 7, null, isEmpty]);
+    final later = fitOf(packs, const Signals(heavy: false, daysJournaled: 24, used: {}));
+    expect([later.depth, later.deeperIn], [5, null]);
+    expect(fitOf(packs, const Signals(heavy: true, daysJournaled: 24, used: {})).depth, 2);
+
+    const passed = {'Thought record': 3, 'Savouring': 2};
+    expect(fitOf(packs, calm, passed).resting, {'Thought record'});
+    for (var seed = 0; seed < 60; seed++) {
+      final set = chooseSet(packs: packs, signals: const Signals(heavy: false, daysJournaled: 60, used: {}), minutes: 15, daily: true, now: now, random: Random(seed), passed: passed);
+      expect([for (final (q, _) in set) q.exercise], isNot(contains('Thought record')));
+    }
+  });
+
+  test('swapped kinds are remembered after a restart and can be brought back', () async {
+    final root = await Directory.systemTemp.createTemp('bee-swaps');
+    addTearDown(() => root.delete(recursive: true));
+    final journals = FileJournals(root);
+    final id = await journals.create(const JournalSettings('Me', answers: Examination(goals: {Goal.calm}, minutes: 5)));
+    final state = File('${root.path}/journals/$id/guide.json');
+    Map<String, Object> pass(String day) => {'day': day, 'exercise': 'Savouring'};
+    final soon = DateTime.now().subtract(const Duration(days: 3)).toIso8601String().substring(0, 10);
+    // a set from an earlier day, with one swap too old to matter
+    state.writeAsStringSync(jsonEncode({'day': soon, 'set': [], 'skipped': [], 'passed': [pass('2020-01-01'), pass(soon), pass(soon), pass(soon)]}));
+    final guide = LocalGuide(root, journals, builtIn());
+    expect((await guide.fit(id)).resting, {'Savouring'});
+    await guide.bringBack(id, 'Savouring');
+    expect((await LocalGuide(root, journals, builtIn()).fit(id)).resting, isEmpty);
+
+    final first = await guide.today(id);
+    await guide.another(id, skipped: first[1].id);
+    expect(jsonDecode(state.readAsStringSync())['passed'], hasLength(1));
+    // warm-ups come with every set, so swapping one says nothing about taste
+    await guide.another(id, skipped: first[0].id);
+    expect(jsonDecode(state.readAsStringSync())['passed'], hasLength(1));
   });
 
   test('prompts answered in the last 30 days do not come back', () {

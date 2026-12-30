@@ -207,6 +207,11 @@ class Preview implements AppPorts, Journals, Guide {
   }
 
   @override
+  Future<PromptFit> fit(JournalId journal) async =>
+      (depth: 2, deeperIn: 7, gentle: false, answered: const <String, int>{}, favourite: null, resting: const <String>{});
+  @override
+  Future<void> bringBack(JournalId journal, String exercise) async {}
+  @override
   Future<DailyPrompt> another(
     JournalId journal, {
     required PromptId skipped,

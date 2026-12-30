@@ -106,10 +106,11 @@ bool isHeavy(String? mood) =>
 
 /// What the daily set reads from a journal's history.
 class Signals {
-  const Signals({required this.heavy, required this.daysJournaled, required this.used});
+  const Signals({required this.heavy, required this.daysJournaled, required this.used, this.answered = const {}});
   final bool heavy;
   final int daysJournaled;
   final Set<String> used; // prompt texts answered in the last 30 days
+  final Set<String> answered; // the same over six months, to learn what suits the writer
 
   factory Signals.from(List<EntrySummary> entries, DateTime now) {
     final sorted = [...entries]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -123,6 +124,7 @@ class Signals {
       heavy: heavy,
       daysJournaled: {for (final e in entries) DateTime(e.createdAt.year, e.createdAt.month, e.createdAt.day)}.length,
       used: {for (final e in entries) if (e.prompt != null && now.difference(e.createdAt).inDays < 30) e.prompt!},
+      answered: {for (final e in entries) if (e.prompt != null && now.difference(e.createdAt).inDays < 180) e.prompt!},
     );
   }
 }
@@ -136,6 +138,28 @@ List<String> rolesFor(int minutes, {required bool daily}) => !daily || minutes <
 
 String _partOfDay(DateTime t) => t.hour < 12 ? 'morning' : (t.hour >= 17 ? 'evening' : 'any');
 
+/// Works out how prompts should fit the writer, from six months of answers and swaps.
+PromptFit fitOf(List<Pack> packs, Signals signals, [Map<String, int> passed = const {}]) {
+  final answered = <String, int>{};
+  // warm-ups and closings come with every set, so answering them says little about taste
+  for (final q in {for (final pack in packs) for (final q in pack.prompts) q.text: q}.values) {
+    if (q.role != 'warmup' && q.role != 'close' && q.exercise.isNotEmpty && signals.answered.contains(q.text)) {
+      answered[q.exercise] = (answered[q.exercise] ?? 0) + 1;
+    }
+  }
+  final top = answered.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+  final leads = top.isNotEmpty && top.first.value >= 3 && (top.length == 1 || top[1].value < top.first.value);
+  final open = min(5, 2 + signals.daysJournaled ~/ 7);
+  return (
+    depth: signals.heavy ? 2 : open,
+    deeperIn: open == 5 ? null : 7 - signals.daysJournaled % 7,
+    gentle: signals.heavy,
+    answered: {for (final e in top) e.key: e.value},
+    favourite: leads ? top.first.key : null,
+    resting: {for (final e in passed.entries) if (e.value >= 3 && e.value > 2 * (answered[e.key] ?? 0)) e.key},
+  );
+}
+
 /// Picks a day's set. Pure, so the rules can be tested and checked against the research they cite.
 List<(Prompt, String)> chooseSet({
   required List<Pack> packs,
@@ -146,10 +170,11 @@ List<(Prompt, String)> chooseSet({
   required Random random,
   Set<String> skipped = const {},
   Set<String> taken = const {},
+  Map<String, int> passed = const {},
   List<String>? roles,
 }) {
   final part = _partOfDay(now);
-  final ceiling = signals.heavy ? 2 : min(5, 2 + signals.daysJournaled ~/ 7);
+  final fit = fitOf(packs, signals, passed);
   final chosen = <(Prompt, String)>[];
   final picked = <String>{...taken};
   for (final role in roles ?? rolesFor(minutes, daily: daily)) {
@@ -158,7 +183,7 @@ List<(Prompt, String)> chooseSet({
         !skipped.contains(q.id) &&
         !signals.used.contains(q.text) &&
         (q.role == role || (role == 'main' && q.role != 'warmup' && q.role != 'close') || !strict) &&
-        q.difficulty <= ceiling &&
+        q.difficulty <= fit.depth &&
         (q.time == 'any' || q.time == part || !strict) &&
         !(signals.heavy && q.mood == 'steady');
     final pool = [
@@ -177,13 +202,19 @@ List<(Prompt, String)> chooseSet({
         if (pack.prompts.where((q) => !signals.used.contains(q.text)).firstOrNull case final q?)
           if (loose.any((c) => c.$1.id == q.id)) (q, pack),
     ];
-    final candidates = next.isNotEmpty ? next : loose;
+    // kinds the writer keeps swapping away rest, unless nothing else is left
+    final awake = [for (final c in loose) if (!fit.resting.contains(c.$1.exercise)) c];
+    final candidates = next.isNotEmpty ? next : awake.isNotEmpty ? awake : loose;
     // on heavy days gentle prompts come first, otherwise prompts suited to the day
     final gentle = signals.heavy ? [for (final c in candidates) if (c.$1.mood == 'heavy') c] : const <(Prompt, Pack)>[];
-    final from = gentle.isNotEmpty ? gentle : candidates;
+    // about half the time the main work is a kind the writer keeps answering, so the rest still brings something new
+    final liked = role == 'main' && !signals.heavy && next.isEmpty && fit.favourite != null && random.nextBool()
+        ? [for (final c in candidates) if (c.$1.exercise == fit.favourite) c]
+        : const <(Prompt, Pack)>[];
+    final from = gentle.isNotEmpty ? gentle : liked.isNotEmpty ? liked : candidates;
     final (q, pack) = from[random.nextInt(from.length)];
     picked.add(q.id);
-    chosen.add((q, _reason(role, q, pack, signals)));
+    chosen.add((q, liked.isNotEmpty ? 'You often answer prompts like this' : _reason(role, q, pack, signals)));
   }
   return chosen;
 }
@@ -308,12 +339,19 @@ class LocalGuide implements Guide, PackFiles {
   Future<_Day> _load(JournalId journal, DateTime now) async {
     final day = _dayKey(now);
     final f = _state(journal);
+    var passed = <(String, String)>[];
     if (await f.exists()) {
       try {
         final m = jsonDecode(await f.readAsString()) as Map;
+        // swaps are remembered across days, for the same six months as answers
+        final since = _dayKey(DateTime(now.year, now.month, now.day - 180));
+        passed = [
+          for (final r in m['passed'] as List? ?? const [])
+            if ((r['day'] as String).compareTo(since) >= 0) (r['day'] as String, r['exercise'] as String),
+        ];
         if (m['day'] == day) {
           return _Day(day, [for (final r in m['set'] as List) (r['prompt'] as String, r['reason'] as String)],
-              {for (final s in m['skipped'] as List) '$s'});
+              {for (final s in m['skipped'] as List) '$s'}, passed);
         }
       } on Object {
         // a damaged state file just means today's set is chosen again
@@ -328,8 +366,9 @@ class LocalGuide implements Guide, PackFiles {
       daily: settings.enabled(Habit.daily),
       now: now,
       random: Random(Object.hash(journal, day)),
+      passed: _count(passed),
     );
-    final d = _Day(day, [for (final (q, why) in set) (q.id, why)], {});
+    final d = _Day(day, [for (final (q, why) in set) (q.id, why)], {}, passed);
     await _save(journal, d);
     return d;
   }
@@ -340,6 +379,7 @@ class LocalGuide implements Guide, PackFiles {
         'day': d.day,
         'set': [for (final (id, why) in d.set) {'prompt': id, 'reason': why}],
         'skipped': d.skipped.toList(),
+        'passed': [for (final (day, exercise) in d.passed) {'day': day, 'exercise': exercise}],
       }));
 
   Future<DailySet> _render(_Day d) async {
@@ -373,7 +413,9 @@ class LocalGuide implements Guide, PackFiles {
     final slot = d.set.indexWhere((r) => r.$1 == skipped);
     final byId = {for (final pk in await _all()) for (final q in pk.prompts) q.id: q};
     final role = byId[skipped]?.role ?? 'main';
-    d.skipped.add(skipped);
+    final kind = byId[skipped]?.exercise ?? '';
+    // the same prompt swapped twice in a day counts once, and only main prompts say something about taste
+    if (d.skipped.add(skipped) && kind.isNotEmpty && role != 'warmup' && role != 'close') d.passed.add((d.day, kind));
     final (settings, packs) = await _context(journal);
     final signals = Signals.from(await journals.store(journal).watch((text: '')).first, now);
     final replacement = chooseSet(
@@ -386,6 +428,7 @@ class LocalGuide implements Guide, PackFiles {
       skipped: d.skipped,
       taken: {for (final (id, _) in d.set) id},
       roles: [role],
+      passed: _count(d.passed),
     ).firstOrNull;
     if (replacement != null) {
       final why = settings.enabled(Habit.daily) ? replacement.$2 : 'Another prompt';
@@ -399,13 +442,38 @@ class LocalGuide implements Guide, PackFiles {
     final set = await _render(d);
     return set[slot >= 0 ? slot : set.length - 1];
   }
+
+  @override
+  Future<PromptFit> fit(JournalId journal) async {
+    final now = DateTime.now();
+    final d = await (_days[journal] ??= _load(journal, now));
+    final (_, packs) = await _context(journal);
+    return fitOf(packs, Signals.from(await journals.store(journal).watch((text: '')).first, now), _count(d.passed));
+  }
+
+  @override
+  Future<void> bringBack(JournalId journal, String exercise) async {
+    final d = await (_days[journal] ??= _load(journal, DateTime.now()));
+    d.passed.removeWhere((r) => r.$2 == exercise);
+    await _save(journal, d);
+  }
+}
+
+Map<String, int> _count(List<(String, String)> passed) {
+  final out = <String, int>{};
+  for (final (_, exercise) in passed) {
+    out[exercise] = (out[exercise] ?? 0) + 1;
+  }
+  return out;
 }
 
 String _dayKey(DateTime t) => '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
 
 class _Day {
-  _Day(this.day, this.set, this.skipped);
+  _Day(this.day, this.set, this.skipped, this.passed);
   final String day;
   final List<(String, String)> set;
   final Set<String> skipped;
+  // the day and kind of every prompt swapped away
+  final List<(String, String)> passed;
 }
