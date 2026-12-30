@@ -150,7 +150,7 @@ class StreakPanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Bee('ride', size: 84),
+                const Bee('streak', size: 84),
               ],
             ),
           ),
@@ -161,11 +161,17 @@ class StreakPanel extends StatelessWidget {
         padding: const EdgeInsets.only(bottom: 12),
         child: Card(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (stats.isNotEmpty) Row(children: stats),
+                if (stats.isNotEmpty)
+                  Row(
+                    children: [
+                      ...stats,
+                      if (journal.days > 0) const Bee('streak', size: 72),
+                    ],
+                  ),
                 for (final n in note) ...[
                   if (stats.isNotEmpty) const SizedBox(height: 12),
                   Text(n, style: type.bodyMedium),
