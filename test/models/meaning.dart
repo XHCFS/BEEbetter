@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('finds entries by meaning, not shared words', () async {
     final m = Meaning(
-      await openModel(File('assets/models/meaning/minilm.onnx').readAsBytesSync()),
+      await openModel(File('assets/models/meaning/minilm.onnx').readAsBytes),
       File('assets/models/text/vocab.txt').readAsStringSync(),
     );
     const docs = {
@@ -23,5 +23,9 @@ void main() {
     expect((await m.related('my pet', entries)).first, 'puppy');
     expect((await m.related('relationship ended', entries)).first, 'breakup');
     expect((await m.related('health scare', entries)).first, 'doctor');
+    // typing on gives up the search before it
+    final old = m.related('my pet', [for (final (id, text) in entries) ('new $id', text)]);
+    expect((await m.related('my pet', entries)).first, 'puppy');
+    expect(await old, isEmpty);
   });
 }

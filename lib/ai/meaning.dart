@@ -10,18 +10,20 @@ import 'wordpiece.dart';
 /// Finds entries close in meaning to a search, with the all-MiniLM-L6-v2 sentence model on the device.
 class Meaning {
   /// Takes the address from [openModel].
-  Meaning(this._model, String vocab) : _words = WordPiece(vocab);
+  Meaning(this._model, this._vocab);
 
-  final WordPiece _words;
   final int _model;
+  final String _vocab;
   // shortcut: vectors live in memory and are rebuilt after a restart; store them beside entries if journals grow large
   final _cache = <String, (int, Float32List)>{};
 
-  /// A unit-length vector for [text]: the mean of the model's token vectors.
-  Future<Float32List> embed(String text) async {
-    final ids = _words.encode(text, max: 256);
-    final model = _model;
-    return Isolate.run(() => _vector(model, ids));
+  /// A unit-length vector for each of [texts]: the mean of the model's token vectors.
+  Future<List<Float32List>> embed(List<String> texts) {
+    final (model, vocab) = (_model, _vocab);
+    return Isolate.run(() {
+      final words = WordPiece(vocab);
+      return [for (final t in texts) _vector(model, words.encode(t, max: 256))];
+    });
   }
 
   static Float32List _vector(int model, List<int> ids) {
@@ -47,20 +49,29 @@ class Meaning {
   /// Ids of [entries] whose words are close in meaning to [query], closest first.
   // searches run one after another, so a newer one reuses the vectors an older one stored
   Future<void> _queue = Future.value();
+  int _asked = 0;
 
   Future<List<String>> related(String query, Iterable<(String id, String text)> entries, {int limit = 10}) {
-    final run = _queue.then((_) => _related(query, entries, limit));
+    final turn = ++_asked;
+    final run = _queue.then((_) => _related(query, entries.toList(), limit, turn));
     _queue = run.then((_) {}, onError: (_) {});
     return run;
   }
 
-  Future<List<String>> _related(String query, Iterable<(String id, String text)> entries, int limit) async {
-    final q = await embed(query);
+  Future<List<String>> _related(String query, List<(String id, String text)> entries, int limit, int turn) async {
+    final fresh = [for (final e in entries) if (_cache[e.$1]?.$1 != e.$2.hashCode) e];
+    for (var i = 0; i < fresh.length; i += 32) {
+      // a newer search is waiting and nobody wants this one anymore
+      if (turn != _asked) return const [];
+      final some = fresh.skip(i).take(32).toList();
+      for (final (k, vector) in (await embed([for (final (_, text) in some) text])).indexed) {
+        _cache[some[k].$1] = (some[k].$2.hashCode, vector);
+      }
+    }
+    final q = (await embed([query])).first;
     final scored = <(String, double)>[];
-    for (final (id, text) in entries) {
-      final hit = _cache[id];
-      final vector = hit != null && hit.$1 == text.hashCode ? hit.$2 : await embed(text);
-      _cache[id] = (text.hashCode, vector);
+    for (final (id, _) in entries) {
+      final vector = _cache[id]!.$2;
       var score = 0.0;
       for (var i = 0; i < q.length; i++) {
         score += q[i] * vector[i];

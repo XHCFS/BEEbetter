@@ -10,21 +10,20 @@ import 'wordpiece.dart';
 /// Nothing leaves the phone: the model and its vocabulary ship in the app.
 class TextMood {
   /// Takes the address from [openModel].
-  TextMood(this._model, String vocab) : _words = WordPiece(vocab);
+  TextMood(this._model, this._vocab);
 
   static const _len = 128;
   // the model's outputs in order; fear and disgust are named the way the rest of the app names them
   static const labels = ['angry', 'disgusted', 'anxious', 'happy', 'neutral', 'sad', 'surprised'];
 
-  final WordPiece _words;
   final int _model;
+  final String _vocab;
 
   /// The likeliest mood, or null for text too short to judge.
   Future<String?> read(String text) async {
     if (text.trim().split(RegExp(r'\s+')).length < 3) return null;
-    final ids = _words.encode(text, max: _len);
-    final model = _model;
-    return Isolate.run(() => _best(model, ids));
+    final (model, vocab) = (_model, _vocab);
+    return Isolate.run(() => _best(model, WordPiece(vocab).encode(text, max: _len)));
   }
 
   static String _best(int model, List<int> ids) {

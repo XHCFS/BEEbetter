@@ -3,7 +3,6 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:onnxruntime/onnxruntime.dart';
 
 import 'model.dart';
@@ -24,9 +23,7 @@ class VoiceCleaner {
   static const piece = 80000, _before = 32000, _after = 512;
 
   static Future<int>? _open;
-  static Future<int> _shared() => _open ??= rootBundle
-      .load('assets/models/clean/voice.onnx')
-      .then((m) => openModel(m.buffer.asUint8List(), cores: 1))
+  static Future<int> _shared() => _open ??= openAsset('assets/models/clean/voice.onnx', cores: 1)
       .onError<Object>((e, s) {
         _open = null;
         Error.throwWithStackTrace(e, s);

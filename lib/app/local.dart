@@ -20,8 +20,7 @@ class LocalPorts implements AppPorts {
   late final _voice = _Once(() async => VoiceMood(await _model('voice/emotion')));
   late final _meaning = _Once(() async => Meaning(await _model('meaning/minilm'), await _vocab()));
 
-  static Future<int> _model(String name) async =>
-      openModel((await rootBundle.load('assets/models/$name.onnx')).buffer.asUint8List());
+  static Future<int> _model(String name) => openAsset('assets/models/$name.onnx');
   static Future<String> _vocab() => rootBundle.loadString('assets/models/text/vocab.txt');
 
   static Future<LocalPorts> open(Directory root) async {
