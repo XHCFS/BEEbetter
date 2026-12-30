@@ -278,7 +278,7 @@ class _GateState extends ConsumerState<JournalGate>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Bee('ride', size: 140),
+                        const Bee('lock', size: 140),
                         const SizedBox(height: 20),
                         Text('${journal.settings.name} is locked', style: Theme.of(context).textTheme.titleLarge),
                         const SizedBox(height: 20),

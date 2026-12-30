@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/ports.dart';
+import '../../design/bee.dart';
 import '../../design/motion.dart';
 import '../../design/press.dart';
 import '../../design/tokens.dart';
@@ -98,6 +99,7 @@ class _DailyCardState extends ConsumerState<DailyCard> {
                   leading: Icon(CupertinoIcons.checkmark_seal_fill, color: BeeTheme.honey),
                   title: Text('Today’s set is complete'),
                   subtitle: Text('You can keep writing freely.'),
+                  trailing: Bee('sleep', size: 60),
                 ),
               );
             }

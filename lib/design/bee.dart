@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'waiting.dart';
 
-/// The hand-drawn bee, one of `write`, `pencil`, `ride`, `streak`, `talk`, `glance` or `worried`.
+/// The hand-drawn bee, one of `write`, `pencil`, `ride`, `streak`, `talk`, `glance`, `worried`,
+/// `lock`, `jar` or `sleep`.
 /// It is decoration, so screen readers skip it.
 class Bee extends StatefulWidget {
   const Bee(this.name, {super.key, this.size = 120});
