@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:beebetter/app/ports.dart';
 import 'package:beebetter/app/preview.dart';
+import 'package:beebetter/features/insights/insights.dart';
 import 'package:beebetter/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -401,6 +402,8 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     }
     expect(find.byTooltip('Another prompt'), findsOneWidget);
+    // the other tabs are built before anyone taps them
+    expect(find.byType(Insights, skipOffstage: false), findsOneWidget);
     for (final tab in ['Journal', 'Insights', 'Today']) {
       await t.tap(find.text(tab).last);
       await t.pump();

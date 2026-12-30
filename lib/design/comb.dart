@@ -59,7 +59,8 @@ class HexCell extends StatelessWidget {
           children: [
             if (layers.isNotEmpty)
               TweenAnimationBuilder(
-                tween: Tween(begin: 0.0, end: level),
+                // a page built out of sight waits with it until it is seen
+                tween: Tween(begin: 0.0, end: TickerMode.valuesOf(context).enabled ? level : 0.0),
                 duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.pour,
                 curve: Curves.easeOutCubic,
                 builder: (_, t, honey) => FractionallySizedBox(alignment: Alignment.bottomCenter, heightFactor: t, child: honey),
