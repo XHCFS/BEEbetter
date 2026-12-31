@@ -8,13 +8,14 @@ import '../ai/model.dart';
 import '../ai/speech.dart';
 import '../ai/text_mood.dart';
 import '../ai/voice_mood.dart';
+import '../core/backup.dart';
 import '../core/files.dart';
 import 'ports.dart';
 import '../guide/guide.dart';
 
 /// The real app: journals and entries on disk under [root].
 class LocalPorts implements AppPorts {
-  LocalPorts._(this.journals, this.guide, this.speech);
+  LocalPorts._(this.journals, this.guide, this.speech, this.backups);
 
   late final _mood = _Once(() async => TextMood(await _model('text/emotion'), await _vocab()));
   late final _voice = _Once(() async => VoiceMood(await _model('voice/emotion')));
@@ -29,7 +30,8 @@ class LocalPorts implements AppPorts {
     final builtIn = [
       for (final n in names) Pack.decode(await rootBundle.loadString('assets/packs/$n.beepack'), builtIn: true),
     ];
-    return LocalPorts._(journals, LocalGuide(root, journals, builtIn), Speech(root));
+    final guide = LocalGuide(root, journals, builtIn);
+    return LocalPorts._(journals, guide, Speech(root), Backups(root, journals, guide));
   }
 
   @override
@@ -38,6 +40,8 @@ class LocalPorts implements AppPorts {
   final LocalGuide guide;
   @override
   final Speech speech;
+  @override
+  final Backups backups;
   @override
   bool get temporary => false;
   @override

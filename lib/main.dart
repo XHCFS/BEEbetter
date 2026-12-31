@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/ports.dart';
+import 'core/backup.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app/local.dart';
@@ -36,6 +37,7 @@ Future<void> main() async {
     overrides: [portsProvider.overrideWithValue(ports), prefsProvider.overrideWithValue(prefs)],
   );
   clearTakes().ignore();
+  Backups.clear(root).ignore();
   await warm(scope);
   runApp(UncontrolledProviderScope(container: scope, child: const BeeBetter()));
 }

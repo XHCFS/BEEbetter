@@ -18,10 +18,14 @@ class Setup extends StatefulWidget {
     required this.onSubmit,
     required this.temporary,
     this.first = false,
+    this.restore,
   });
   final JournalSettings initial;
   final Future<void> Function(JournalSettings) onSubmit;
   final bool first, temporary;
+
+  /// Brings journals in from a backup, where there can be one.
+  final VoidCallback? restore;
   @override
   State<Setup> createState() => _SetupState();
 }
@@ -388,6 +392,8 @@ class _SetupState extends State<Setup> {
                           ),
                         ),
                       ),
+                      if (widget.restore case final restore? when widget.first)
+                        TextButton(onPressed: busy ? null : restore, child: const Text('I have a backup')),
                     ],
                   ],
                 ),

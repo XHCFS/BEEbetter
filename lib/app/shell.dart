@@ -26,6 +26,7 @@ import '../features/insights/insights.dart';
 import '../features/setup/setup.dart';
 import '../features/today/daily_card.dart';
 import '../habit/streaks.dart';
+import '../features/settings/backup.dart';
 import '../features/settings/settings.dart';
 import 'ports.dart';
 import 'prefs.dart';
@@ -106,6 +107,10 @@ class _GateState extends ConsumerState<JournalGate>
       first: first,
       initial: journal?.settings ?? const JournalSettings(''),
       temporary: ports.temporary,
+      restore: switch (ports.backups) {
+        null => null,
+        final backups => () => BackupPage.open(context, backups),
+      },
       onSubmit: (settings) async {
         if ((settings.locked || journal?.settings.locked == true) &&
             !await authenticate()) {

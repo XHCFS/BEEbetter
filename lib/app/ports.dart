@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../ai/speech.dart';
+import '../core/backup.dart';
 
 import 'packs.dart';
 
@@ -167,9 +168,6 @@ abstract interface class Journals {
   Future<JournalId> create(JournalSettings settings);
   Future<void> update(JournalId id, JournalSettings settings);
   Future<void> delete(JournalId id);
-
-  /// A zip of the journal folder: entries as Markdown, voice notes as WAV.
-  Future<List<int>> export(JournalId id);
 }
 
 /// How the daily prompts fit the writer right now, the same facts the daily set is picked from.
@@ -238,6 +236,9 @@ abstract interface class AppPorts {
 
   /// On-device transcription, or null where it isn't offered.
   Speech? get speech;
+
+  /// Backups to a file or a server of one's own, or null where nothing is kept.
+  Backups? get backups;
 }
 
 final portsProvider = Provider<AppPorts>(

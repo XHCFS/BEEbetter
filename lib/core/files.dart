@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
-import 'package:archive/archive.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
@@ -87,17 +86,12 @@ class FileJournals implements Journals {
   /// The one store of a journal, shared by everything that asks, so its files are read once.
   FileJournalStore store(JournalId id) => _stores.putIfAbsent(id, () => FileJournalStore(Directory(p.join(_dir.path, id))));
 
-  // shortcut: the whole zip is built in memory, fine for years of text; stream it once voice notes get large
-  @override
-  Future<List<int>> export(JournalId id) async {
-    final dir = Directory(p.join(_dir.path, id));
-    final zip = Archive();
-    await for (final f in dir.list(recursive: true)) {
-      if (f is File && !p.basename(f.path).endsWith('.tmp')) {
-        zip.addFile(ArchiveFile.bytes(p.relative(f.path, from: dir.path), await f.readAsBytes()));
-      }
+  /// Reads everything from disk again, after a restore put files there.
+  void reload() {
+    for (final s in _stores.values) {
+      s.reload();
     }
-    return ZipEncoder().encode(zip);
+    _changes.add(null);
   }
 }
 
@@ -174,6 +168,11 @@ class FileJournalStore implements JournalStore {
   Future<Map<EntryId, (File, EntrySummary)>> _scan() async => {
     for (final (path, e) in await readEntries(dir.path)) e.id: (File(path), e),
   };
+
+  void reload() {
+    _loaded = null;
+    _changes.add(null);
+  }
 
   @override
   Stream<List<EntrySummary>> watch(EntryQuery query) async* {

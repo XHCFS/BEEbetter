@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:local_auth/local_auth.dart';
 
 import '../ai/speech.dart';
+import '../core/backup.dart';
 import 'ports.dart';
 import 'packs.dart';
 
@@ -21,13 +22,13 @@ class Preview implements AppPorts, Journals, Guide {
   @override
   bool get temporary => true;
   @override
-  Future<List<int>> export(JournalId id) async => throw UnsupportedError('Preview journals are not saved');
-  @override
   Future<String?> readMood(String text) async => null;
   @override
   Future<String?> readVoiceMood(File wav) async => null;
   @override
   Speech? get speech => null;
+  @override
+  Backups? get backups => null;
   @override
   Future<List<EntryId>> related(String query, List<EntrySummary> among) async => const [];
   @override

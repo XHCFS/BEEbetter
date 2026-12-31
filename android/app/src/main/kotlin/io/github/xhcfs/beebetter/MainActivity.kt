@@ -10,9 +10,11 @@ import io.flutter.plugin.common.BasicMessageChannel
 import io.flutter.plugin.common.BinaryCodec
 import io.flutter.plugin.common.MethodChannel
 import java.nio.ByteBuffer
+import kotlin.concurrent.thread
 
 class MainActivity : FlutterFragmentActivity() {
     private var scrub: Scrub? = null
+    private val backups = Backups(this)
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,6 +38,7 @@ class MainActivity : FlutterFragmentActivity() {
                 result.success(null)
             }
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        backups.listen(messenger)
         BasicMessageChannel(messenger, "beebetter/asset", BinaryCodec.INSTANCE, messenger.makeBackgroundTaskQueue())
             .setMessageHandler { name, reply -> reply.reply(name?.let { asset(Charsets.UTF_8.decode(it).toString()) }) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beebetter/scrub")
@@ -77,6 +80,7 @@ class MainActivity : FlutterFragmentActivity() {
     // a disc still coasting when the app is left is not heard anymore
     override fun onStop() {
         quiet()
+        thread { Own.later(applicationContext) }
         super.onStop()
     }
 }
