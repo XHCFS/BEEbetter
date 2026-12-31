@@ -1,46 +1,55 @@
 #!/usr/bin/env python3
-"""Draws the launcher icons: three honeycomb cells, one still filling. Run from the repo root."""
-import math, pathlib
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+"""Draws the launcher icons and store graphics from the bee riding a pencil. Run from the repo root."""
+import pathlib
+from PIL import Image, ImageDraw, ImageFont
 
-HONEY = (245, 165, 36, 255)
+# the same honey tools/bee.py fills a doodle with, so the bee is one colour and a black line
+HONEY = (255, 186, 61)
+INK = (28, 28, 30)
 RES = pathlib.Path('android/app/src/main/res')
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
+# only the lines, white on black, thicker than drawn because an icon is shown small
+LINE = Image.open('design/bee-line.png')
 
 
-def cells(size, scale):
-    """White cells on a transparent square, centred, cell radius = scale * size."""
-    k = 4
-    s = size * k
-    r = scale * s
-    w = math.sqrt(3) * r
-    gap = 0.16 * r
-    dx, dy = (w + gap) / 2, (1.5 * r + gap * math.sqrt(3) / 2) / 2
-    alpha_all = Image.new('L', (s, s))
-    for (cx, cy), alpha in [((0, -dy), 255), ((-dx, dy), 255), ((dx, dy), 120)]:
-        mask = Image.new('L', (s, s))
-        pts = [(s / 2 + cx + 0.9 * r * math.sin(a), s / 2 + cy - 0.9 * r * math.cos(a)) for a in [i * math.pi / 3 for i in range(6)]]
-        ImageDraw.Draw(mask).polygon(pts, fill=255)
-        # blur then threshold rounds the corners, then a light blur antialiases the edge
-        mask = mask.filter(ImageFilter.GaussianBlur(0.12 * r)).point(lambda v: 255 if v > 90 else 0)
-        mask = mask.filter(ImageFilter.GaussianBlur(k * 0.6)).point(lambda v: v * alpha // 255)
-        alpha_all = ImageChops.lighter(alpha_all, mask)
-    out = Image.new('RGBA', (s, s), (255, 255, 255, 0))
-    out.putalpha(alpha_all)
-    return out.resize((size, size), Image.LANCZOS)
+def tilted(degrees):
+    """The lines turned clockwise, cut to where they start and end."""
+    turned = LINE.rotate(-degrees, Image.BICUBIC, expand=True)
+    return turned.crop(turned.point(lambda v: 255 if v > 60 else 0).getbbox())
 
 
-def tile(size, scale, rounded):
-    img = Image.new('RGBA', (size, size))
-    m = Image.new('L', (size * 4, size * 4))
-    ImageDraw.Draw(m).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=size * 4 * (0.22 if rounded else 0), fill=255)
-    img.paste(Image.new('RGBA', (size, size), HONEY), mask=m.resize((size, size), Image.LANCZOS))
-    return Image.alpha_composite(img, cells(size, scale))
+def face(size, seen=900):
+    """A square of the lines around the head, seen = how much of the drawing it shows."""
+    x, y = 648 - seen // 2, 400 - seen // 2
+    return tilted(12).crop((x, y, x + seen, y + seen)).resize((size, size), Image.LANCZOS)
+
+
+def tile(size, rounded):
+    img = Image.new('RGB', (size, size), HONEY)
+    img.paste(INK, mask=face(size))
+    if rounded:
+        m = Image.new('L', (size * 4, size * 4))
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=size * 0.88, fill=255)
+        img.putalpha(m.resize((size, size), Image.LANCZOS))
+    return img
+
+
+def feature():
+    k = 3
+    img = Image.new('RGB', (1024 * k, 500 * k), HONEY)
+    bee = tilted(20)
+    img.paste(INK, (568 * k, 28 * k), bee.resize((round(bee.width * 444 * k / bee.height), 444 * k), Image.LANCZOS))
+    d = ImageDraw.Draw(img)
+    for x, y, text, weight, size in [(64, 234, 'BEEbetter', 700, 96), (67, 294, 'A private journal that', 500, 35), (67, 339, 'stays on your phone.', 500, 35)]:
+        d.text((x * k, y * k), text, INK, ImageFont.truetype(f'assets/fonts/Inter-{weight}.ttf', size * k), anchor='ls')
+    return img.resize((1024, 500), Image.LANCZOS)
 
 
 for name, d in DENSITIES.items():
-    (RES / f'mipmap-{name}').mkdir(exist_ok=True)
-    tile(round(48 * d), 0.15, True).save(RES / f'mipmap-{name}/ic_launcher.png')
-    cells(round(108 * d), 0.1).save(RES / f'mipmap-{name}/ic_launcher_foreground.png')
-pathlib.Path('store').mkdir(exist_ok=True)
-tile(512, 0.15, False).save('store/icon-512.png')
+    tile(round(48 * d), True).save(RES / f'mipmap-{name}/ic_launcher.png')
+    # a launcher shows the middle 72 of these 108 and may slide the rest into view
+    lines = Image.new('RGB', (round(108 * d),) * 2, INK)
+    lines.putalpha(face(round(108 * d), 1350))
+    lines.save(RES / f'mipmap-{name}/ic_launcher_foreground.png')
+tile(512, False).save('store/icon-512.png')
+feature().save('store/feature.png')
