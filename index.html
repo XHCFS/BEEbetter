@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BEEbetter, a journaling app for Android</title>
-<meta name="description" content="A free, open source journaling app for Android with voice notes, prompts and mood tracking. There's no account and everything stays on your phone.">
+<meta name="description" content="A free, open source journaling app for Android with voice notes, prompts and mood tracking. There's no account and your journal stays on your phone.">
 <meta name="theme-color" content="#f5a524">
 <meta property="og:title" content="BEEbetter, a journaling app for Android">
-<meta property="og:description" content="A free, open source journaling app for Android with voice notes, prompts and mood tracking. There's no account and everything stays on your phone.">
+<meta property="og:description" content="A free, open source journaling app for Android with voice notes, prompts and mood tracking. There's no account and your journal stays on your phone.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://xhcfs.github.io/beebetter/">
 <meta property="og:image" content="https://xhcfs.github.io/beebetter/img/share.png">
@@ -86,7 +86,26 @@ mood:
 Long day. The meeting went badly and I kept replaying it on
 the walk home, :anxious 6: again. Dinner with Omar helped.
 It was the same thing as [[Last Tuesday]].</pre>
-<p>You can keep several journals that stay separate, for different goals, and lock them with your fingerprint. When you want everything out of the app you export it as a zip.</p>
+<p>You can keep several journals that stay separate, for different goals, and lock them with your fingerprint. When you want a journal out of the app you export it as a zip of these files.</p>
+</section>
+
+<section class="with">
+<div>
+<h2>On the home screen</h2>
+<p>There are three widgets, so you don't have to look for the app first. The disc starts a voice note, one opens an empty page, and one has the prompt of the day on it.</p>
+<p>If your journal is locked, the widget doesn't show its prompt, and you have to unlock it before anything opens.</p>
+</div>
+<img src="img/widgets.webp" width="720" height="920" loading="lazy" alt="Three widgets on a home screen: today's prompt with buttons to write or speak, the recorder disc, and a card that says What's on your mind?">
+</section>
+
+<section class="with bee">
+<div>
+<h2>Backups</h2>
+<p>Your phone has the only copy of your journal, so you can back everything up into one file with a password on it, and bring it back on another phone.</p>
+<p>If you have a VPS or a home server, you can also point the app at a folder on it and it saves there by itself. It's all encrypted on your phone before it's sent, so the server can't read any of it. <a href="https://github.com/XHCFS/beebetter#saving-to-your-own-server">This is how you set that up</a>.</p>
+<p>Write the password down. If you forget it I can't get your journal back for you.</p>
+</div>
+<picture><source srcset="img/bee-jar-dark.webp" media="(prefers-color-scheme:dark)"><img src="img/bee-jar-light.webp" width="479" height="440" loading="lazy" alt="A drawing of a jar of honey"></picture>
 </section>
 
 <section>
@@ -97,7 +116,7 @@ It was the same thing as [[Last Tuesday]].</pre>
 <section class="with bee">
 <div>
 <h2>What it doesn't do</h2>
-<p>It doesn't sync, so if you lose your phone you lose whatever you didn't export. You can't import a journal back into the app yet either.</p>
+<p>It doesn't sync, so you can't keep the same journal on two phones at once.</p>
 <p>It only guesses moods from English text. I want it to do that in Arabic too, since that's my second language.</p>
 <p>If an entry sounds like you're in a bad place it shows you help lines, but it only knows the English phrases for that and it can miss them. It's a journal, so please don't use it as a medical device or a crisis service.</p>
 <p>There's no iPhone version.</p>
