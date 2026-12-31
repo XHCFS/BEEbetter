@@ -47,6 +47,9 @@ android {
         }
     }
 
+    // stretching a password is slow on purpose, so the tests that do it run side by side
+    testOptions.unitTests.all { it.maxParallelForks = 2 }
+
     packaging {
         jniLibs {
             // Handle duplicate native libraries (e.g., libonnxruntime.so)
@@ -93,4 +96,5 @@ afterEvaluate {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    testImplementation("junit:junit:4.13.2")
 }

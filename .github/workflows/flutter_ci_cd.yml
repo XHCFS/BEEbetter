@@ -53,6 +53,9 @@ jobs:
         # Xet only supports 64-bit: android-arm64 and android-x64
         export CARGOKIT_DARWIN_PLATFORM_NAME="x86_64"
         flutter build apk --release --target-platform android-arm64,android-x64
+
+    - name: Test backups
+      run: cd android && ./gradlew :app:testDebugUnitTest --tests 'io.github.xhcfs.*'
     
     # Get branch name and commit info for all pushes
     - name: Get branch name
