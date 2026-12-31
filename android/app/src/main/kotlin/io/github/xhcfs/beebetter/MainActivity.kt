@@ -1,7 +1,9 @@
 package io.github.xhcfs.beebetter
 
 import android.app.UiModeManager
+import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -15,6 +17,20 @@ import kotlin.concurrent.thread
 class MainActivity : FlutterFragmentActivity() {
     private var scrub: Scrub? = null
     private val backups = Backups(this)
+    private var widgets: MethodChannel? = null
+    // what a widget was tapped for, until the app takes it
+    private var asked: String? = null
+
+    override fun onCreate(state: Bundle?) {
+        if (state == null) asked = Ask.by(intent)
+        super.onCreate(state)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        asked = Ask.by(intent) ?: return
+        widgets?.invokeMethod("tap", null)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -39,6 +55,18 @@ class MainActivity : FlutterFragmentActivity() {
             }
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         backups.listen(messenger)
+        widgets = MethodChannel(messenger, "beebetter/widget").apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "take" -> result.success(asked.also { asked = null })
+                    "keep" -> {
+                        PromptWidget.keep(this@MainActivity, call.argument("days")!!, call.argument("rest")!!)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         BasicMessageChannel(messenger, "beebetter/asset", BinaryCodec.INSTANCE, messenger.makeBackgroundTaskQueue())
             .setMessageHandler { name, reply -> reply.reply(name?.let { asset(Charsets.UTF_8.decode(it).toString()) }) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "beebetter/scrub")

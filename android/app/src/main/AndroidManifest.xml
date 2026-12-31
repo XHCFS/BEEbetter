@@ -38,6 +38,26 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- where the widgets lead, closed to other apps so none of them can start a recording -->
+        <activity-alias android:name=".FromWidget" android:exported="false" android:targetActivity=".MainActivity" />
+        <receiver android:name=".RecordWidget" android:exported="false" android:label="@string/record">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_record" />
+        </receiver>
+        <receiver android:name=".WriteWidget" android:exported="false" android:label="@string/write">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_write" />
+        </receiver>
+        <receiver android:name=".PromptWidget" android:exported="false" android:label="@string/prompt">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_prompt" />
+        </receiver>
         <service android:name=".ServerJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

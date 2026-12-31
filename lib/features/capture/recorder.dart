@@ -26,6 +26,9 @@ void _keepScreenOn(bool on) => const MethodChannel('beebetter/screen').invokeMet
 // shortcut: only Android plays it, write the same for iPhone when the app is built for it
 const _scrub = MethodChannel('beebetter/scrub');
 
+/// Whether the recording studio is open.
+var recorderOpen = false;
+
 /// Opens the recording studio and returns the finished voice note, or null when it was discarded.
 /// A [prompt] stays in sight while it is answered.
 Future<File?> recordVoice(BuildContext context, {String? prompt}) =>
@@ -100,6 +103,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
   @override
   void initState() {
     super.initState();
+    recorderOpen = true;
     // another app or a call can take the microphone, so what was said so far is closed safely
     lifecycle = AppLifecycleListener(onHide: pause);
     states = recorder.onStateChanged().listen((s) => s == RecordState.record ? null : silenced(), onError: (_) => silenced());
@@ -376,6 +380,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
 
   @override
   void dispose() {
+    recorderOpen = false;
     lifecycle.dispose();
     _keepScreenOn(false);
     _scrub.invokeMethod<void>('stop').ignore();

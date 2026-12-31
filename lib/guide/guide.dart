@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:path/path.dart' as p;
 
 import '../app/packs.dart';
@@ -353,6 +354,7 @@ class LocalGuide implements Guide, PackFiles {
     final day = _dayKey(now);
     final f = _state(journal);
     var passed = <(String, String)>[];
+    final ahead = <String, (String, String)>{};
     if (await f.exists()) {
       try {
         final m = jsonDecode(await f.readAsString()) as Map;
@@ -362,9 +364,12 @@ class LocalGuide implements Guide, PackFiles {
           for (final r in m['passed'] as List? ?? const [])
             if ((r['day'] as String).compareTo(since) >= 0) (r['day'] as String, r['exercise'] as String),
         ];
+        for (final r in m['ahead'] as List? ?? const []) {
+          ahead[r['day'] as String] = (r['prompt'] as String, r['reason'] as String);
+        }
         if (m['day'] == day) {
           return _Day(day, [for (final r in m['set'] as List) (r['prompt'] as String, r['reason'] as String)],
-              {for (final s in m['skipped'] as List) '$s'}, passed);
+              {for (final s in m['skipped'] as List) '$s'}, passed, ahead);
         }
       } on Object {
         // a damaged state file just means today's set is chosen again
@@ -372,6 +377,9 @@ class LocalGuide implements Guide, PackFiles {
     }
     final (settings, packs) = await _context(journal);
     final signals = Signals.from(await journals.store(journal).watch((text: '')).first, now);
+    // the prompt the home screen has shown since midnight comes first, unless its pack is gone
+    final promised = ahead.remove(day);
+    final kept = packs.any((pack) => pack.prompts.any((q) => q.id == promised?.$1)) ? promised : null;
     final set = chooseSet(
       packs: packs,
       signals: signals,
@@ -379,9 +387,10 @@ class LocalGuide implements Guide, PackFiles {
       daily: settings.enabled(Habit.daily),
       now: now,
       random: Random(Object.hash(journal, day)),
+      taken: {?kept?.$1},
       passed: _count(passed),
     );
-    final d = _Day(day, [for (final (q, why) in set) (q.id, why)], {}, passed);
+    final d = _Day(day, [for (final (i, (q, why)) in set.indexed) i == 0 && kept != null ? kept : (q.id, why)], {}, passed, ahead);
     await _save(journal, d);
     return d;
   }
@@ -393,6 +402,7 @@ class LocalGuide implements Guide, PackFiles {
         'set': [for (final (id, why) in d.set) {'prompt': id, 'reason': why}],
         'skipped': d.skipped.toList(),
         'passed': [for (final (day, exercise) in d.passed) {'day': day, 'exercise': exercise}],
+        'ahead': [for (final MapEntry(key: day, value: (id, why)) in d.ahead.entries) {'day': day, 'prompt': id, 'reason': why}],
       }));
 
   Future<DailySet> _render(_Day d) async {
@@ -465,6 +475,46 @@ class LocalGuide implements Guide, PackFiles {
   }
 
   @override
+  Future<Map<String, String?>> ahead(JournalId journal) async {
+    final now = DateTime.now();
+    final set = await today(journal), d = await _days[journal]!;
+    final rows = await journals.store(journal).watch((text: '')).first;
+    final (settings, packs) = await _context(journal);
+    final done = {for (final e in rows) ?e.step};
+    final out = {d.day: set.where((q) => !done.contains(q.step)).firstOrNull?.content};
+    final plan = <String, (String, String)>{};
+    // a pack in order waits until its next prompt is answered, so that one may come up day after day
+    final inOrder = {for (final pack in packs) if (pack.info.ordered) for (final q in pack.prompts) q.id};
+    final taken = {for (final (id, _) in d.set) id}..removeAll(inOrder);
+    for (var i = 1; i < 7; i++) {
+      // at noon no prompt for the morning or the evening comes up, as nobody knows when that day's will be read
+      final day = DateTime(now.year, now.month, now.day + i, 12);
+      final first = chooseSet(
+        packs: packs,
+        signals: Signals.from(rows, day),
+        minutes: settings.answers.minutes,
+        daily: true,
+        now: day,
+        // the same every time it is asked, so the plan only changes when the writer does
+        random: Random(journal.codeUnits.fold<int>(day.month * 100 + day.day, (sum, unit) => (sum * 31 + unit) & 0xffffff)),
+        taken: taken,
+        passed: _count(d.passed),
+        roles: rolesFor(settings.answers.minutes, daily: true).take(1).toList(),
+      ).firstOrNull;
+      if (first == null) break;
+      final (q, why) = first;
+      if (!inOrder.contains(q.id)) taken.add(q.id);
+      plan[_dayKey(day)] = (q.id, why);
+      out[_dayKey(day)] = q.text;
+    }
+    if (!mapEquals(plan, d.ahead)) {
+      d.ahead = plan;
+      await _save(journal, d);
+    }
+    return out;
+  }
+
+  @override
   Future<void> bringBack(JournalId journal, String exercise) async {
     final d = await (_days[journal] ??= _load(journal, DateTime.now()));
     d.passed.removeWhere((r) => r.$2 == exercise);
@@ -483,10 +533,12 @@ Map<String, int> _count(List<(String, String)> passed) {
 String _dayKey(DateTime t) => '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
 
 class _Day {
-  _Day(this.day, this.set, this.skipped, this.passed);
+  _Day(this.day, this.set, this.skipped, this.passed, this.ahead);
   final String day;
   final List<(String, String)> set;
   final Set<String> skipped;
   // the day and kind of every prompt swapped away
   final List<(String, String)> passed;
+  // the first prompt and its reason for days to come
+  Map<String, (String, String)> ahead;
 }

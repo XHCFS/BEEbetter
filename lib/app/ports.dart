@@ -191,6 +191,10 @@ abstract interface class Guide implements PackLibrary {
   Future<DailyPrompt> another(JournalId journal, {required PromptId skipped});
   Future<PromptFit> fit(JournalId journal);
 
+  /// The first prompt of today and of each of the next six days, by dates like 2026-12-31.
+  /// Those days then begin with it. Today's is the next one to answer, null when the set is finished.
+  Future<Map<String, String?>> ahead(JournalId journal);
+
   /// Lets a resting kind of prompt come up as before.
   Future<void> bringBack(JournalId journal, String exercise);
 }

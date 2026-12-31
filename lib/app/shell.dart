@@ -18,6 +18,7 @@ import '../features/browser/browser.dart';
 import '../core/emotions.dart' show moodName;
 import '../features/capture/mood_dot.dart';
 import '../features/capture/mood_picker.dart';
+import '../features/capture/recorder.dart' show recorderOpen;
 import '../features/capture/voice.dart';
 import '../features/capture/voice_entry.dart';
 import '../features/capture/writing.dart';
@@ -32,6 +33,7 @@ import 'ports.dart';
 import 'prefs.dart';
 import 'reminders.dart';
 import 'warm.dart';
+import 'widgets.dart';
 import '../guide/safety.dart';
 
 class JournalGate extends ConsumerStatefulWidget {
@@ -50,6 +52,7 @@ class _GateState extends ConsumerState<JournalGate>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    listenForTaps();
   }
 
   @override
@@ -61,9 +64,16 @@ class _GateState extends ConsumerState<JournalGate>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Android sets alarms on the thread that draws, so they wait until there is nothing to see
-    if (state == AppLifecycleState.paused) unawaited(reschedule(ref.read(portsProvider)).catchError((_) {}));
+    if (state == AppLifecycleState.paused) {
+      final ports = ref.read(portsProvider);
+      unawaited(reschedule(ports).catchError((_) {}));
+      final journal = inUse(ref.read(journalsProvider).value ?? const [], ref.read(prefsProvider), selected);
+      if (journal != null) unawaited(leavePrompts(ports.guide, journal).catchError((_) {}));
+    }
     if (state == AppLifecycleState.paused && !authenticating) {
       away++;
+      // a tap that found the journal locked must not start a recording days later
+      unawaited(takeTap());
       if (unlocked != null) setState(() => unlocked = null);
     }
   }
@@ -94,6 +104,7 @@ class _GateState extends ConsumerState<JournalGate>
 
   void select(JournalId id, {bool authorized = false}) {
     if (mounted) {
+      ref.read(prefsProvider).write('journal', id).ignore();
       setState(() {
         selected = id;
         unlocked = authorized ? id : null;
@@ -224,11 +235,8 @@ class _GateState extends ConsumerState<JournalGate>
           ),
         ),
         data: (list) {
-          if (list.isEmpty) return setup(first: true);
-          final journal = list.firstWhere(
-            (j) => j.id == selected,
-            orElse: () => list.first,
-          );
+          final journal = inUse(list, ref.read(prefsProvider), selected);
+          if (journal == null) return setup(first: true);
           if (_owner != journal.id) {
             _owner = journal.id;
             _navigator = GlobalKey<NavigatorState>();
@@ -269,6 +277,7 @@ class _GateState extends ConsumerState<JournalGate>
                                         switcher(list, journal.id),
                                     configure: () => configure(journal),
                                     lock: (on) => lock(journal.id, on),
+                                    locked: locked,
                                   ),
                           ),
                         ],
@@ -292,7 +301,7 @@ class _GateState extends ConsumerState<JournalGate>
                             if (!await authenticate() || !mounted) return;
                             final visit = away;
                             await ready(journal);
-                            if (mounted && visit == away && (selected ?? list.first.id) == journal.id) {
+                            if (mounted && visit == away && inUse(list, ref.read(prefsProvider), selected)?.id == journal.id) {
                               select(journal.id, authorized: true);
                             }
                           },
@@ -322,12 +331,16 @@ class JournalShell extends ConsumerStatefulWidget {
     required this.switchJournal,
     required this.configure,
     required this.lock,
+    required this.locked,
   });
   final JournalInfo journal;
   final VoidCallback switchJournal, configure;
 
   /// Turns the device lock for this journal on or off, false when it could not confirm who is asking.
   final Future<bool> Function(bool on) lock;
+
+  /// Whether it is out of sight behind the lock.
+  final bool locked;
   @override
   ConsumerState<JournalShell> createState() => _ShellState();
 }
@@ -345,6 +358,40 @@ class _ShellState extends ConsumerState<JournalShell> {
   void initState() {
     super.initState();
     schedule();
+    taps.addListener(answer);
+    WidgetsBinding.instance.addPostFrameCallback((_) => answer());
+  }
+
+  @override
+  void didUpdateWidget(JournalShell old) {
+    super.didUpdateWidget(old);
+    if (old.locked && !widget.locked) unawaited(answer());
+  }
+
+  /// Opens what a home screen widget was tapped for.
+  Future<void> answer() async {
+    // the tap waits until the journal is unlocked
+    if (widget.locked) return;
+    final what = await takeTap();
+    // a recording under way stays, and so does a page over the whole app, like a running backup
+    if (what == null || !mounted || recorderOpen || Navigator.of(context, rootNavigator: true).canPop()) return;
+    final prompt = switch (what) {
+      'prompt' || 'speak' when widget.journal.settings.enabled(Habit.daily) => await next().catchError((_) => null),
+      _ => null,
+    };
+    if (!mounted) return;
+    unawaited(switch (what) {
+      'record' || 'speak' => speak(context, prompt: prompt),
+      _ => write(context, prompt: prompt),
+    });
+  }
+
+  // today's next prompt to answer, null when the set is finished
+  Future<DailyPrompt?> next() async {
+    final ports = ref.read(portsProvider);
+    final set = await ports.guide.today(id), rows = await ports.store(id).watch((text: '')).first;
+    final done = {for (final e in rows) ?e.step};
+    return set.where((q) => !done.contains(q.step)).firstOrNull;
   }
 
   void schedule() {
@@ -359,6 +406,7 @@ class _ShellState extends ConsumerState<JournalShell> {
   @override
   void dispose() {
     midnight?.cancel();
+    taps.removeListener(answer);
     super.dispose();
   }
 
