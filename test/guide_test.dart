@@ -160,6 +160,48 @@ void main() {
     expect(after[1].id, swapped.id);
   });
 
+  test('the coming days begin with the prompt the home screen was given', () async {
+    final root = await Directory.systemTemp.createTemp('bee');
+    addTearDown(() => root.delete(recursive: true));
+    final journals = FileJournals(root);
+    final id = await journals.create(const JournalSettings('Me', answers: Examination(goals: {Goal.calm}, minutes: 5)));
+    final guide = LocalGuide(root, journals, builtIn());
+    final set = await guide.today(id), ahead = await guide.ahead(id);
+    expect(ahead.values.first, set.first.content);
+    expect(ahead.values.toSet(), hasLength(7));
+    // the same plan after a restart, so leaving the app writes nothing new
+    final state = File('${root.path}/journals/$id/guide.json'), plan = state.readAsStringSync();
+    expect(await LocalGuide(root, journals, builtIn()).ahead(id), ahead);
+    expect(state.readAsStringSync(), plan);
+
+    // the plan was made yesterday, so its second day is today
+    final days = ahead.keys.toList();
+    state.writeAsStringSync(plan.replaceAll(days[0], '2020-01-01').replaceAll(days[1], days[0]));
+    final next = await LocalGuide(root, journals, builtIn()).today(id);
+    expect(next.first.content, ahead[days[1]]);
+    expect(next.map((q) => q.id).toSet(), hasLength(3));
+
+    // once every prompt is answered there is none left to show
+    final store = journals.store(id), last = LocalGuide(root, journals, builtIn());
+    for (final (i, q) in next.indexed) {
+      expect((await last.ahead(id)).values.first, next[i].content);
+      await store.save((id: null, title: '', body: 'x', prompt: q.content, step: q.step));
+    }
+    expect((await last.ahead(id)).values.first, isNull);
+  });
+
+  test('a pack in order promises its next prompt until it is answered', () async {
+    final root = await Directory.systemTemp.createTemp('bee');
+    addTearDown(() => root.delete(recursive: true));
+    final journals = FileJournals(root);
+    final guide = LocalGuide(root, journals, builtIn());
+    await guide.savePack(const PromptPack(id: 'mine', name: 'Mine', author: '', description: '', prompts: ['One?', 'Two?', 'Three?'], ordered: true));
+    final id = await journals.create(const JournalSettings('Me', packIds: {'mine'}, answers: Examination(goals: {}, minutes: 1)));
+    expect((await guide.ahead(id)).values.skip(1).toSet(), {'One?'});
+    await journals.store(id).save((id: null, title: '', body: 'x', prompt: 'One?', step: null));
+    expect((await guide.ahead(id)).values.skip(1).toSet(), {'Two?'});
+  });
+
   test('a user pack round-trips through a .beepack file and keeps metadata', () async {
     final root = await Directory.systemTemp.createTemp('bee');
     addTearDown(() => root.delete(recursive: true));

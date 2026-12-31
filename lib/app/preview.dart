@@ -170,6 +170,8 @@ class Preview implements AppPorts, Journals, Guide {
   }
 
   @override
+  Future<Map<String, String?>> ahead(JournalId journal) async => const {};
+  @override
   Future<DailySet> today(JournalId journal) async {
     final settings = _journals[journal]!;
     if (!settings.enabled(Habit.daily)) return [];

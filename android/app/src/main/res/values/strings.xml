@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="record">Voice note</string>
+    <string name="record_about">Start recording with one tap.</string>
+    <string name="write">Write</string>
+    <string name="write_about">Open an empty page.</string>
+    <string name="mind">What’s on your mind?</string>
+    <string name="prompt">Daily prompt</string>
+    <string name="prompt_about">Today’s prompt, to answer in writing or by voice.</string>
+    <string name="prompt_today">TODAY’S PROMPT</string>
+    <string name="prompt_waiting">Today’s prompt is waiting in the app.</string>
+    <string name="speak">Speak</string>
+</resources>

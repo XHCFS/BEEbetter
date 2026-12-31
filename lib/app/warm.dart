@@ -3,9 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import 'ports.dart';
+import 'prefs.dart';
+
+/// The journal that is [open], or the one used last, as the prompt on the home screen is from that one.
+JournalInfo? inUse(List<JournalInfo> all, Prefs prefs, [JournalId? open]) {
+  final id = open ?? prefs.read('journal');
+  return all.where((j) => j.id == id).firstOrNull ?? all.firstOrNull;
+}
 
 /// Reads what a journal's first page shows before it opens, so it opens finished.
-/// Without a [journal] it takes the first one, unless that one is locked.
+/// Without a [journal] it takes the one used last, unless that one is locked.
 /// Anything slow or broken is left to the pages, which load on their own and say what went wrong.
 Future<void> warm(ProviderContainer scope, {JournalInfo? journal, Duration limit = const Duration(seconds: 2)}) async {
   // a provider only runs while it is listened to
@@ -23,7 +30,7 @@ Future<void> warm(ProviderContainer scope, {JournalInfo? journal, Duration limit
     await () async {
       var open = journal;
       if (open == null) {
-        open = (await read(journalsProvider.future)).firstOrNull;
+        open = inUse(await read(journalsProvider.future), scope.read(prefsProvider));
         if (open == null || open.settings.locked) return;
       }
       await Future.wait([
