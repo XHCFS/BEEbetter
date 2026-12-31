@@ -21,14 +21,16 @@
 ## Data safety
 - Does the app collect or share user data? **No.**
   Google counts data as collected only when it leaves the device. BEEbetter keeps everything on the phone,
-  and model downloads send no user data.
+  and model downloads send no user data. Saving to a server of one's own is off until the user sets it up, and falls under
+  Google's end-to-end encryption exemption: it is encrypted on the phone with a password only the user knows, so neither
+  the developer nor the server can read it.
 - Because nothing is collected, the encryption and deletion questions do not apply.
 
 ## Permissions to expect in review
 - RECORD_AUDIO: voice notes, only while recording.
 - POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED: reminders that survive a restart.
 - USE_BIOMETRIC: optional device unlock.
-- INTERNET: transcription model downloads.
+- INTERNET, ACCESS_NETWORK_STATE: transcription model downloads, and saving to the user's own server on Wi-Fi.
 - No exact alarms, no location, no contacts, no storage permission, no foreground service.
 
 ## Store graphics
