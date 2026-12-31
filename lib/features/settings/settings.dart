@@ -1,7 +1,4 @@
-import 'dart:typed_data';
-
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,10 +6,10 @@ import '../../design/motion.dart';
 import '../../app/ports.dart';
 import '../../app/prefs.dart';
 import '../capture/mood_picker.dart';
-import '../../core/files.dart' show slug;
 import '../../design/appearance.dart';
 import '../../design/tokens.dart';
 import '../packs/browser.dart';
+import 'backup.dart';
 import 'session_notes.dart';
 import 'speech.dart';
 import '../../guide/safety.dart';
@@ -253,35 +250,14 @@ class _SettingsState extends ConsumerState<SettingsPage> {
       icon: CupertinoIcons.lock_fill,
       tint: const Color(0xff34C759),
     );
-    if (!ref.read(portsProvider).temporary) {
+    if (ref.read(portsProvider).backups case final backups?) {
       add(
         'Privacy',
-        'Export journal',
-        'Save every entry and voice note as plain files in a zip.',
-        icon: CupertinoIcons.square_arrow_up,
+        'Backup and restore',
+        'Keep a copy in a file or on your own server.',
+        icon: CupertinoIcons.tray_full_fill,
         tint: const Color(0xff007AFF),
-        open: () async {
-          try {
-            final bytes = await ref
-                .read(portsProvider)
-                .journals
-                .export(widget.id);
-            final day = DateTime.now().toIso8601String().substring(0, 10);
-            await FilePicker.saveFile(
-              fileName:
-                  '${slug(settings.name).isEmpty ? 'journal' : slug(settings.name)}-$day.zip',
-              bytes: Uint8List.fromList(bytes),
-            );
-          } catch (_) {
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Couldn’t export the journal. Try again.'),
-                ),
-              );
-            }
-          }
-        },
+        open: () => BackupPage.open(context, backups, widget.id),
       );
     }
     add(
@@ -295,7 +271,7 @@ class _SettingsState extends ConsumerState<SettingsPage> {
     add(
       'Privacy',
       'Local journal',
-      'No accounts, tracking or automatic uploads.',
+      'No accounts and no tracking. Nothing leaves this phone unless you send it.',
       icon: CupertinoIcons.hand_raised_fill,
       tint: const Color(0xff5856D6),
     );

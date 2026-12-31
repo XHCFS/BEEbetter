@@ -341,6 +341,12 @@ class LocalGuide implements Guide, PackFiles {
     return (settings, active.isEmpty ? builtIn : active);
   }
 
+  /// Reads the days and packs from disk again, after a restore put files there.
+  void reload() {
+    _days.clear();
+    _changes.add(null);
+  }
+
   File _state(JournalId journal) => File(p.join(root.path, 'journals', journal, 'guide.json'));
 
   Future<_Day> _load(JournalId journal, DateTime now) async {
